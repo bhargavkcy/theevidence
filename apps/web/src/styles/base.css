@@ -1090,6 +1090,19 @@ button.flair:hover {
   width: 16px;
   height: 16px;
 }
+/* Words for the icons where there is no hover to reveal their titles. */
+.act-label {
+  display: none;
+}
+@media (hover: none) {
+  .act {
+    height: 44px;
+    min-width: 44px;
+  }
+  .act-label {
+    display: inline;
+  }
+}
 .act:hover {
   color: var(--ink);
   background: var(--bg-sunk);

@@ -99,11 +99,12 @@ export const PostCard = memo(function PostCard({
             title="I love this one"
           >
             <IconHeart size={18} filled={post.favorite} />
-            <span>{post.favorite ? 'Loved' : ''}</span>
+            {post.favorite ? <span>Loved</span> : <span className="act-label">Love</span>}
           </button>
           {!post.resting && (
             <button className="act" onClick={() => a.onRelive(post.id)} title="Play from here">
               <IconPlay size={15} />
+              <span className="act-label">Play</span>
             </button>
           )}
           <button
@@ -112,7 +113,7 @@ export const PostCard = memo(function PostCard({
             title={post.resting ? 'Hidden from slideshows' : 'Hide from slideshows (still saved)'}
           >
             <IconMoon size={17} />
-            {post.resting && <span>Hidden</span>}
+            {post.resting ? <span>Hidden</span> : <span className="act-label">Hide</span>}
           </button>
         </footer>
       </div>
