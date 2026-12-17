@@ -5,8 +5,21 @@
     grid-template-columns: 1fr minmax(420px, 520px);
   }
 
+  /* The brand is the anchor of the left side, not a footnote in its corner. */
   .auth-form__brand {
-    padding: 56px;
+    align-content: center;
+    gap: 18px;
+    padding: 56px clamp(56px, 8vw, 128px);
+  }
+
+  .auth-form__mark {
+    font-size: clamp(48px, 5.2vw, 76px);
+    line-height: 1.02;
+    letter-spacing: -0.02em;
+  }
+
+  .auth-form__line {
+    font-size: 22px;
   }
 
   .auth-form__card {
