@@ -8,6 +8,7 @@ import { resetSettings, setSettings, useSettings } from './lib/settings';
 
 const setSettingsSafe = () => setSettings({ onboarded: true });
 import { ROUTES, type ShellOverlay } from '@evidence/config';
+import { api } from '@/lib/api';
 import { isInNativeApp, onNativeMessage, sendToNative } from '@/features/native-bridge/bridge';
 import { forgetAllUrls } from './lib/blobUrl';
 import { useStore } from './lib/store';
@@ -75,6 +76,19 @@ export interface AppProps {
 export default function App({ initialOverlay = null }: AppProps) {
   const { posts, ready, loadError, create, remove, refresh } = useStore();
   const settings = useSettings();
+  // The account already has the name given at sign-up; use it rather than asking again.
+  // Checked once at start, so clearing the name in Settings later sticks.
+  const nameAtStart = useRef(settings.name);
+  useEffect(() => {
+    if (nameAtStart.current) return;
+    let live = true;
+    void api.auth.me().then((r) => {
+      if (live && r.ok && r.data.displayName) setSettings({ name: r.data.displayName });
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
   const [booted, setBooted] = useState<'boot' | 'onboard' | 'app'>('boot');
   const [view, setViewRaw] = useState<View>('home');
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);

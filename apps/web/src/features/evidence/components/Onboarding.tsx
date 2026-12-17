@@ -27,6 +27,10 @@ export function Onboarding({ onDone }: { onDone: (withSamples: boolean) => void 
   const s = useSettings();
   const { create } = useStore();
   const [name, setName] = useState(s.name);
+  // The account name can arrive after this screen opens; fill it in unless they typed one.
+  useEffect(() => {
+    if (s.name) setName((typed) => typed || s.name);
+  }, [s.name]);
   const [first, setFirst] = useState(0); // how many pieces kept in the last step
   const [firstBody, setFirstBody] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
