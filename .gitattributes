@@ -1,0 +1,4 @@
+# Keep LF everywhere (the code and Prettier use LF; Windows checkouts would otherwise convert).
+* text=auto eol=lf
+*.png binary
+*.jpg binary
