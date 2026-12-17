@@ -1,0 +1,28 @@
+export {
+  BRIDGE_SOURCE,
+  BRIDGE_VERSION,
+  MAX_MESSAGE_BYTES,
+  BridgeRouteSchema,
+  AppearanceSchema,
+  NativeScreenSchema,
+  TabSchema,
+  NativeToWebSchema,
+  WebToNativeSchema,
+  parseNativeToWeb,
+  parseWebToNative,
+  encodeToWeb,
+  encodeToNative,
+  isTrustedOrigin,
+  originOf,
+} from './protocol';
+export type {
+  Appearance,
+  BridgeRoute,
+  NativeScreen,
+  NativeToWebMessage,
+  WebToNativeMessage,
+  BridgeMessage,
+  OutgoingToWeb,
+  OutgoingToNative,
+  ParseResult,
+} from './protocol';

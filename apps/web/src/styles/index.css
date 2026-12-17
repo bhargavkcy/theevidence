@@ -1,0 +1,10 @@
+/*
+ * Stylesheet entry point. Order matters: the base (desktop) layout first, then each narrower
+ * tier, then reduced-motion overrides. Each tier file wraps its rules in its own media query.
+ */
+@import './base.css';
+@import './laptop.css';
+@import './tablet.css';
+@import './mobile.css';
+@import './motion.css';
+@import './native-shell.css';

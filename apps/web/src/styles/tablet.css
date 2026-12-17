@@ -1,0 +1,58 @@
+/*
+ * Tablet tier — max-width: 860px
+ * Desktop-first: base.css is the desktop layout; this file only narrows it.
+ * Breakpoints mirror @evidence/config BREAKPOINTS. Split verbatim from the original styles.css.
+ */
+
+@media (max-width: 860px) {
+  .app {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 120;
+    width: 280px;
+    background: var(--canvas);
+    box-shadow: var(--shadow-3);
+    transform: translateX(-104%);
+    transition: transform 320ms var(--ease);
+  }
+  .sidebar.open {
+    transform: none;
+  }
+  .menu-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 110;
+    background: rgba(28, 27, 25, 0.18);
+    animation: fade-in 200ms both;
+  }
+  .main {
+    margin: 0;
+    min-height: 100vh;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .menu-btn {
+    display: grid;
+    place-items: center;
+    position: sticky;
+    top: 10px;
+    left: 12px;
+    z-index: 5;
+    width: 40px;
+    height: 40px;
+    margin: 10px 0 -50px 12px;
+    border-radius: 50%;
+    color: var(--ink);
+    background: var(--bg);
+    box-shadow:
+      inset 0 0 0 1px var(--line),
+      var(--shadow-1);
+  }
+  .page-head {
+    padding-top: 68px;
+  }
+}

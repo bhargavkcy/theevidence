@@ -1,0 +1,10 @@
+/*
+ * Inside the Expo app's WebView (<html data-shell="native">). The native shell supplies the tab
+ * bar and safe areas, so the page drops browser-only chrome behaviours.
+ */
+
+:root[data-shell='native'] {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}

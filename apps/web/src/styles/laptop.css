@@ -1,0 +1,14 @@
+/*
+ * Laptop tier — max-width: 1180px
+ * Desktop-first: base.css is the desktop layout; this file only narrows it.
+ * Breakpoints mirror @evidence/config BREAKPOINTS. Split verbatim from the original styles.css.
+ */
+
+@media (max-width: 1180px) {
+  .app {
+    grid-template-columns: 240px minmax(0, 1fr);
+  }
+  .rail {
+    display: none;
+  }
+}

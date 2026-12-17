@@ -1,0 +1,20 @@
+/* AuthForm — mobile (560px and below): full-bleed form, safe areas, no brand panel. */
+
+@media (max-width: 560px) {
+  .auth-form__brand {
+    display: none;
+  }
+
+  .auth-form__card {
+    padding: max(32px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
+  }
+
+  .auth-form__title {
+    font-size: 30px;
+  }
+
+  /* 16px stops iOS from zooming into the field on focus. */
+  .auth-form__input {
+    font-size: 16px;
+  }
+}

@@ -1,0 +1,35 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+.next/
+out/
+.turbo/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# Expo / native
+.expo/
+apps/mobile/ios/
+apps/mobile/android/
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# Secrets: real credentials live only in these local files. Commit the .env.example files.
+.env
+.env.*
+!.env.example
+
+# Tooling
+.playwright-mcp/
+.DS_Store
+Thumbs.db
+*.log
+
+# Local tool state
+.gstack/

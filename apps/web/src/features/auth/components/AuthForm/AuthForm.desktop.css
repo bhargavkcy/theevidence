@@ -1,0 +1,16 @@
+/* AuthForm — desktop and laptop (wider than 860px): a quiet brand panel beside the form. */
+
+@media (min-width: 861px) {
+  .auth-form {
+    grid-template-columns: 1fr minmax(420px, 520px);
+  }
+
+  .auth-form__brand {
+    padding: 56px;
+  }
+
+  .auth-form__card {
+    padding: 64px 56px;
+    box-shadow: var(--shadow-2);
+  }
+}

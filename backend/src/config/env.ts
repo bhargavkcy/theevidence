@@ -1,0 +1,41 @@
+/**
+ * Backend environment. One responsibility: read, validate and type every setting once at
+ * boot. Missing credentials fail fast with a message naming the variable — the founder adds
+ * real values to backend/.env later (see backend/.env.example).
+ */
+
+import { z } from 'zod';
+
+const EnvSchema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  PORT: z.coerce.number().int().positive().default(4000),
+  /** TODO(credentials): your MongoDB connection string, e.g. from MongoDB Atlas. */
+  MONGODB_URI: z.string().min(1, 'MONGODB_URI is required — add it to backend/.env'),
+  MONGODB_DB: z.string().min(1).default('the_evidence'),
+  /** TODO(credentials): a long random string. Generate: node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))" */
+  SESSION_SECRET: z
+    .string()
+    .min(32, 'SESSION_SECRET must be at least 32 characters — add it to backend/.env'),
+  SESSION_TTL_DAYS: z.coerce.number().int().positive().max(365).default(30),
+  /** Comma-separated origins allowed to send mutating requests (the Next.js web origin). */
+  WEB_ORIGINS: z
+    .string()
+    .default('http://localhost:3000')
+    .transform((s) =>
+      s
+        .split(',')
+        .map((o) => o.trim())
+        .filter(Boolean),
+    ),
+});
+
+export type Env = z.infer<typeof EnvSchema>;
+
+export function loadEnv(source: Record<string, string | undefined> = process.env): Env {
+  const parsed = EnvSchema.safeParse(source);
+  if (!parsed.success) {
+    const lines = parsed.error.issues.map((i) => `  - ${i.path.join('.')}: ${i.message}`);
+    throw new Error(`Invalid backend environment:\n${lines.join('\n')}`);
+  }
+  return parsed.data;
+}

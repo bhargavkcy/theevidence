@@ -1,0 +1,94 @@
+/* AuthForm — styles shared by every screen size. Paper & Ink: cream room, warm-white card. */
+
+.auth-form {
+  min-height: 100dvh;
+  display: grid;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font-ui);
+}
+
+.auth-form__brand {
+  display: grid;
+  align-content: end;
+  gap: 10px;
+}
+
+.auth-form__mark {
+  font-family: var(--font-display);
+  font-size: 28px;
+  letter-spacing: -0.01em;
+}
+
+.auth-form__line {
+  font-family: var(--font-display);
+  font-style: italic;
+  color: var(--ink-2);
+}
+
+.auth-form__card {
+  display: grid;
+  gap: 14px;
+  align-content: center;
+  background: var(--bg);
+}
+
+.auth-form__title {
+  font-size: 34px;
+  line-height: 1.1;
+}
+
+.auth-form__sub {
+  color: var(--ink-2);
+  margin-bottom: 8px;
+}
+
+.auth-form__field {
+  display: grid;
+  gap: 6px;
+}
+
+.auth-form__label {
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--ink-2);
+}
+
+.auth-form__input {
+  min-height: 44px; /* PRD Q3 touch target */
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 0;
+  background: var(--bg-soft);
+  box-shadow: inset 0 0 0 1px var(--line-2);
+  color: var(--ink);
+  font: inherit;
+}
+
+.auth-form__input:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+
+.auth-form__error {
+  min-height: 1.4em;
+  font-size: 14px;
+  color: var(--danger);
+}
+
+.auth-form__submit {
+  width: 100%;
+  min-height: 44px;
+}
+
+.auth-form__switch {
+  text-align: center;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+.auth-form__switch a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

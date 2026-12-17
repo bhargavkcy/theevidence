@@ -1,0 +1,21 @@
+/* AuthForm — tablet (561–860px): one centred card; the brand line sits above it. */
+
+@media (min-width: 561px) and (max-width: 860px) {
+  .auth-form {
+    place-content: center;
+    padding: 40px 24px;
+    gap: 24px;
+  }
+
+  .auth-form__brand {
+    justify-items: center;
+    text-align: center;
+  }
+
+  .auth-form__card {
+    width: min(480px, 100%);
+    padding: 40px;
+    border-radius: 20px;
+    box-shadow: var(--shadow-2);
+  }
+}

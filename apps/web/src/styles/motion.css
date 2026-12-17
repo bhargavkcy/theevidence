@@ -1,0 +1,23 @@
+/* Reduced motion (PRD Q3): removes drift and decorative transitions. */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 1ms !important;
+  }
+  .slide-in,
+  .slide-out,
+  .night,
+  .night.leave {
+    animation-duration: 800ms !important;
+  }
+  .breath-orb,
+  .breath-in,
+  .breath-out,
+  .replay-progress span.now::after {
+    animation-duration: 8s !important;
+  }
+}
