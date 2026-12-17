@@ -2,13 +2,10 @@ import { useSyncExternalStore } from 'react';
 
 export interface Settings {
   appearance: 'system' | 'light' | 'dark';
-  pace: 5 | 7 | 9;
-  breathe: boolean;
-  /** Replay dims to night automatically after dark. */
-  nightReplay: boolean;
+  /** 'Remember this?' on Home. */
+  moments: boolean;
   onboarded: boolean;
   name: string;
-  heart: string;
   /** Lock the app behind a PIN (hashed, never stored in the clear). */
   lockHash: string | null;
   /** Discreet mode: neutral name + icon, so a shared phone shows nothing tender. */
@@ -21,12 +18,9 @@ const KEY = 'evidence.settings.v2';
 const OLD_KEY = 'evidence.settings.v1';
 const DEFAULTS: Settings = {
   appearance: 'light',
-  pace: 7,
-  breathe: true,
-  nightReplay: true,
+  moments: true,
   onboarded: false,
   name: '',
-  heart: '#D9788A',
   lockHash: null,
   discreet: false,
   lastBackup: null,
@@ -39,13 +33,10 @@ function load(): Settings {
     const old = localStorage.getItem(OLD_KEY);
     if (old) {
       const o = JSON.parse(old);
-      // v0.2 colours were loud; keep the person's choices, move them to the calm palette.
       return {
         ...DEFAULTS,
         name: o.name ?? '',
         onboarded: !!o.onboarded,
-        pace: o.pace ?? 7,
-        breathe: o.breathe ?? true,
       };
     }
   } catch {

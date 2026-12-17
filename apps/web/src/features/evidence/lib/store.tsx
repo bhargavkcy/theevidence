@@ -24,6 +24,8 @@ import { toISODate, todayISO, uid } from './format';
 import type { ImageRef, Post, SectionId } from './types';
 
 export interface Draft {
+  /** Chosen by the caller when it saves details about the post alongside it. */
+  id?: string | undefined;
   section: SectionId;
   flair: string | null;
   flairs?: string[] | undefined;
@@ -34,6 +36,8 @@ export interface Draft {
   metAt?: string | undefined;
   occurredAt?: string | undefined;
   favorite?: boolean | undefined;
+  /** Kept, but never brought back on its own. */
+  resting?: boolean | undefined;
   sample?: boolean | undefined;
 }
 
@@ -128,7 +132,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const now = new Date().toISOString();
     const flairs = d.flairs && d.flairs.length ? d.flairs : d.flair ? [d.flair] : [];
     const post: Post = {
-      id: uid(),
+      id: d.id ?? uid(),
       section: d.section,
       flair: flairs[0] ?? null,
       flairs,
@@ -143,7 +147,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       createdAt: now,
       updatedAt: now,
       favorite: !!d.favorite,
-      resting: false,
+      resting: !!d.resting,
       v: SCHEMA,
       ...(d.sample ? { sample: true } : {}),
     };

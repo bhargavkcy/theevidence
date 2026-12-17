@@ -3,7 +3,7 @@
 @media (max-width: 560px) {
   .auth-form {
     grid-template-rows: auto 1fr;
-    background: var(--bg);
+    background: var(--surface);
   }
 
   .auth-form__brand {

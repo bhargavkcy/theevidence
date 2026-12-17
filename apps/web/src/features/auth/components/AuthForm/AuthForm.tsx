@@ -114,7 +114,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
       </section>
 
       <form className="auth-form__card" onSubmit={onSubmit} noValidate>
-        <h1 className="auth-form__title display">{copy.title}</h1>
+        <h1 className="auth-form__title">{copy.title}</h1>
         <p className="auth-form__sub">{copy.sub}</p>
 
         {mode === 'register' && (
@@ -164,7 +164,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
           {error}
         </p>
 
-        <button className="btn btn-accent btn-lg auth-form__submit" type="submit" disabled={busy}>
+        <button className="btn primary auth-form__submit" type="submit" disabled={busy}>
           {busy ? copy.busy : copy.submit}
         </button>
 

@@ -10,6 +10,8 @@ const BACKEND_URL = process.env.BACKEND_URL ?? 'http://localhost:4000';
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // Its badge sits on the Home tab and the account button. Errors still show.
+  devIndicators: false,
 
   async rewrites() {
     return [{ source: '/api/:path*', destination: `${BACKEND_URL}/api/:path*` }];

@@ -24,6 +24,6 @@
 
   .auth-form__card {
     padding: 64px 56px;
-    box-shadow: var(--shadow-2);
+    box-shadow: var(--shadow);
   }
 }

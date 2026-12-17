@@ -1,0 +1,380 @@
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEvidence, type Dialog } from '../lib/context';
+import { LIMIT } from '../lib/draft';
+import { uid } from '../lib/format';
+import type { EventRecord } from '../lib/library-schema';
+import {
+  cleanName,
+  COLOURS,
+  dayAt,
+  dayOk,
+  fullStamp,
+  isoDay,
+  oneDay,
+  type Mem,
+} from '../lib/memory';
+import { Body, QuietMark, SpaceName, useLabels } from './Cards';
+import { Icon, tint } from './Icons';
+import { openEvents, openMemoryMenu, openPeople, openTags } from './lists';
+
+type Field = HTMLInputElement | HTMLTextAreaElement;
+/** Say what is wrong on the field itself, and stop saying it once she types. */
+function refuse(field: Field | null, why: string) {
+  if (!field) return;
+  field.setCustomValidity(why);
+  field.reportValidity();
+  field.addEventListener('input', () => field.setCustomValidity(''), { once: true });
+}
+
+/** One modal for reading, editing and naming an event. An unsaved edit is never thrown away by
+ *  Esc or a stray click; only Cancel does that. */
+export function Modal({
+  dialog,
+  set,
+  children,
+}: {
+  dialog: Dialog;
+  set: (d: Dialog | null) => void;
+  /** The popover and toast, which must sit inside the open modal to be reachable. */
+  children: ReactNode;
+}) {
+  const { mem } = useEvidence();
+  const ref = useRef<HTMLDialogElement>(null);
+  const dirty = useRef(false);
+  const close = () => set(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    const from = document.activeElement;
+    el?.showModal();
+    return () => {
+      el?.close();
+      if (from instanceof HTMLElement && from.isConnected) from.focus({ preventScroll: true });
+    };
+  }, []);
+  useEffect(() => {
+    dirty.current = false;
+  }, [dialog]);
+
+  const m = dialog.kind === 'event' ? undefined : mem(dialog.id);
+  // Deleted from its own menu: nothing left to show.
+  const gone = dialog.kind !== 'event' && !m;
+  useEffect(() => {
+    if (gone) set(null);
+  }, [gone, set]);
+
+  return (
+    <dialog
+      ref={ref}
+      aria-label={dialog.kind === 'event' ? 'Event' : 'Memory'}
+      onCancel={(e) => {
+        e.preventDefault();
+        if (!dirty.current) close();
+      }}
+      onClick={(e) => {
+        if (e.target === ref.current && !dirty.current) close();
+      }}
+      onInput={() => {
+        dirty.current = dialog.kind !== 'read';
+      }}
+    >
+      {dialog.kind === 'event' ? (
+        <EventForm
+          key={dialog.ev?.id ?? 'new'}
+          dialog={dialog}
+          leave={() => set(dialog.back ? { kind: 'read', id: dialog.back } : null)}
+        />
+      ) : (
+        m &&
+        (dialog.kind === 'read' ? (
+          <Reader m={m} edit={() => set({ kind: 'edit', id: m.id })} close={close} />
+        ) : (
+          <EditForm m={m} leave={() => set({ kind: 'read', id: m.id })} />
+        ))
+      )}
+      {children}
+    </dialog>
+  );
+}
+
+function Reader({ m, edit, close }: { m: Mem; edit: () => void; close: () => void }) {
+  const { space, change, mem } = useEvidence();
+  const labels = useLabels(m);
+  const add = (icon: 'tag' | 'person' | 'flag', label: string, open: (a: HTMLElement) => void) => (
+    <button
+      className="addtag"
+      type="button"
+      aria-haspopup="listbox"
+      onClick={(e) => open(e.currentTarget)}
+    >
+      <Icon name={icon} />
+      {label}
+    </button>
+  );
+  return (
+    <div className={`reader k-${m.type}`} style={tint(space(m.space)?.c)}>
+      <div className="top">
+        <div className="meta">
+          <time dateTime={m.day}>{fullStamp(m)}</time>
+          <SpaceName m={m} />
+          {m.quiet && <QuietMark />}
+        </div>
+        <button className="act" type="button" aria-label="Close" onClick={close}>
+          <Icon name="close" />
+        </button>
+      </div>
+      <div className="readbody">
+        <Body m={m} full />
+      </div>
+      <div className="taglist">
+        {labels}
+        {add('tag', 'Tag', (a) => openTags(a, m))}
+        {add('person', 'Person', (a) => openPeople(a, m))}
+        {add('flag', 'Event', (a) =>
+          openEvents(
+            a,
+            `event:${m.id}`,
+            () => mem(m.id)?.ev ?? null,
+            (ev) => void change(m.id, { ev }),
+            m.id,
+          ),
+        )}
+      </div>
+      <div className="bar">
+        <button
+          className="btn ghost"
+          type="button"
+          aria-pressed={m.fav}
+          onClick={() => void change(m.id, { fav: !m.fav })}
+        >
+          <Icon name="heart" style={m.fav ? { fill: 'var(--rose)', stroke: 'var(--rose)' } : {}} />
+          {m.fav ? 'Favourite' : 'Add to favourites'}
+        </button>
+        <button className="btn ghost" type="button" onClick={edit}>
+          <Icon name="edit" />
+          Edit
+        </button>
+        <span style={{ flex: 1 }} />
+        <button
+          className="act dots"
+          type="button"
+          aria-haspopup="dialog"
+          aria-label="More for this memory"
+          onClick={(e) => openMemoryMenu(e.currentTarget, m.id, true)}
+        >
+          <Icon name="more" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function EditForm({ m, leave }: { m: Mem; leave: () => void }) {
+  const { change, say } = useEvidence();
+  const [busy, setBusy] = useState(false);
+  const title = useRef<HTMLInputElement>(null);
+  const text = useRef<HTMLTextAreaElement>(null);
+  const day = useRef<HTMLInputElement>(null);
+  const time = useRef<HTMLInputElement>(null);
+  const met = useRef<HTMLInputElement>(null);
+  const from = useRef<HTMLInputElement>(null);
+  useEffect(() => text.current?.focus(), []);
+
+  const save = async (e: FormEvent) => {
+    e.preventDefault();
+    const words = text.current?.value.trim() ?? '';
+    const head = title.current?.value.trim();
+    if (!(head ?? words) && !m.images.length)
+      return refuse(title.current ?? text.current, 'Write a few words first.');
+    if (words.length > LIMIT)
+      return refuse(
+        text.current,
+        `Shorten it by ${(words.length - LIMIT).toLocaleString('en-US')} to save. Nothing has been cut.`,
+      );
+    const d = day.current?.value ?? m.day;
+    const t = time.current?.value ?? '';
+    if (!dayOk(d)) return refuse(day.current, 'Pick a day up to today.');
+    if (t && dayAt(d, t) > new Date()) return refuse(time.current, 'That time hasn’t come yet.');
+    const moved = d !== m.day || t !== m.time;
+    setBusy(true);
+    const ok = await change(m.id, {
+      text: words,
+      ...(head !== undefined ? { title: head } : {}),
+      ...(met.current ? { met: met.current.value.trim() } : {}),
+      ...(from.current ? { from: from.current.value.trim() } : {}),
+      ...(moved ? { day: d, time: t, night: m.night && !t && d === m.day } : {}),
+    });
+    setBusy(false);
+    // Still open with her words in it if the save did not go through.
+    if (ok) {
+      leave();
+      say('Saved.');
+    }
+  };
+  const line = (label: string, ref: React.RefObject<HTMLInputElement | null>, value: string) => (
+    <label>
+      {label}
+      <input ref={ref} className="minput" defaultValue={value} maxLength={120} autoComplete="off" />
+    </label>
+  );
+  return (
+    <form className="reader editform" onSubmit={(e) => void save(e)}>
+      <h2 className="ptitle">Edit this memory</h2>
+      {m.type === 'person'
+        ? line('Name', title, m.title)
+        : (m.type === 'win' || m.title) && line('Headline', title, m.title)}
+      {m.type === 'person' && line('How you know them', met, m.met)}
+      <label>
+        {m.type === 'quote' ? 'What they said' : 'Your words'}
+        <textarea ref={text} className="minput" defaultValue={m.text} />
+      </label>
+      {m.type === 'quote' && line('Who said it', from, m.from)}
+      <div className="twhen">
+        <label>
+          The day
+          <input
+            ref={day}
+            className="minput"
+            type="date"
+            min="1900-01-01"
+            max={isoDay(new Date())}
+            defaultValue={m.day}
+            required
+          />
+        </label>
+        <label>
+          The time, if you know it
+          <input ref={time} className="minput" type="time" defaultValue={m.time} />
+        </label>
+      </div>
+      <div className="bar" style={{ marginTop: 4 }}>
+        <button className="btn primary" type="submit" disabled={busy}>
+          {busy ? 'Saving…' : 'Save'}
+        </button>
+        <button className="btn ghost" type="button" onClick={leave}>
+          Cancel
+        </button>
+      </div>
+    </form>
+  );
+}
+
+/* ---------- Name an event: one day, or a stretch of time. The same ones are her Journey's chapters. ---------- */
+function EventForm({
+  dialog: { ev, name, done },
+  leave,
+}: {
+  dialog: Extract<Dialog, { kind: 'event' }>;
+  leave: () => void;
+}) {
+  const { events, saveEvent, removeEvent, say } = useEvidence();
+  const [single, setSingle] = useState(ev ? oneDay(ev) : true);
+  const title = useRef<HTMLInputElement>(null);
+  const from = useRef<HTMLInputElement>(null);
+  const to = useRef<HTMLInputElement>(null);
+  useEffect(() => (title.current?.value ? from : title).current?.focus(), []);
+  const today = isoDay(new Date());
+
+  const save = (e: FormEvent) => {
+    e.preventDefault();
+    const n = cleanName(title.current?.value ?? '');
+    const a = from.current?.value ?? '';
+    const b = single ? a : (to.current?.value ?? '');
+    if (!n) return refuse(title.current, 'Give it a name.');
+    if (events.some((x) => x.id !== ev?.id && x.name.toLowerCase() === n.toLowerCase()))
+      return refuse(title.current, 'You already have an event with this name.');
+    if (!dayOk(a)) return refuse(from.current, 'Pick a day up to today.');
+    if (b && (!dayOk(b) || b < a)) return refuse(to.current, 'It can’t end before it starts.');
+    const next: EventRecord = {
+      id: ev?.id ?? `e${uid()}`,
+      c: ev?.c ?? COLOURS[events.length % COLOURS.length]?.[0] ?? 'plum',
+      name: n,
+      from: a,
+      to: b || null,
+    };
+    saveEvent(next);
+    leave();
+    if (done) done(next);
+    else say(ev ? 'Saved.' : `“${n}” is on your journey now.`);
+  };
+  return (
+    <form className="reader editform" onSubmit={save}>
+      <h2 className="ptitle">{ev ? 'Edit this event' : 'Name an event'}</h2>
+      <label>
+        Name
+        <input
+          ref={title}
+          className="minput"
+          defaultValue={ev?.name ?? name}
+          maxLength={40}
+          autoComplete="off"
+          placeholder="Our wedding, the year in Pune…"
+          required
+        />
+      </label>
+      <div
+        className="seg"
+        role="group"
+        aria-label="How long it was"
+        style={{ justifySelf: 'start' }}
+      >
+        <button type="button" aria-pressed={single} onClick={() => setSingle(true)}>
+          One day
+        </button>
+        <button type="button" aria-pressed={!single} onClick={() => setSingle(false)}>
+          A stretch of time
+        </button>
+      </div>
+      <div className="twhen">
+        <label>
+          {single ? 'The day' : 'From'}
+          <input
+            ref={from}
+            className="minput"
+            type="date"
+            min="1900-01-01"
+            max={today}
+            defaultValue={ev?.from}
+            required
+          />
+        </label>
+        {!single && (
+          <label>
+            Until (empty if it’s still going)
+            <input
+              ref={to}
+              className="minput"
+              type="date"
+              min="1900-01-01"
+              max={today}
+              defaultValue={ev && !oneDay(ev) ? (ev.to ?? '') : ''}
+            />
+          </label>
+        )}
+      </div>
+      <div className="bar" style={{ marginTop: 4 }}>
+        <button className="btn primary" type="submit">
+          Save
+        </button>
+        <button className="btn ghost" type="button" onClick={leave}>
+          Cancel
+        </button>
+        {ev && (
+          <>
+            <span style={{ flex: 1 }} />
+            <button
+              className="link danger"
+              type="button"
+              onClick={() => {
+                removeEvent(ev.id);
+                leave();
+              }}
+            >
+              Remove this name
+            </button>
+          </>
+        )}
+      </div>
+    </form>
+  );
+}

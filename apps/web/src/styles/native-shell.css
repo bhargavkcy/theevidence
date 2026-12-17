@@ -1,6 +1,6 @@
 /*
  * Inside the Expo app's WebView (<html data-shell="native">). The native shell supplies the tab
- * bar and safe areas, so the page drops browser-only chrome behaviours.
+ * bar and safe areas, so the page drops its own.
  */
 
 :root[data-shell='native'] {
@@ -9,7 +9,6 @@
   overscroll-behavior: none;
 }
 
-/* The native tab bar already has Search. */
-:root[data-shell='native'] .topbar-search {
-  visibility: hidden;
+:root[data-shell='native'] .tabs {
+  display: none;
 }

@@ -1,8 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
-import { APP_CONFIG, COLORS } from '@evidence/config';
-import '@fontsource-variable/fraunces/full.css';
-import '@fontsource-variable/fraunces/full-italic.css';
+import { APP_CONFIG } from '@evidence/config';
 import '@fontsource-variable/figtree';
 import '@fontsource-variable/caveat';
 import '@/styles/index.css';
@@ -19,17 +17,20 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  colorScheme: 'light dark',
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: COLORS.light.canvas },
-    { media: '(prefers-color-scheme: dark)', color: COLORS.dark.canvas },
-  ],
+  themeColor: '#f8f5f1',
 };
+
+/** Night before the first paint, so opening the app in the dark never flashes white. */
+const THEME = `try{var a=JSON.parse(localStorage.getItem('evidence.settings.v2')||'{}').appearance;
+if(a==='dark'||(a==='system'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.dataset.theme='night'}catch(e){}`;
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body>{children}</body>
+      <body>
+        <script dangerouslySetInnerHTML={{ __html: THEME }} />
+        {children}
+      </body>
     </html>
   );
 }

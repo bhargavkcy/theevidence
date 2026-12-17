@@ -1,11 +1,15 @@
-/* AuthForm — styles shared by every screen size. Paper & Ink: cream room, warm-white card. */
+/* AuthForm — styles shared by every screen size. The same paper, ink and rose as the app. */
 
 .auth-form {
   min-height: 100dvh;
   display: grid;
-  background: var(--canvas);
+  background: var(--paper);
   color: var(--ink);
-  font-family: var(--font-ui);
+  font-family: var(--body);
+}
+
+.auth-form p {
+  margin: 0;
 }
 
 .auth-form__brand {
@@ -15,13 +19,13 @@
 }
 
 .auth-form__mark {
-  font-family: var(--font-display);
+  font-family: var(--display);
   font-size: 28px;
   letter-spacing: -0.01em;
 }
 
 .auth-form__line {
-  font-family: var(--font-display);
+  font-family: var(--display);
   font-style: italic;
   color: var(--ink-2);
 }
@@ -30,15 +34,18 @@
   display: grid;
   gap: 14px;
   align-content: center;
-  background: var(--bg);
+  background: var(--surface);
 }
 
 .auth-form__title {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 500;
   font-size: 34px;
   line-height: 1.1;
 }
 
-.auth-form__sub {
+.auth-form .auth-form__sub {
   color: var(--ink-2);
   margin-bottom: 8px;
 }
@@ -59,8 +66,8 @@
   padding: 10px 14px;
   border-radius: 12px;
   border: 0;
-  background: var(--bg-soft);
-  box-shadow: inset 0 0 0 1px var(--line-2);
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
   color: var(--ink);
   font: inherit;
 }

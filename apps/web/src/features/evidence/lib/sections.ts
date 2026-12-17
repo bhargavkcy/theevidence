@@ -25,12 +25,6 @@ export interface Section {
   flairs: Flair[];
 }
 
-export const GROUPS: { id: Section['group']; label: string }[] = [
-  { id: 'me', label: 'About me' },
-  { id: 'people', label: 'My people' },
-  { id: 'life', label: 'My life' },
-];
-
 /* Copy rule: a 10-year-old should understand every word. Second person. Warm. Short. */
 export const SECTIONS: Section[] = [
   {
@@ -210,101 +204,6 @@ export function sectionById(id: SectionId): Section {
 }
 export const flairOf = (section: SectionId, flair: string | null) =>
   flair ? sectionById(section).flairs.find((f) => f.id === flair) : undefined;
-
-export const HEART_COLORS = [
-  { id: 'rose', label: 'Rose', color: '#D9788A' },
-  { id: 'apricot', label: 'Apricot', color: '#E2915B' },
-  { id: 'lavender', label: 'Lavender', color: '#8C80D0' },
-  { id: 'sky', label: 'Sky', color: '#6A9BC9' },
-  { id: 'sage', label: 'Sage', color: '#5E9F88' },
-  { id: 'ink', label: 'Ink', color: '#2B2926' },
-];
-
-export interface Mood {
-  id: string;
-  label: string;
-  line: string;
-  sub: string;
-  sections?: SectionId[];
-  weights: Record<string, number>;
-  favoriteBoost?: number;
-  /** Ask a gentle safety question before replaying (e.g. after a fight). */
-  safety?: { question: string; sub: string };
-}
-
-/** Home check-in. Weights key by section id or `section:flair`. */
-export const MOODS: Mood[] = [
-  {
-    id: 'failing',
-    label: 'Like I’m failing',
-    line: 'Failing at one thing doesn’t make you a failure.',
-    sub: 'Here’s what else is true.',
-    weights: { wins: 3, through: 3 },
-  },
-  {
-    id: 'alone',
-    label: 'Alone',
-    line: 'You are more loved than it feels right now.',
-    sub: 'Here are some of the people who show it.',
-    weights: { loved: 3, humans: 3, kind: 2 },
-  },
-  {
-    id: 'scared',
-    label: 'Scared I can’t handle it',
-    line: 'You have handled hard things before.',
-    sub: 'Here they are.',
-    weights: { through: 4, 'wins:first': 2 },
-  },
-  {
-    id: 'notenough',
-    label: 'Not good enough',
-    line: 'Here’s what other people see in you.',
-    sub: 'You can let their words in.',
-    weights: { kind: 4, humans: 2 },
-  },
-  {
-    id: 'tired',
-    label: 'Just tired',
-    line: 'Rest. Just watch.',
-    sub: 'You don’t have to do anything.',
-    weights: { joys: 3, loved: 2 },
-    favoriteBoost: 2,
-  },
-];
-
-/** My People check-in. */
-export const US_MOODS: Mood[] = [
-  {
-    id: 'fight',
-    label: 'We had a fight',
-    line: 'Even people who love each other fight.',
-    sub: 'Here’s what else is true.',
-    sections: ['loved'],
-    weights: { 'loved:making-up': 3, 'loved:showed-up': 3, 'loved:sweet': 2 },
-    favoriteBoost: 2,
-    safety: {
-      question: 'Did this fight leave you scared, or feeling small?',
-      sub: 'There’s no wrong answer. This just helps us show the right thing.',
-    },
-  },
-  {
-    id: 'miss',
-    label: 'I miss them',
-    line: 'Here’s who you’re missing.',
-    sub: 'Love doesn’t end, even when they’re far.',
-    sections: ['loved'],
-    weights: { 'loved:sweet': 2, 'loved:family': 2 },
-  },
-  {
-    id: 'remember',
-    label: 'I just want to remember',
-    line: 'Let’s remember.',
-    sub: '',
-    sections: ['loved'],
-    weights: {},
-    favoriteBoost: 2,
-  },
-];
 
 /** v0.2 → v0.3 space/flair mapping (keeps people's real data). */
 export const V2_MAP: Record<string, (flair: string | null) => [SectionId, string | null]> = {

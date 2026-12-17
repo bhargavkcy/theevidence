@@ -6,12 +6,24 @@ Always read [DESIGN.md](DESIGN.md) before making any visual or UI decision.
 The approved, clickable reference is [docs/design/preview.html](docs/design/preview.html). When code and preview disagree, match the preview.
 
 Rules that are easy to get wrong:
-- Every memory shows day, month and year plus a 12-hour time with AM/PM (short form `17 Dec 2026 · 9:04 PM`), never 24-hour. Months are three letters (`Sep`, not `Sept`).
+- Every memory shows day, month and year plus a 12-hour time with AM/PM (short form `17 Dec 2026 · 9:04 PM`), never 24-hour. If she didn't give a time, show only the date; never make one up. Months are three letters (`Sep`, not `Sept`).
 - No counts next to spaces or Moments weeks, no streaks, no guilt copy. Only the Remember this? slideshow moves by itself, and it pauses on hover, focus and its pause button.
 - Tags sit under the memory text as Notion-style labels. Never put a row of tag chips above content.
 - Fonts: Gambetta (display and memory text), Figtree (interface), Caveat (only the person note).
 - Night mode is midnight blue (`night-*` tokens), not grey and not brown.
 - Every page with memories has Filter at the top right, and each page keeps its own filter.
-- Memory card: space and ⋯ top right; tags bottom left; date and heart bottom right.
+- Memory card: date top left; space and ⋯ top right; tags bottom left; time and heart bottom right.
+- The button says Post, never Keep. Text, then Post, always works with nothing else answered.
+- People and events are added with `@` and are not tags. An event is one day or a stretch of time, and is the same thing as a chapter in Your journey. Picking a stretch never guesses the day.
 
 Do not deviate without the owner's explicit approval. In QA, flag any code that doesn't match DESIGN.md.
+
+## Web app (`apps/web`)
+
+The app follows the preview. A visual change goes into both `docs/design/preview.html` and `apps/web`, with DESIGN.md updated.
+
+- `src/features/evidence/App.tsx`: pages, addresses, saving, drag and drop, overlays. Components get it all from `useEvidence()` in `lib/context.ts`.
+- `lib/memory.ts`: turns a stored post into a memory, and holds the rules for dates, spaces, events, search and filters. Tested in `test/memory.test.ts`.
+- `lib/library.ts`: spaces, events and each memory's time, kind, space and event, saved as one `library` record in the account. Always change it with `changeLibrary`, which keeps another device's changes.
+- `src/styles/index.css`: the preview's stylesheet, plus a short "Only in the app" section.
+- Run `pnpm --filter @evidence/web typecheck`, `lint` and `test` after a change.

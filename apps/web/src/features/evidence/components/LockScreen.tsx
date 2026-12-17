@@ -1,45 +1,47 @@
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { hashPin, useSettings } from '../lib/settings';
+import { Mark } from './Icons';
 
-/** Shown on open when a PIN is set. Nothing tender is visible behind it. */
+/** Shown on open when a passcode is set. Nothing tender is visible behind it. */
 export function LockScreen({ onUnlock }: { onUnlock: () => void }) {
   const s = useSettings();
   const [pin, setPin] = useState('');
   const [wrong, setWrong] = useState(false);
 
-  const submit = async (e: React.FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!pin) return;
     if ((await hashPin(pin)) === s.lockHash) onUnlock();
     else {
       setWrong(true);
       setPin('');
-      setTimeout(() => setWrong(false), 600);
     }
   };
-
   return (
-    <div className="lock">
-      <form className={`lock-inner${wrong ? ' shake' : ''}`} onSubmit={submit}>
-        <span className="lock-mark" aria-hidden="true">
-          ♥
-        </span>
-        <h1 className="display">{s.discreet ? 'Notes' : 'Welcome back'}</h1>
+    <div className="first">
+      <form className="stage" onSubmit={(e) => void submit(e)}>
+        {!s.discreet && <Mark />}
+        <h1>{s.discreet ? 'Notes' : 'Welcome back'}</h1>
         <input
           autoFocus
+          className="minput"
+          style={{ width: 200, margin: 0, textAlign: 'center', fontSize: 20 }}
+          type="password"
           inputMode="numeric"
-          pattern="[0-9]*"
+          autoComplete="off"
           maxLength={8}
           value={pin}
-          onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
-          placeholder="PIN"
-          aria-label="PIN"
-          className="lock-input"
+          onChange={(e) => {
+            setPin(e.target.value.replace(/\D/g, ''));
+            setWrong(false);
+          }}
+          aria-label="Passcode"
+          placeholder="Passcode"
         />
-        <button className="btn btn-accent btn-lg" disabled={pin.length < 4}>
+        <button className="btn ink big" type="submit" disabled={pin.length < 4}>
           Open
         </button>
-        {wrong && <p className="lock-wrong">That PIN didn’t match. Try again.</p>}
+        <p role="alert">{wrong && 'That passcode didn’t match. Try again.'}</p>
       </form>
     </div>
   );

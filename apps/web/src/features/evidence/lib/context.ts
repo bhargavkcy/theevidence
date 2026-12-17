@@ -1,0 +1,124 @@
+import { createContext, useContext, type ReactNode, type RefObject } from 'react';
+import type { PostDraft } from './draft';
+import type { EventRecord } from './library-schema';
+import type { Filter, Mem, Space } from './memory';
+
+export type View =
+  'home' | 'post' | 'moments' | 'journey' | 'search' | 'settings' | 'fav' | `space:${string}`;
+
+export interface PopRow {
+  key: string;
+  node: ReactNode;
+  sel?: boolean;
+  run: () => void;
+}
+export interface PopSpec {
+  anchor: HTMLElement;
+  /** Asking again for the one that is open closes it. */
+  id: string;
+  label: string;
+  header: string;
+  search?: string;
+  empty?: string;
+  /** Stays open after a choice. */
+  multi?: boolean;
+  rows: (typed: string) => PopRow[];
+  backspace?: () => void;
+  /** Where focus goes when it closes with nothing chosen; the button that opened it otherwise. */
+  after?: (() => void) | undefined;
+  /** Lists driven by typing in the post box: the box, the caret's place, and the word so far. */
+  typing?: { box: HTMLTextAreaElement; at: () => DOMRect; query: () => string | null };
+}
+
+export type Dialog =
+  | { kind: 'read'; id: string }
+  | { kind: 'edit'; id: string }
+  | {
+      kind: 'event';
+      ev: EventRecord | null;
+      name: string;
+      /** The memory to go back to. */
+      back: string | null;
+      done?: ((ev: EventRecord) => void) | undefined;
+    };
+
+export interface Playlist {
+  list: Mem[];
+  end: string;
+  sub?: string;
+  /** No timer: she turns the pages. */
+  calm?: boolean;
+}
+
+export interface Changes {
+  fav?: boolean;
+  quiet?: boolean;
+  space?: string | null;
+  tags?: string[];
+  people?: string[];
+  ev?: string | null;
+  title?: string;
+  text?: string;
+  from?: string;
+  met?: string;
+  day?: string;
+  time?: string;
+  night?: boolean;
+}
+
+export interface Evidence {
+  mems: Mem[];
+  spaces: Space[];
+  events: EventRecord[];
+  /** Everyone she has kept, the most often first. */
+  people: string[];
+  mem: (id: string) => Mem | undefined;
+  space: (id: string | null) => Space | undefined;
+  event: (id: string | null) => EventRecord | undefined;
+  /** A space's tags, or every tag she has when no space is given. */
+  spaceTags: (id?: string | null) => string[];
+
+  view: View;
+  go: (v: View, opts?: { carry?: boolean; replace?: boolean }) => void;
+  filter: Filter;
+  setFilter: (f: Filter) => void;
+  toggleFilter: (kind: 'tags' | 'people' | 'events', value: string) => void;
+  filtered: (list: Mem[]) => Mem[];
+  q: string;
+  setQ: (q: string) => void;
+  /** The memory that has just been posted, so its card can settle in. */
+  fresh: string | null;
+
+  post: (d: PostDraft) => Promise<{ ok: true; id: string } | { ok: false; error: string }>;
+  change: (id: string, c: Changes) => Promise<boolean>;
+  move: (id: string, space: string | null) => void;
+  quieten: (id: string) => void;
+  remove: (id: string) => void;
+  saveSpace: (id: string, patch: { name?: string; c?: string }) => void;
+  newSpace: () => void;
+  saveEvent: (ev: EventRecord) => void;
+  removeEvent: (id: string) => void;
+
+  say: (text: string, actions?: ReactNode) => void;
+  hush: () => void;
+  pop: (spec: PopSpec) => void;
+  open: (d: Dialog) => void;
+  play: (show: Playlist) => void;
+  ask: () => void;
+  talk: () => void;
+  addFiles: (files: File[]) => void;
+  pickFiles: () => void;
+}
+
+export const EvidenceContext = createContext<Evidence | null>(null);
+export function useEvidence(): Evidence {
+  const v = useContext(EvidenceContext);
+  if (!v) throw new Error('EvidenceContext missing');
+  return v;
+}
+/** The newest Evidence, for lists and menus that stay open while things change under them. */
+export const live: RefObject<Evidence | null> = { current: null };
+export function now(): Evidence {
+  if (!live.current) throw new Error('Evidence is not on screen');
+  return live.current;
+}

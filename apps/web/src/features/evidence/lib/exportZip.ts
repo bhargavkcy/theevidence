@@ -5,11 +5,12 @@ import { getBlob } from './db';
 import { extFor } from './images';
 import { V2_MAP } from './sections';
 import { makeZip, unzip, type ZipEntry } from './zip';
+import { EMPTY_LIBRARY, LibrarySchema, type Library } from './library-schema';
 import type { Post } from './types';
 
 type IndexPost = Omit<Post, 'images'> & { images: (Post['images'][number] & { file?: string })[] };
 
-export async function exportEverything(posts: Post[]): Promise<Blob> {
+export async function exportEverything(posts: Post[], library: Library): Promise<Blob> {
   const entries: ZipEntry[] = [];
   const index: IndexPost[] = [];
   for (const p of [...posts].reverse()) {
@@ -32,9 +33,9 @@ export async function exportEverything(posts: Post[]): Promise<Blob> {
       name: 'README.txt',
       data:
         'This is your Evidence.\n\n' +
-        'evidence.json holds every post — your words, dates, spaces, flairs and people.\n' +
+        'evidence.json holds every post — your words, dates, tags and people,\n' +
+        'and under "library" your spaces, your named events and the time of each post.\n' +
         'The media/ folder holds your original images; thumbs/ are small previews.\n' +
-        'Spaces: Kind Words, My Wins, I Got Through It, My People, Good Humans, My Ideas, Happy Little Things.\n\n' +
         'You can open all of it without the app. It is yours.\n' +
         'To bring it back, open The Evidence → Settings → Restore from backup, and choose this .zip.\n\n' +
         'All of this was you. It still is.\n',
@@ -42,7 +43,7 @@ export async function exportEverything(posts: Post[]): Promise<Blob> {
     {
       name: 'evidence.json',
       data: JSON.stringify(
-        { version: 3, exportedAt: new Date().toISOString(), posts: index },
+        { version: 3, exportedAt: new Date().toISOString(), posts: index, library },
         null,
         2,
       ),
@@ -54,11 +55,16 @@ export async function exportEverything(posts: Post[]): Promise<Blob> {
 export interface ImportParsed {
   posts: Post[];
   blobs: Map<string, Blob>;
+  /** Her spaces, events and details; empty in backups made before they existed. */
+  library: Library;
   /** Records in the backup that are damaged or unrecognisable, left out rather than guessed at. */
   skipped: number;
 }
 
-const BackupSchema = z.object({ posts: z.array(z.unknown()) });
+const BackupSchema = z.object({
+  posts: z.array(z.unknown()),
+  library: LibrarySchema.catch(EMPTY_LIBRARY),
+});
 const RecordSchema = z.record(z.string(), z.unknown());
 const BackupImagesSchema = z.object({
   images: z.array(z.object({ id: z.string(), file: z.string().optional() })),
@@ -115,5 +121,5 @@ export async function parseImportZip(file: Blob): Promise<ImportParsed> {
     }
     posts.push(post.data);
   }
-  return { posts, blobs, skipped };
+  return { posts, blobs, library: backup.data.library, skipped };
 }

@@ -1,208 +1,742 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { EMPTY_FILTERS, type Filters, type View } from './lib/filters';
-import { isTypingTarget } from './lib/format';
-import { selectReplay } from './lib/replay';
-import { loadSamples } from './lib/samples';
-import { MOODS, SECTIONS, sectionById, US_MOODS, type Mood } from './lib/sections';
-import { resetSettings, setSettings, useSettings } from './lib/settings';
-
-const setSettingsSafe = () => setSettings({ onboarded: true });
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { ROUTES, type ShellOverlay } from '@evidence/config';
-import { api } from '@/lib/api';
 import { isInNativeApp, onNativeMessage, sendToNative } from '@/features/native-bridge/bridge';
-import { forgetAllUrls } from './lib/blobUrl';
-import { useStore } from './lib/store';
-import type { Post, SectionId } from './lib/types';
-import { CheckIn } from './components/CheckIn';
-import { ATTACH_EVENT } from './components/Composer';
-import { DropOverlay } from './components/DropOverlay';
-import { Help } from './components/Help';
-import {
-  IconDownload,
-  IconHome,
-  IconLifebuoy,
-  IconPlay,
-  IconSliders,
-  SectionIcon,
-} from './components/Icons';
-import { KeepSheet } from './components/KeepSheet';
+import { api } from '@/lib/api';
+import { AskProof, Player, Talk } from './components/Cinema';
+import { Home } from './components/Home';
+import { Icon, tint } from './components/Icons';
+import { Journey } from './components/Journey';
 import { LockScreen } from './components/LockScreen';
-import { Main } from './components/Main';
-import { Onboarding } from './components/Onboarding';
-import { Palette, type PaletteAction } from './components/Palette';
-import { PostView } from './components/PostView';
-import { Replay } from './components/Replay';
-import { RightRail } from './components/RightRail';
-import { downloadExport, Settings } from './components/Settings';
-import { Sidebar } from './components/Sidebar';
-import { Toast, type ToastData } from './components/Toast';
+import { Favourites, Moments, PostPage, Search, SpaceChips, SpacePage } from './components/Pages';
+import { Pop } from './components/Pop';
+import { Modal } from './components/Reader';
+import { SettingsPage } from './components/SettingsPage';
+import { PhoneHeader, PlacesSheet, Sidebar, Tabs } from './components/Shell';
+import { Welcome } from './components/Welcome';
+import { forgetAllUrls } from './lib/blobUrl';
+import {
+  EvidenceContext,
+  live,
+  useEvidence,
+  type Changes,
+  type Dialog,
+  type Evidence,
+  type Playlist,
+  type PopSpec,
+  type View,
+} from './lib/context';
+import {
+  claimDraft,
+  clearDraft,
+  forgetDraft,
+  getDraft,
+  LIMIT,
+  setDraft,
+  type PostDraft,
+} from './lib/draft';
+import { uid } from './lib/format';
+import { changeLibrary, forgetLibrary, getLibrary, loadLibrary, useLibrary } from './lib/library';
+import { withExtra, type Extra } from './lib/library-schema';
+import {
+  cleanName,
+  dateOf,
+  flip,
+  isoDay,
+  isoTime,
+  NO_FILTER,
+  passes,
+  placeOf,
+  spacesOf,
+  toMem,
+  topTags,
+  type Filter,
+  type Mem,
+} from './lib/memory';
+import { loadSamples } from './lib/samples';
+import { resetSettings, setSettings, useSettings } from './lib/settings';
+import { useStore } from './lib/store';
+import type { Post } from './lib/types';
 
-/** What a "play" action asks for. Any field may be absent or explicitly undefined. */
-type ReplayRequest = {
-  section?: SectionId | undefined;
-  mood?: Mood | undefined;
-  startWith?: string | undefined;
-  flair?: string | null | undefined;
-};
+const NAMES = {
+  home: 'Home',
+  post: 'Post',
+  moments: 'Moments',
+  journey: 'Your journey',
+  search: 'Search',
+  settings: 'Settings',
+  fav: 'Favourites',
+} satisfies Partial<Record<View, string>>;
+const isPage = (v: string): v is keyof typeof NAMES => Object.hasOwn(NAMES, v);
+const pageSpace = (v: View) => (v.startsWith('space:') ? v.slice(6) : null);
 
-interface ReplayState {
-  items: Post[];
-  mood?: Mood | undefined;
-  section?: SectionId | undefined;
+/** Every page has its own address, so Back, Forward and reload work. */
+function viewFromUrl(): View {
+  if (location.pathname === ROUTES.search) return 'search';
+  if (location.pathname === ROUTES.settings) return 'settings';
+  const v = decodeURIComponent(location.hash.slice(1));
+  return isPage(v) || v.startsWith('space:') ? (v as View) : 'home';
+}
+
+type Full = { kind: 'play'; show: Playlist; key: number } | { kind: 'ask' } | { kind: 'talk' };
+interface Said {
+  text: string;
+  actions: ReactNode;
   key: number;
-  again: () => void;
 }
 
-function filesFrom(dt: DataTransfer | null): File[] {
-  if (!dt) return [];
-  const out: File[] = [];
-  if (dt.files?.length) out.push(...Array.from(dt.files));
-  else
-    for (const it of Array.from(dt.items ?? []))
-      if (it.kind === 'file') {
-        const f = it.getAsFile();
-        if (f) out.push(f);
-      }
-  return out.filter((f) => f.type.startsWith('image/'));
+const FAILED = 'Couldn’t save just now. Nothing changed.';
+const types = (e: DragEvent) => [...(e.dataTransfer?.types ?? [])];
+const at = (e: Event, sel: string) =>
+  e.target instanceof Element ? e.target.closest<HTMLElement>(sel) : null;
+
+function Toast({ said, hush }: { said: Said; hush: () => void }) {
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const ms = said.actions ? 9000 : 3500;
+  const start = useCallback(() => {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(hush, ms);
+  }, [hush, ms]);
+  useEffect(() => {
+    start();
+    return () => clearTimeout(timer.current);
+  }, [start, said.key]);
+  const hold = () => clearTimeout(timer.current);
+  return (
+    // Undo waits for as long as she is pointing at it.
+    <div className="toast" onMouseEnter={hold} onFocus={hold} onMouseLeave={start} onBlur={start}>
+      <Icon name="check" />
+      <span>{said.text}</span>
+      {said.actions}
+    </div>
+  );
 }
-const hasFiles = (e: DragEvent) =>
-  !!e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files');
 
 export interface AppProps {
-  /** Overlay to open on load — set by the route (/search, /settings, /help). */
+  /** The page the route asked for (/search, /settings) or the help screen (/help). */
   initialOverlay?: ShellOverlay | null;
 }
 
 export default function App({ initialOverlay = null }: AppProps) {
-  const { posts, ready, loadError, create, remove, refresh } = useStore();
+  const store = useStore();
+  const { posts, ready, loadError, create, update, refresh } = store;
   const settings = useSettings();
-  // The account already has the name given at sign-up; use it rather than asking again.
-  // Checked once at start, so clearing the name in Settings later sticks.
-  const nameAtStart = useRef(settings.name);
-  useEffect(() => {
-    if (nameAtStart.current) return;
-    let live = true;
-    void api.auth.me().then((r) => {
-      if (live && r.ok && r.data.displayName) setSettings({ name: r.data.displayName });
-    });
-    return () => {
-      live = false;
-    };
-  }, []);
-  const [booted, setBooted] = useState<'boot' | 'onboard' | 'app'>('boot');
-  const [view, setViewRaw] = useState<View>('home');
-  const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
-  const [seed, setSeed] = useState(1);
-  const [viewer, setViewer] = useState<{ id: string; list: string[] } | null>(null);
-  const [checkin, setCheckin] = useState<'home' | 'loved' | null>(null);
-  const [replay, setReplay] = useState<ReplayState | null>(null);
-  const [palette, setPaletteRaw] = useState(initialOverlay === 'search');
-  const [showSettings, setShowSettingsRaw] = useState(initialOverlay === 'settings');
-  const [help, setHelpRaw] = useState(initialOverlay === 'help');
-
-  // A deep-linked overlay (/search, /settings, /help) returns the URL to Home when it closes,
-  // so Back and reload behave like the single-page app always did.
-  const closeToHome = useCallback(() => {
-    if (window.location.pathname !== ROUTES.home)
-      window.history.replaceState(null, '', ROUTES.home);
-  }, []);
-  const setPalette = useCallback(
-    (next: boolean | ((prev: boolean) => boolean)) =>
-      setPaletteRaw((prev) => {
-        const value = typeof next === 'function' ? next(prev) : next;
-        if (!value) closeToHome();
-        return value;
-      }),
-    [closeToHome],
+  const library = useLibrary();
+  const [libraryState, setLibraryState] = useState<'loading' | 'ok' | 'failed'>('loading');
+  const [locked, setLocked] = useState(!!settings.lockHash);
+  const [welcome, setWelcome] = useState<boolean | null>(null);
+  const [view, setView] = useState<View>(viewFromUrl);
+  const [filters, setFilters] = useState<Partial<Record<View, Filter>>>({});
+  const [q, setQ] = useState('');
+  const [fresh, setFresh] = useState<string | null>(null);
+  /** Just posted, shown as a receipt on the Post page. */
+  const [done, setDone] = useState<string | null>(null);
+  /** Still on its way to the server: not shown until it is really kept. */
+  const [posting, setPosting] = useState<string | null>(null);
+  const [dialog, setDialog] = useState<Dialog | null>(null);
+  const [popSpec, setPopSpec] = useState<PopSpec | null>(null);
+  const [full, setFull] = useState<Full | null>(
+    initialOverlay === 'help' ? { kind: 'talk' } : null,
   );
-  const setShowSettings = useCallback(
-    (value: boolean) => {
-      if (!value) closeToHome();
-      setShowSettingsRaw(value);
-    },
-    [closeToHome],
-  );
-  const setHelp = useCallback(
-    (value: boolean) => {
-      if (!value) closeToHome();
-      setHelpRaw(value);
-    },
-    [closeToHome],
-  );
-  const [menu, setMenu] = useState(false);
-  const [dragging, setDragging] = useState(false);
-  const [toast, setToast] = useState<ToastData | null>(null);
-  /** Post shown in the Keep sheet (after an instant paste/drop save, or a Move). */
-  const [keep, setKeep] = useState<{ post: Post; title?: string } | null>(null);
-  const [locked, setLocked] = useState(false);
+  const [places, setPlaces] = useState(false);
+  const [said, setSaid] = useState<Said | null>(null);
+  const picker = useRef<HTMLInputElement>(null);
+  const scrolls = useRef(new Map<View, number>());
+  const nextScroll = useRef<number | null>(null);
 
-  useEffect(() => {
-    if (!ready || booted !== 'boot') return;
-    const wantsSamples = new URL(window.location.href).searchParams.get('samples') === '1';
-    setBooted(settings.onboarded || posts.length > 0 || wantsSamples ? 'app' : 'onboard');
-  }, [ready, booted, settings.onboarded, posts.length]);
-
-  useEffect(() => {
-    const r = document.documentElement;
-    if (settings.appearance === 'system') r.removeAttribute('data-theme');
-    else r.setAttribute('data-theme', settings.appearance);
-  }, [settings.appearance]);
-
-  useEffect(() => {
-    document.documentElement.style.setProperty('--heart', settings.heart);
-  }, [settings.heart]);
-
-  // Lock on boot if a PIN is set.
-  useEffect(() => {
-    if (settings.lockHash) setLocked(true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // Discreet mode → neutral tab title.
-  useEffect(() => {
-    document.title = settings.discreet ? 'Notes' : 'The Evidence';
-  }, [settings.discreet]);
-
-  const say = useCallback(
-    (text: string, extra?: Partial<ToastData>) => setToast({ text, stamp: Date.now(), ...extra }),
+  /* ---------- Start ---------- */
+  const openLibrary = useCallback(
+    () =>
+      loadLibrary().then(
+        () => setLibraryState('ok'),
+        () => setLibraryState('failed'),
+      ),
     [],
   );
-
-  // Inside the Expo app: tell native we're ready, and obey its (validated) messages.
-  const nameRef = useRef(settings.name);
+  // The account's name is used once at the start, so clearing it in Settings later sticks.
+  const nameAtStart = useRef(settings.name);
   useEffect(() => {
-    nameRef.current = settings.name;
-  }, [settings.name]);
-  useEffect(() => {
-    if (!isInNativeApp()) return;
-    document.documentElement.setAttribute('data-shell', 'native');
-    sendToNative({ type: 'READY', payload: {} });
-    return onNativeMessage((m) => {
-      switch (m.type) {
-        case 'NAVIGATE':
-          setPaletteRaw(m.payload.route === 'search');
-          setShowSettingsRaw(m.payload.route === 'settings');
-          setHelpRaw(m.payload.route === 'help');
-          return;
-        case 'THEME_CHANGED':
-          setSettings({ appearance: m.payload.appearance });
-          return;
-        case 'USER_AUTHENTICATED':
-          if (!nameRef.current) setSettings({ name: m.payload.displayName });
-          return;
-        case 'REFRESH_CONTENT':
-          void refresh();
-          return;
-        case 'LOGOUT':
-          // Native has ended the session; drop everything private from memory right away.
-          resetSettings();
-          forgetAllUrls();
-          document.body.replaceChildren();
-          return;
-      }
+    void openLibrary();
+    let here = true;
+    void api.auth.me().then((r) => {
+      if (!here || !r.ok) return;
+      claimDraft(r.data.id);
+      if (!nameAtStart.current && r.data.displayName) setSettings({ name: r.data.displayName });
     });
-  }, [refresh]);
+    return () => {
+      here = false;
+    };
+  }, [openLibrary]);
 
+  const loaded = ready && !loadError && libraryState === 'ok';
+  useEffect(() => {
+    if (!loaded || welcome !== null) return;
+    const samples = new URL(location.href).searchParams.get('samples') === '1';
+    setWelcome(!settings.onboarded && !posts.length && !samples);
+  }, [loaded, welcome, settings.onboarded, posts.length]);
+
+  /* ---------- What is kept ---------- */
+  const spaces = useMemo(() => spacesOf(library, posts), [library, posts]);
+  const mems = useMemo(
+    () => posts.filter((p) => p.id !== posting).map((p) => toMem(p, library, spaces)),
+    [posts, posting, library, spaces],
+  );
+  const byId = useMemo(() => new Map(mems.map((m) => [m.id, m])), [mems]);
+  const people = useMemo(() => {
+    const count = new Map<string, number>();
+    for (const m of mems) for (const n of m.people) count.set(n, (count.get(n) ?? 0) + 1);
+    return [...count].sort((a, b) => b[1] - a[1]).map(([n]) => n);
+  }, [mems]);
+
+  const say = useCallback(
+    (text: string, actions: ReactNode = null) => setSaid({ text, actions, key: Date.now() }),
+    [],
+  );
+  const hush = useCallback(() => setSaid(null), []);
+  const closePop = useCallback(() => setPopSpec(null), []);
+  const chip = (label: string, run: () => void) => (
+    <button
+      className="chip"
+      type="button"
+      onClick={() => {
+        hush();
+        run();
+      }}
+    >
+      {label}
+    </button>
+  );
+
+  /* ---------- Moving around ---------- */
+  const show = useCallback((v: View, top: number, carry: boolean) => {
+    const space = pageSpace(v);
+    if (!getDraft().picked && !carry) setDraft({ space });
+    nextScroll.current = top;
+    setDone(null);
+    setFresh(null);
+    setPlaces(false);
+    setPopSpec(null);
+    setView(v);
+  }, []);
+  const go = useCallback<Evidence['go']>(
+    (v, { carry = false, replace = false } = {}) => {
+      if (v !== view) {
+        scrolls.current.set(view, scrollY);
+        const url = v === 'home' ? ROUTES.home : `${ROUTES.home}#${encodeURIComponent(v)}`;
+        if (replace) history.replaceState({ in: true }, '', url);
+        else history.pushState({ in: true }, '', url);
+      }
+      show(v, 0, carry);
+    },
+    [show, view],
+  );
+  useEffect(() => {
+    history.scrollRestoration = 'manual';
+    const back = () => {
+      scrolls.current.set(view, scrollY);
+      setFull(null);
+      setDialog(null);
+      const v = viewFromUrl();
+      show(v, scrolls.current.get(v) ?? 0, v === 'post');
+    };
+    addEventListener('popstate', back);
+    return () => removeEventListener('popstate', back);
+  }, [show, view]);
+  useLayoutEffect(() => {
+    if (nextScroll.current === null) return;
+    window.scrollTo({ top: nextScroll.current, behavior: 'instant' });
+    nextScroll.current = null;
+  });
+  const opened = useRef(false);
+  useEffect(() => {
+    if (opened.current) return;
+    opened.current = true;
+    const space = pageSpace(view);
+    if (space) setDraft({ space });
+  }, [view]);
+
+  const known = !pageSpace(view) || spaces.some((s) => s.id === pageSpace(view));
+  const page: View = known ? view : 'home';
+  const filter = filters[page] ?? NO_FILTER;
+  const setFilter = (f: Filter) => setFilters((all) => ({ ...all, [page]: f }));
+  const here = spaces.find((s) => s.id === pageSpace(page));
+
+  /* ---------- Keeping and changing ---------- */
+  const putExtra = (id: string, was: Extra | undefined) =>
+    changeLibrary((lib) => {
+      const extras = { ...lib.extras };
+      if (was) extras[id] = was;
+      else delete extras[id];
+      return { ...lib, extras };
+    });
+
+  const post = async (d: PostDraft): ReturnType<Evidence['post']> => {
+    const id = uid();
+    const text = d.text.trim();
+    if ((!text && !d.photos.length) || text.length > LIMIT)
+      return { ok: false, error: 'It’s a little too long. Nothing has been cut.' };
+    const extra = d.extra.trim();
+    const [first = '', ...rest] = text.split('\n');
+    const headed =
+      (d.kind === 'win' || d.kind === 'person') && !!text && first.trim().length <= 500;
+    const kind =
+      d.kind === 'quote' && text ? 'quote' : headed ? d.kind : d.photos.length ? 'photo' : 'note';
+    // "Who said it?" and a person's own page already name someone.
+    const said = cleanName(extra.split(',')[0] ?? '').toLowerCase();
+    const by =
+      kind === 'quote'
+        ? people.find((n) => n.toLowerCase() === said)
+        : kind === 'person' && first.trim().length <= 40
+          ? cleanName(first)
+          : undefined;
+    const now = new Date();
+    const { section, s } = placeOf(d.space);
+    const details = changeLibrary((lib) =>
+      withExtra(lib, id, {
+        s,
+        k: kind,
+        t: d.when ? (d.when.night ? 'night' : d.when.time) : isoTime(now),
+        e: d.ev ?? undefined,
+      }),
+    );
+    setPosting(id);
+    const [kept, detailed] = await Promise.all([
+      create({
+        id,
+        section,
+        flair: null,
+        flairs: d.tags,
+        title: headed ? first : '',
+        body: headed ? rest.join('\n') : text,
+        files: d.photos.map((p) => p.file),
+        people: by && !d.people.includes(by) ? [...d.people, by] : d.people,
+        metAt: kind === 'quote' || kind === 'person' ? extra : undefined,
+        occurredAt: d.when?.day ?? isoDay(now),
+        resting: d.quiet,
+      }),
+      details,
+    ]);
+    setPosting(null);
+    if (!kept.ok) {
+      void putExtra(id, undefined);
+      return { ok: false, error: kept.error };
+    }
+    clearDraft(pageSpace(page));
+    setFilter(NO_FILTER);
+    setFresh(id);
+    if (kept.warning) say(kept.warning);
+    else if (!detailed)
+      say('Posted, but its time, space and event couldn’t be saved. Edit it to add them.');
+    else if (page !== 'post' && !welcome) {
+      if (d.when)
+        say(
+          `Posted to ${dateOf(new Date(`${d.when.day}T12:00`))}.`,
+          chip('Open it', () => setDialog({ kind: 'read', id })),
+        );
+      else if (d.space)
+        say(`Posted in ${spaces.find((x) => x.id === d.space)?.name ?? 'its space'}.`);
+      else
+        say(
+          'Posted. Add it to a space?',
+          <>
+            <PostedChips id={id} />
+            {chip('Not now', () => undefined)}
+          </>,
+        );
+    }
+    return { ok: true, id };
+  };
+
+  const change = async (id: string, c: Changes): Promise<boolean> => {
+    const p = posts.find((x) => x.id === id);
+    const m = byId.get(id);
+    if (!p || !m) return false;
+    const patch: Partial<Post> = {};
+    const extra: { [K in keyof Extra]?: Extra[K] | undefined } = {};
+    if (c.fav !== undefined) patch.favorite = c.fav;
+    if (c.quiet !== undefined) patch.resting = c.quiet;
+    if (c.people) patch.people = c.people;
+    if (c.tags) {
+      patch.flairs = c.tags;
+      patch.flair = c.tags[0] ?? null;
+    }
+    if (c.ev !== undefined) extra.e = c.ev ?? undefined;
+    const worded = c.title ?? c.text ?? c.from ?? c.met;
+    if (worded !== undefined || c.space !== undefined) {
+      // Older posts are read by the section they sit in, so what they are is written down
+      // before that section or their words change.
+      extra.k = m.type;
+      patch.title = c.title ?? p.title;
+      patch.body = c.text ?? p.body;
+      const line = m.type === 'quote' ? (c.from ?? m.from) : (c.met ?? m.met);
+      if (m.type === 'quote' || m.type === 'person') patch.metAt = line || undefined;
+      if (m.type === 'quote' && !patch.metAt) patch.metAt = '';
+    }
+    if (c.space !== undefined) {
+      const { section, s } = placeOf(c.space);
+      patch.section = section;
+      extra.s = s;
+      extra.t = m.night ? 'night' : m.time;
+      patch.flairs = c.tags ?? m.tags;
+      patch.flair = patch.flairs[0] ?? null;
+    }
+    if (c.day !== undefined) {
+      patch.occurredAt = c.day;
+      extra.t = c.night ? 'night' : (c.time ?? '');
+    }
+    const was = getLibrary().extras[id];
+    const inPost = Object.keys(patch).length > 0;
+    const inLibrary = Object.keys(extra).length > 0;
+    const [a, b] = await Promise.all([
+      inPost ? update(id, patch) : true,
+      inLibrary ? changeLibrary((lib) => withExtra(lib, id, extra)) : true,
+    ]);
+    if (a && b) return true;
+    // Never leave it half changed.
+    if (a && inPost) void update(id, p);
+    if (b && inLibrary) void putExtra(id, was);
+    say(FAILED);
+    return false;
+  };
+
+  const name = (id: string | null) => spaces.find((s) => s.id === id)?.name ?? 'its space';
+  const move = (id: string, to: string | null) => {
+    const was = byId.get(id)?.space ?? null;
+    if (was === to) return;
+    say(
+      to ? `${was ? 'Moved' : 'Added'} to ${name(to)}.` : 'Taken out of its space.',
+      chip('Undo', () => void live.current?.change(id, { space: was })),
+    );
+    void change(id, { space: to });
+  };
+  const quieten = (id: string) => {
+    say(
+      'It won’t come back on its own. You can still find it.',
+      chip('Undo', () => void live.current?.change(id, { quiet: false })),
+    );
+    void change(id, { quiet: true });
+  };
+  const remove = async (id: string) => {
+    const was = getLibrary().extras[id];
+    try {
+      const undo = await store.remove(id);
+      if (!undo) return;
+      void putExtra(id, undefined);
+      say(
+        'Deleted.',
+        chip('Undo', () => {
+          if (was) void putExtra(id, was);
+          undo().catch(() => say('Couldn’t undo just now. Check your connection, then try again.'));
+        }),
+      );
+    } catch {
+      say('Couldn’t delete just now. Nothing changed.');
+    }
+  };
+  const saveLibrary = (f: Parameters<typeof changeLibrary>[0]) =>
+    void changeLibrary(f).then((ok) => {
+      if (!ok) say(FAILED);
+    });
+  /** The built-in spaces are written down the first time she changes any of them. */
+  const ownSpaces = (lib: typeof library) =>
+    spacesOf(lib, posts).map(({ id, name: n, c }) => ({ id, name: n, c }));
+
+  const addFiles = (files: File[]) => {
+    const photos = files.filter((f) => f.type.startsWith('image/'));
+    if (!photos.length) {
+      if (files.length) say('Only photos can be added.');
+      return;
+    }
+    if (getDraft().photos.length + photos.length > 50) {
+      say('A memory can hold up to 50 photos.');
+      return;
+    }
+    setDraft({
+      photos: [
+        ...getDraft().photos,
+        ...photos.map((file) => ({ file, url: URL.createObjectURL(file) })),
+      ],
+    });
+    if (welcome) return;
+    if (!document.querySelector('[data-composer]')) {
+      setDone(null);
+      go('post', { carry: true });
+    } else document.querySelector<HTMLElement>('[data-composer] textarea')?.focus();
+  };
+
+  const ev: Evidence = {
+    mems,
+    spaces,
+    events: library.events,
+    people,
+    mem: (id) => byId.get(id),
+    space: (id) => spaces.find((s) => s.id === id),
+    // Read at call time: a list may ask for the event it has just named.
+    event: (id) => getLibrary().events.find((e) => e.id === id),
+    spaceTags: (id) =>
+      id
+        ? [
+            ...new Set([
+              ...(spaces.find((s) => s.id === id)?.tags ?? []),
+              ...topTags(mems.filter((m) => m.space === id)),
+            ]),
+          ]
+        : [...new Set([...topTags(mems), ...spaces.flatMap((s) => s.tags)])],
+    view: page,
+    go,
+    filter,
+    setFilter,
+    toggleFilter: (kind, value) => {
+      const to: View = page === 'post' || page === 'settings' ? 'home' : page;
+      const f = filters[to] ?? NO_FILTER;
+      setDialog(null);
+      setFilters((all) => ({ ...all, [to]: { ...f, [kind]: flip(f[kind], value) } }));
+      if (to !== page) go(to);
+      else window.scrollTo({ top: 0 });
+    },
+    filtered: (list: Mem[]) => list.filter((m) => passes(m, filter, library.events)),
+    q,
+    setQ,
+    fresh,
+    post,
+    change,
+    move,
+    quieten,
+    remove: (id) => void remove(id),
+    saveSpace: (id, patch) =>
+      saveLibrary((lib) => ({
+        ...lib,
+        spaces: ownSpaces(lib).map((s) => (s.id === id ? { ...s, ...patch } : s)),
+      })),
+    newSpace: () => {
+      const id = `s${uid()}`;
+      saveLibrary((lib) => ({
+        ...lib,
+        spaces: [...ownSpaces(lib), { id, name: 'New space', c: 'sky' }],
+      }));
+      // On a phone its name is edited in the sheet that is already open.
+      if (!places) go(`space:${id}`);
+      requestAnimationFrame(() =>
+        [...document.querySelectorAll<HTMLElement>(`[data-space-menu="${id}"]`)]
+          .find((b) => b.offsetParent)
+          ?.click(),
+      );
+    },
+    saveEvent: (e) =>
+      saveLibrary((lib) => ({
+        ...lib,
+        events: lib.events.some((x) => x.id === e.id)
+          ? lib.events.map((x) => (x.id === e.id ? e : x))
+          : [...lib.events, e],
+      })),
+    removeEvent: (id) => {
+      // Memories keep pointing at it, so Undo brings every link back.
+      const i = library.events.findIndex((e) => e.id === id);
+      const e = library.events[i];
+      if (!e) return;
+      saveLibrary((lib) => ({ ...lib, events: lib.events.filter((x) => x.id !== id) }));
+      if (getDraft().ev === id)
+        setDraft({ ev: null, ...(getDraft().when?.by === id ? { when: null } : {}) });
+      say(
+        'Name removed. Every memory is still here.',
+        chip('Undo', () =>
+          saveLibrary((lib) => ({
+            ...lib,
+            events: [...lib.events.slice(0, i), e, ...lib.events.slice(i)],
+          })),
+        ),
+      );
+    },
+    say,
+    hush,
+    pop: (spec) =>
+      setPopSpec((p) =>
+        p?.id === spec.id && p.anchor === spec.anchor && !spec.typing ? null : spec,
+      ),
+    open: (d) => {
+      setPopSpec(null);
+      setDialog(d);
+    },
+    play: (list) => setFull({ kind: 'play', show: list, key: Date.now() }),
+    ask: () => setFull({ kind: 'ask' }),
+    talk: () => setFull({ kind: 'talk' }),
+    addFiles,
+    pickFiles: () => picker.current?.click(),
+  };
+  const busy = !!(dialog || full || places || locked || welcome !== false);
+  const state = useRef({ busy, welcome });
+  useLayoutEffect(() => {
+    live.current = ev;
+    state.current = { busy, welcome };
+  });
+
+  /* ---------- The page around it ---------- */
+  useEffect(() => {
+    const dark = matchMedia('(prefers-color-scheme: dark)');
+    const paint = () => {
+      const night =
+        settings.appearance === 'dark' || (settings.appearance === 'system' && dark.matches);
+      document.documentElement.dataset.theme = night ? 'night' : 'light';
+      document
+        .querySelector('meta[name=theme-color]')
+        ?.setAttribute('content', night ? '#0f1218' : '#f8f5f1');
+    };
+    paint();
+    dark.addEventListener('change', paint);
+    return () => dark.removeEventListener('change', paint);
+  }, [settings.appearance]);
+
+  const title = isPage(page) ? NAMES[page] : (here?.name ?? 'Home');
+  useEffect(() => {
+    const want = settings.discreet || locked ? 'Notes' : `${title} · The Evidence`;
+    const put = () => {
+      if (document.title !== want) document.title = want;
+    };
+    put();
+    // Next writes the route's own title a moment later, which would undo a discreet one.
+    const watch = new MutationObserver(put);
+    watch.observe(document.head, { childList: true, subtree: true, characterData: true });
+    return () => watch.disconnect();
+  }, [settings.discreet, locked, title]);
+
+  const writing = page === 'post' && !done;
+  useEffect(() => {
+    document.body.classList.toggle('writing', writing);
+    return () => document.body.classList.remove('writing');
+  }, [writing]);
+
+  // The phone keyboard covers the page, so the writing tools sit just above it.
+  useEffect(() => {
+    const seen = window.visualViewport;
+    if (!seen) return;
+    const lift = () =>
+      document.documentElement.style.setProperty(
+        '--kb',
+        `${Math.max(0, innerHeight - seen.height - seen.offsetTop)}px`,
+      );
+    seen.addEventListener('resize', lift);
+    seen.addEventListener('scroll', lift);
+    return () => {
+      seen.removeEventListener('resize', lift);
+      seen.removeEventListener('scroll', lift);
+    };
+  }, []);
+
+  useEffect(() => {
+    const ask = (e: BeforeUnloadEvent) => {
+      if (getDraft().photos.length) e.preventDefault();
+    };
+    const key = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'k' || state.current.busy) return;
+      e.preventDefault();
+      live.current?.go('search');
+      requestAnimationFrame(() => document.getElementById('q')?.focus());
+    };
+    addEventListener('beforeunload', ask);
+    addEventListener('keydown', key);
+    return () => {
+      removeEventListener('beforeunload', ask);
+      removeEventListener('keydown', key);
+    };
+  }, []);
+
+  // Paste or drop photos anywhere; drag a memory onto a space, or a tag onto a memory.
+  useEffect(() => {
+    let depth = 0;
+    const body = document.body.classList;
+    const open = () => !state.current.busy || state.current.welcome === true;
+    const settle = () => {
+      depth = 0;
+      body.remove('dragging', 'dragmem', 'dragtag');
+      document.querySelectorAll('.dropok').forEach((x) => x.classList.remove('dropok'));
+    };
+    const target = (e: DragEvent) =>
+      types(e).includes('text/x-mem')
+        ? at(e, '[data-space-drop]')
+        : types(e).includes('text/x-tag')
+          ? at(e, '[data-draft-tag],[data-mem],[data-composer]')
+          : null;
+    const start = (e: DragEvent) => {
+      const tag = at(e, '[data-tag]')?.dataset.tag;
+      const mem = at(e, '[data-mem]')?.dataset.mem;
+      if (!e.dataTransfer) return;
+      if (tag) {
+        e.dataTransfer.setData('text/x-tag', tag);
+        e.dataTransfer.effectAllowed = 'copyMove';
+        body.add('dragtag');
+      } else if (mem) {
+        e.dataTransfer.setData('text/x-mem', mem);
+        e.dataTransfer.effectAllowed = 'move';
+        body.add('dragmem');
+      }
+    };
+    const enter = (e: DragEvent) => {
+      if (types(e).includes('Files') && open()) {
+        depth++;
+        body.add('dragging');
+      }
+    };
+    const leave = (e: DragEvent) => {
+      if (types(e).includes('Files') && --depth <= 0) settle();
+    };
+    const over = (e: DragEvent) => {
+      const t = target(e);
+      document.querySelectorAll('.dropok').forEach((x) => {
+        if (x !== t) x.classList.remove('dropok');
+      });
+      t?.classList.add('dropok');
+      if (t || types(e).includes('Files')) e.preventDefault();
+    };
+    const drop = (e: DragEvent) => {
+      const now = live.current;
+      const t = target(e);
+      const files = [...(e.dataTransfer?.files ?? [])];
+      const mem = e.dataTransfer?.getData('text/x-mem');
+      const tag = e.dataTransfer?.getData('text/x-tag');
+      settle();
+      if (files.length) e.preventDefault();
+      if (!now) return;
+      if (files.length) {
+        if (open()) now.addFiles(files);
+      } else if (t && mem) {
+        e.preventDefault();
+        now.move(mem, t.dataset.spaceDrop ?? null);
+      } else if (t && tag) {
+        e.preventDefault();
+        const { tags } = getDraft();
+        const onTag = t.dataset.draftTag;
+        const onMem = now.mem(t.dataset.mem ?? '');
+        if (onTag && onTag !== tag) {
+          const rest = tags.filter((x) => x !== tag);
+          const i = rest.indexOf(onTag);
+          setDraft({ tags: [...rest.slice(0, i), tag, ...rest.slice(i)] });
+        } else if (onMem && !onMem.tags.includes(tag)) {
+          void now.change(onMem.id, { tags: [...onMem.tags, tag] }).then((ok) => {
+            if (ok) now.say(`Tagged “${tag}”.`);
+          });
+        } else if (!onTag && !onMem && !tags.includes(tag)) setDraft({ tags: [...tags, tag] });
+      }
+    };
+    const paste = (e: ClipboardEvent) => {
+      const files = [...(e.clipboardData?.files ?? [])];
+      if (!files.length || !open()) return;
+      e.preventDefault();
+      live.current?.addFiles(files);
+    };
+    const all: [string, (e: never) => void][] = [
+      ['dragstart', start],
+      ['dragend', settle],
+      ['dragenter', enter],
+      ['dragleave', leave],
+      ['dragover', over],
+      ['drop', drop],
+      ['paste', paste],
+    ];
+    all.forEach(([k, f]) => addEventListener(k, f as EventListener));
+    return () => all.forEach(([k, f]) => removeEventListener(k, f as EventListener));
+  }, []);
+
+  /* ---------- Examples, shared photos, and the phone app ---------- */
   const samplesBusy = useRef(false);
   const addSamples = useCallback(async () => {
     if (samplesBusy.current) return;
@@ -216,416 +750,193 @@ export default function App({ initialOverlay = null }: AppProps) {
     }
   }, [create, say]);
 
-  // Open the app with ?samples=1 to fill it with examples once.
   useEffect(() => {
-    if (!ready) return;
-    const url = new URL(window.location.href);
-    if (url.searchParams.get('samples') !== '1') return;
-    url.searchParams.delete('samples');
-    window.history.replaceState(null, '', url.toString());
-    if (!posts.some((p) => p.sample)) {
-      setSettingsSafe();
-      addSamples();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready]);
-
-  // Android share target: ?shared=<ids> → pull the files the service worker cached, keep them.
-  useEffect(() => {
-    if (booted !== 'app') return;
-    const url = new URL(window.location.href);
+    if (welcome !== false) return;
+    const url = new URL(location.href);
+    const samples = url.searchParams.get('samples') === '1';
     const shared = url.searchParams.get('shared');
-    if (!shared) return;
+    if (!samples && !shared) return;
+    url.searchParams.delete('samples');
     url.searchParams.delete('shared');
-    window.history.replaceState(null, '', url.toString());
-    (async () => {
+    history.replaceState(null, '', url.toString());
+    if (samples && !posts.some((p) => p.sample)) {
+      setSettings({ onboarded: true });
+      void addSamples();
+    }
+    // Android share target: the service worker cached the photos; bring them into the post box.
+    void (async () => {
       const files: File[] = [];
-      for (const id of shared.split(',').filter(Boolean)) {
+      for (const id of (shared ?? '').split(',').filter(Boolean)) {
         try {
           const res = await caches.match(`/shared/${id}`);
           if (!res) continue;
           const blob = await res.blob();
-          const name = decodeURIComponent(res.headers.get('x-name') || 'shared.jpg');
-          files.push(new File([blob], name, { type: blob.type }));
-          const c = await caches.open('evidence-share');
-          c.delete(`/shared/${id}`);
+          const label = decodeURIComponent(res.headers.get('x-name') || 'shared.jpg');
+          files.push(new File([blob], label, { type: blob.type }));
+          await (await caches.open('evidence-share')).delete(`/shared/${id}`);
         } catch {
           /* ignore a missing share */
         }
       }
-      if (files.length) ingestRef.current(files);
+      if (files.length) live.current?.addFiles(files);
     })();
-  }, [booted]);
+  }, [welcome, posts, addSamples]);
 
-  const setView = useCallback((v: View) => {
-    setViewRaw(v);
-    setFilters((f) => ({ ...f, flair: null }));
-    setMenu(false);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
-
-  const setFiltersAndSeed = useCallback((f: Filters) => {
-    setFilters((prev) => {
-      if (f.sort === 'shuffle' && prev.sort !== 'shuffle') setSeed(Math.floor(Math.random() * 1e9));
-      return f;
+  useEffect(() => {
+    if (!isInNativeApp()) return;
+    document.documentElement.setAttribute('data-shell', 'native');
+    sendToNative({ type: 'READY', payload: {} });
+    return onNativeMessage((msg) => {
+      switch (msg.type) {
+        case 'NAVIGATE':
+          setDialog(null);
+          setFull(msg.payload.route === 'help' ? { kind: 'talk' } : null);
+          if (msg.payload.route !== 'help') live.current?.go(msg.payload.route);
+          return;
+        case 'THEME_CHANGED':
+          setSettings({ appearance: msg.payload.appearance });
+          return;
+        case 'USER_AUTHENTICATED':
+          if (!nameAtStart.current) setSettings({ name: msg.payload.displayName });
+          return;
+        case 'REFRESH_CONTENT':
+          void refresh();
+          void loadLibrary().catch(() => undefined); // what is on screen stays
+          return;
+        case 'LOGOUT':
+          // Native has ended the session; drop everything private from memory right away.
+          forgetThisPerson();
+          document.body.replaceChildren();
+          return;
+      }
     });
-  }, []);
+  }, [refresh]);
 
-  const startReplay = useCallback(
-    (opts: ReplayRequest) => {
-      const sections = opts.section ? [opts.section] : undefined;
-      const items = selectReplay(posts, {
-        sections,
-        mood: opts.mood,
-        startWith: opts.startWith,
-        flair: opts.flair,
-      });
-      if (!items.length) {
-        say('Save a few things first — then press play.');
-        return;
-      }
-      setCheckin(null);
-      setViewer(null);
-      setReplay({
-        items,
-        mood: opts.mood,
-        section: opts.section ?? (opts.mood?.sections?.[0] as SectionId | undefined),
-        key: Date.now(),
-        again: () => startReplay({ ...opts, startWith: undefined }),
-      });
-    },
-    [posts, say],
-  );
+  const signOut = async () => {
+    const r = await api.auth.logout();
+    if (!r.ok) {
+      // Still signed in: this device keeps its settings (and its passcode) exactly as they are.
+      say('Couldn’t sign out. Check your connection, then try again.');
+      return;
+    }
+    forgetThisPerson();
+    location.assign(ROUTES.login);
+  };
 
-  const overlayOpen = !!(viewer || checkin || replay || palette || showSettings || help || keep);
-  const live = useRef({ booted, overlayOpen, replay, checkin, view });
-  live.current = { booted, overlayOpen, replay, checkin, view };
-
-  /**
-   * Keep screenshots the instant they arrive (the 3-second promise). On a space page
-   * we attach to that composer; on Home we save straight away to that space and show
-   * the Keep sheet so you can re-home it without ever losing the save.
-   */
-  const ingest = useCallback(
-    async (files: File[]) => {
-      const s = live.current;
-      if (s.view !== 'home' && s.view !== 'ideas') {
-        // In a specific space, let the composer collect them (add a caption, flairs…).
-        window.dispatchEvent(new CustomEvent(ATTACH_EVENT, { detail: files }));
-        return;
-      }
-      const res = await create({
-        section: s.view === 'ideas' ? 'ideas' : 'joys', // Home → "Happy Little Things" by default (never a judgy space)
-        flair: null,
-        title: '',
-        body: '',
-        files,
-        people: [],
-      });
-      if (res.ok) {
-        setKeep({
-          post: res.post,
-          title: res.warning ? res.warning : 'Kept. ♥  Where should it live?',
-        });
-      } else {
-        say(res.error, { tone: 'error' });
-      }
-    },
-    [create, say],
-  );
-  const ingestRef = useRef(ingest);
-  ingestRef.current = ingest;
-
-  // Ctrl/⌘+V anywhere → keep it now
-  useEffect(() => {
-    const onPaste = (e: ClipboardEvent) => {
-      const s = live.current;
-      if (s.booted !== 'app' || s.overlayOpen) return;
-      const files = filesFrom(e.clipboardData);
-      if (!files.length) return;
-      e.preventDefault();
-      ingestRef.current(files);
-    };
-    window.addEventListener('paste', onPaste);
-    return () => window.removeEventListener('paste', onPaste);
-  }, []);
-
-  // Drag from Finder / Explorer anywhere
-  useEffect(() => {
-    let depth = 0;
-    const can = () => live.current.booted === 'app' && !live.current.overlayOpen;
-    const enter = (e: DragEvent) => {
-      if (!hasFiles(e) || !can()) return;
-      e.preventDefault();
-      depth++;
-      setDragging(true);
-    };
-    const over = (e: DragEvent) => hasFiles(e) && can() && e.preventDefault();
-    const leave = (e: DragEvent) => {
-      if (!hasFiles(e)) return;
-      depth = Math.max(0, depth - 1);
-      if (!depth) setDragging(false);
-    };
-    const drop = (e: DragEvent) => {
-      if (!hasFiles(e)) return;
-      e.preventDefault();
-      depth = 0;
-      setDragging(false);
-      const files = filesFrom(e.dataTransfer);
-      if (can() && files.length) ingestRef.current(files);
-    };
-    window.addEventListener('dragenter', enter);
-    window.addEventListener('dragover', over);
-    window.addEventListener('dragleave', leave);
-    window.addEventListener('drop', drop);
-    return () => {
-      window.removeEventListener('dragenter', enter);
-      window.removeEventListener('dragover', over);
-      window.removeEventListener('dragleave', leave);
-      window.removeEventListener('drop', drop);
-    };
-  }, []);
-
-  // Keyboard — same on Mac (⌘) and Windows (Ctrl)
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const s = live.current;
-      if (s.booted !== 'app') return;
-      const mod = e.metaKey || e.ctrlKey;
-      const k = e.key.toLowerCase();
-      if (mod && k === 'k') {
-        e.preventDefault();
-        if (!s.replay && !s.checkin) setPalette((p) => !p);
-        return;
-      }
-      if (s.overlayOpen || isTypingTarget(e.target) || mod || e.altKey) return;
-      if (k === ' ') {
-        e.preventDefault();
-        startReplay(s.view === 'home' ? {} : { section: s.view });
-      } else if (k === '/') {
-        e.preventDefault();
-        setPalette(true);
-      } else if (k === 'n') {
-        e.preventDefault();
-        document
-          .querySelector<HTMLElement>('.composer textarea, .composer .composer-name')
-          ?.focus();
-      } else if (k === 'c') setCheckin(s.view === 'loved' ? 'loved' : 'home');
-      else if (k === 'g') setView('home');
-      else if (k >= '1' && k <= '7') {
-        const section = SECTIONS[Number(k) - 1];
-        if (section) setView(section.id);
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [startReplay, setView, setPalette]);
-
-  const onPosted = useCallback(
-    (p: Post, warning?: string) => {
-      const s = sectionById(p.section);
-      if (warning) say(warning, { tone: 'error', duration: 5000 });
-      else
-        say(`Saved in ${s.name}. ♥`, {
-          action: { label: 'Move', run: () => setKeep({ post: p }) },
-        });
-    },
-    [say],
-  );
-
-  const undoableRemove = useCallback(
-    async (id: string) => {
-      try {
-        const undo = await remove(id);
-        const undoOrSay = () =>
-          undo?.().catch(() =>
-            say('Couldn’t undo just now. Check your connection, then try again.', {
-              tone: 'error',
-            }),
-          );
-        if (undo) say('Deleted.', { action: { label: 'Undo', run: () => void undoOrSay() } });
-      } catch (e) {
-        say(e instanceof Error ? e.message : 'Couldn’t delete just now. Nothing changed.', {
-          tone: 'error',
-        });
-      }
-    },
-    [remove, say],
-  );
-
-  const actions: PaletteAction[] = useMemo(
-    () => [
-      {
-        id: 'home',
-        label: 'Home',
-        icon: <IconHome size={15} />,
-        keys: 'G',
-        run: () => setView('home'),
-      },
-      ...SECTIONS.map((s, i) => ({
-        id: s.id,
-        label: s.name,
-        icon: <SectionIcon id={s.id} size={15} style={{ color: s.color }} />,
-        keys: String(i + 1),
-        run: () => setView(s.id),
-      })),
-      {
-        id: 'relive',
-        label: 'Remind me (slideshow)',
-        icon: <IconPlay size={15} />,
-        keys: 'Space',
-        run: () => startReplay({}),
-      },
-      {
-        id: 'checkin',
-        label: 'How are you feeling? — check in',
-        icon: <IconHome size={15} />,
-        keys: 'C',
-        run: () => setCheckin('home'),
-      },
-      {
-        id: 'export',
-        label: 'Export everything (.zip)',
-        icon: <IconDownload size={15} />,
-        run: () => downloadExport(posts),
-      },
-      {
-        id: 'settings',
-        label: 'Settings',
-        icon: <IconSliders size={15} />,
-        run: () => setShowSettings(true),
-      },
-      {
-        id: 'help',
-        label: 'Need to talk to someone?',
-        icon: <IconLifebuoy size={15} />,
-        run: () => setHelp(true),
-      },
-    ],
-    [setView, startReplay, posts, setShowSettings, setHelp],
-  );
-
-  const openPost = useCallback((id: string, list: string[]) => setViewer({ id, list }), []);
-  const onRelive = useCallback((o: ReplayRequest) => startReplay(o), [startReplay]);
-
-  if (booted === 'boot') return null;
+  /* ---------- On screen ---------- */
   if (locked && settings.lockHash) return <LockScreen onUnlock={() => setLocked(false)} />;
-  if (loadError)
+  if (loadError || libraryState === 'failed')
     return (
-      <div className="boot-error">
-        <div>
-          <h1 className="display">We couldn’t open your evidence.</h1>
-          <p>{loadError}</p>
-          <p className="boot-error-sub">
-            Your saved posts are usually still safe — this is about reading them right now. Try
-            reopening, or a different browser. If you have a backup .zip, you can restore it once it
-            opens.
-          </p>
-          <button className="btn btn-accent btn-lg" onClick={() => window.location.reload()}>
+      <div className="first">
+        <div className="stage">
+          <h1>We couldn’t open your evidence.</h1>
+          <p>{loadError ?? 'Check your connection, then try again.'}</p>
+          <p>Everything you’ve kept is still safe in your account.</p>
+          <button className="btn ink big" type="button" onClick={() => location.reload()}>
             Try again
           </button>
         </div>
       </div>
     );
-  if (booted === 'onboard')
-    return (
-      <Onboarding
-        onDone={(withSamples) => {
-          setBooted('app');
-          if (withSamples) addSamples();
-        }}
-      />
-    );
+  if (!loaded || welcome === null) return null;
 
-  return (
+  const layers = (
     <>
-      <div className="app">
-        <Sidebar
-          view={view}
-          posts={posts}
-          open={menu}
-          onView={setView}
-          onRelive={() => startReplay(view === 'home' ? {} : { section: view })}
-          onSearch={() => setPalette(true)}
-          onSettings={() => setShowSettings(true)}
-          onHelp={() => setHelp(true)}
-        />
-        {menu && <div className="menu-scrim" onClick={() => setMenu(false)} />}
-        <Main
-          view={view}
-          filters={filters}
-          setFilters={setFiltersAndSeed}
-          seed={seed}
-          onView={setView}
-          onOpen={openPost}
-          onRelive={onRelive}
-          onCheckIn={() => setCheckin(view === 'loved' ? 'loved' : 'home')}
-          onPosted={onPosted}
-          onError={(msg) => say(msg, { tone: 'error' })}
-          onMenu={() => setMenu(true)}
-          onSearch={() => setPalette(true)}
-        />
-        <RightRail
-          posts={posts}
-          filters={filters}
-          setFilters={setFiltersAndSeed}
-          onOpen={(id) => openPost(id, [id])}
-          onHelp={() => setHelp(true)}
-        />
+      {popSpec && <Pop key={popSpec.id} spec={popSpec} onClose={closePop} />}
+      <div role="status" aria-live="polite">
+        {said && <Toast said={said} hush={hush} />}
       </div>
-
-      {viewer && (
-        <PostView
-          id={viewer.id}
-          list={viewer.list}
-          onNavigate={(id) => setViewer((v) => (v ? { ...v, id } : v))}
-          onClose={() => setViewer(null)}
-          onRelive={(id) => {
-            const p = posts.find((x) => x.id === id);
-            startReplay({ startWith: id, section: p?.section === 'ideas' ? 'ideas' : undefined });
-          }}
-          onRemove={undoableRemove}
-          onMove={(p) => setKeep({ post: p, title: 'Move to…' })}
-        />
-      )}
-      {palette && (
-        <Palette onClose={() => setPalette(false)} actions={actions} onOpenItem={openPost} />
-      )}
-      {showSettings && (
-        <Settings
-          onClose={() => setShowSettings(false)}
-          onHelp={() => setHelp(true)}
-          onAddSamples={addSamples}
-          onToast={(t) => say(t)}
-        />
-      )}
-      {checkin && (
-        <CheckIn
-          moods={checkin === 'loved' ? US_MOODS : MOODS}
-          title={checkin === 'loved' ? 'What’s going on, love?' : 'How are you, really?'}
-          sub="Whatever it is, it’s okay to feel it."
-          onPick={(m) =>
-            startReplay(checkin === 'loved' ? { section: 'loved', mood: m } : { mood: m })
-          }
-          onClose={() => setCheckin(null)}
-          onHelp={() => setHelp(true)}
-        />
-      )}
-      {replay && (
-        <Replay
-          key={replay.key}
-          items={replay.items}
-          mood={replay.mood}
-          section={replay.section}
-          onExit={() => setReplay(null)}
-          onAgain={replay.again}
-          onHelp={() => setHelp(true)}
-        />
-      )}
-      {keep && <KeepSheet post={keep.post} title={keep.title} onClose={() => setKeep(null)} />}
-      {help && <Help onClose={() => setHelp(false)} />}
-      <DropOverlay visible={dragging} />
-      {toast && <Toast data={toast} />}
     </>
   );
+  const covered = !!full || places || welcome;
+  return (
+    <EvidenceContext.Provider value={ev}>
+      <div className="drop" aria-hidden="true">
+        Drop to add your photo
+      </div>
+      <a
+        className="skip"
+        href="#view"
+        inert={covered}
+        onClick={(e) => {
+          e.preventDefault();
+          document.getElementById('view')?.focus();
+        }}
+      >
+        Skip to your memories
+      </a>
+      <div className="app" inert={covered}>
+        <Sidebar signOut={signOut} />
+        <main className={here ? 'tinted' : ''} style={here ? tint(here.c) : {}}>
+          <PhoneHeader openPlaces={() => setPlaces(true)} />
+          <div id="view" tabIndex={-1} style={{ outline: 0 }}>
+            {page === 'home' && <Home />}
+            {page === 'post' && <PostPage done={done} setDone={setDone} />}
+            {page === 'moments' && <Moments />}
+            {page === 'journey' && <Journey />}
+            {page === 'search' && <Search />}
+            {page === 'settings' && <SettingsPage signOut={signOut} addSamples={addSamples} />}
+            {page === 'fav' && <Favourites />}
+            {here && <SpacePage key={here.id} s={here} />}
+          </div>
+        </main>
+      </div>
+      <div inert={covered}>
+        <Tabs />
+      </div>
+      {places && <PlacesSheet close={() => setPlaces(false)} />}
+      {full?.kind === 'play' && (
+        <Player key={full.key} show={full.show} close={() => setFull(null)} />
+      )}
+      {full?.kind === 'ask' && <AskProof close={() => setFull(null)} />}
+      {full?.kind === 'talk' && (
+        <Talk
+          close={() => {
+            setFull(null);
+            if (location.pathname === ROUTES.help) history.replaceState(null, '', ROUTES.home);
+          }}
+        />
+      )}
+      {welcome && (
+        <Welcome
+          done={() => {
+            setSettings({ onboarded: true });
+            setWelcome(false);
+          }}
+        />
+      )}
+      {dialog ? (
+        <Modal dialog={dialog} set={setDialog}>
+          {layers}
+        </Modal>
+      ) : (
+        layers
+      )}
+      <input
+        ref={picker}
+        type="file"
+        accept="image/*"
+        multiple
+        hidden
+        onChange={(e) => {
+          const files = [...(e.target.files ?? [])];
+          e.target.value = '';
+          addFiles(files);
+        }}
+      />
+    </EvidenceContext.Provider>
+  );
+}
+
+/** Nothing of one person is left on this device for the next. */
+function forgetThisPerson() {
+  resetSettings();
+  forgetAllUrls();
+  forgetLibrary();
+  forgetDraft();
+}
+
+function PostedChips({ id }: { id: string }) {
+  const m = useEvidence().mem(id);
+  return m ? <SpaceChips m={m} /> : null;
 }
