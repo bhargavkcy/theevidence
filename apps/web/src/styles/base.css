@@ -1103,6 +1103,18 @@ button.flair:hover {
     display: inline;
   }
 }
+/* Fingers need 44px: lift the compact desktop rows, pills and checkboxes on touch screens. */
+@media (pointer: coarse) {
+  .nav-item,
+  .seg button,
+  .check,
+  .icon-mini {
+    min-height: 44px;
+  }
+  .icon-mini {
+    min-width: 44px;
+  }
+}
 .act:hover {
   color: var(--ink);
   background: var(--bg-sunk);
