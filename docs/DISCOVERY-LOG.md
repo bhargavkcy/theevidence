@@ -2472,7 +2472,7 @@ Use the planned 12–15 person sample. These are research prompts and proposed d
 
 ## Step 10 design record
 
-[Complete decisions, references and test plan](../DESIGN.md) and [interactive comparison](DESIGN-STUDY.html). The app is unchanged. Findings from the earlier public accounts and simulated interviews guide the proposal. No participant has validated the layouts.
+[Complete decisions, references and test plan](DESIGN-RESEARCH.md) and [interactive comparison](DESIGN-STUDY.html). The app is unchanged. Findings from the earlier public accounts and simulated interviews guide the proposal. No participant has validated the layouts.
 
 | Step | Outcome |
 | --- | --- |
@@ -3038,7 +3038,7 @@ You can switch between all three designs and explore:
 
 ## 4. Documentation updated
 
-- [Complete Step 10 design document](DESIGN.md)
+- [Complete Step 10 design document](DESIGN-RESEARCH.md)
 - [Interactive design study](docs/DESIGN-STUDY.html)
 - [Discovery Log and conversation history](docs/DISCOVERY-LOG.md)
 - [Blueprint](docs/BLUEPRINT.md)
@@ -3198,7 +3198,7 @@ I also exercised saving, editing, searching, organizing, deleting, undoing, Repl
 - [Blueprint](docs/BLUEPRINT.md)
 - [Product Map](docs/PRODUCT-MAP.md)
 - [Product Requirements Document](docs/PRD.md)
-- [Design Philosophy](DESIGN.md)
+- [Design Philosophy](DESIGN-RESEARCH.md)
 
 The prototype uses fictional data. Persistent storage, authentication, backups and recovery are simulated. Real customer validation and device-level accessibility testing remain outstanding.
 
@@ -4266,7 +4266,7 @@ I've also documented **264 future test combinations** covering the three directi
 - [Blueprint](docs/BLUEPRINT.md)
 - [Product Map](docs/PRODUCT-MAP.md)
 - [Product Requirements Document](docs/PRD.md)
-- [Design Philosophy](DESIGN.md)
+- [Design Philosophy](DESIGN-RESEARCH.md)
 - [Step 11 specifications](docs/STEP-11.md)
 
 ---
@@ -4760,7 +4760,7 @@ I completed 85 responsive layout checks across five screen widths, alongside fun
 ## Documentation
 
 - [Final prototype decisions and walkthrough](docs/STEP-13B.md)
-- [Design direction](DESIGN.md)
+- [Design direction](DESIGN-RESEARCH.md)
 - [Discovery Log](docs/DISCOVERY-LOG.md)
 - [Product Requirements](docs/PRD.md)
 

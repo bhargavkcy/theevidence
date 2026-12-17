@@ -1,139 +1,263 @@
-# The Evidence · Design direction
+---
+# gstack: design-md-format=spec
+name: The Evidence
+description: A private place to keep meaningful memories and return to them by choice.
+colors:
+  paper: "#f8f5f1"
+  surface: "#fffdfa"
+  sunk: "#f2ede7"
+  line: "#e7e0d8"
+  line-strong: "#d5ccc3"
+  ink: "#2a2324"
+  ink-2: "#5b5152"
+  ink-3: "#7a6f70"
+  rose: "#b3364f"
+  rose-hover: "#962a41"
+  rose-wash: "#f9e5e8"
+  on-rose: "#ffffff"
+  space-rose: "#c0526e"
+  space-amber: "#c96f3c"
+  space-teal: "#3d8578"
+  space-gold: "#a2761c"
+  space-blue: "#4d6bb3"
+  space-plum: "#8b5fae"
+  space-green: "#5f8a3a"
+  space-stone: "#8a7f76"
+  hand: "#9a4b5f"
+  ok: "#3f7f62"
+  danger: "#a3283f"
+  night-paper: "#14110f"
+  night-surface: "#1d1916"
+  night-sunk: "#27211c"
+  night-line: "#2c2621"
+  night-line-strong: "#3e362f"
+  night-ink: "#f1e8dc"
+  night-ink-2: "#cbbfae"
+  night-ink-3: "#9b8f80"
+  night-rose: "#f08ea1"
+  night-rose-hover: "#f6a9b8"
+  night-rose-wash: "#38222a"
+  night-on-rose: "#2a0f16"
+  night-space-rose: "#ec8ea4"
+  night-space-amber: "#e7a274"
+  night-space-teal: "#7cc0ae"
+  night-space-gold: "#dcb35f"
+  night-space-blue: "#8fa8e6"
+  night-space-plum: "#c4a0e0"
+  night-space-green: "#9cc47a"
+  night-space-stone: "#b5aa9f"
+typography:
+  display:
+    fontFamily: "Gambetta, Georgia, serif"
+    fontSize: 40px
+    fontWeight: "500"
+    lineHeight: "1.1"
+    letterSpacing: -0.02em
+  title:
+    fontFamily: "Gambetta, Georgia, serif"
+    fontSize: 25px
+    fontWeight: "500"
+    lineHeight: "1.25"
+    letterSpacing: -0.015em
+  memory:
+    fontFamily: "Gambetta, Georgia, serif"
+    fontSize: 21px
+    fontWeight: "400"
+    lineHeight: "1.42"
+  body:
+    fontFamily: "Figtree, system-ui, sans-serif"
+    fontSize: 16px
+    fontWeight: "400"
+    lineHeight: "1.55"
+  label:
+    fontFamily: "Figtree, system-ui, sans-serif"
+    fontSize: 13.5px
+    fontWeight: "500"
+    lineHeight: "1.4"
+  eyebrow:
+    fontFamily: "Figtree, system-ui, sans-serif"
+    fontSize: 12px
+    fontWeight: "600"
+    lineHeight: "1.3"
+    letterSpacing: 0.06em
+  hand:
+    fontFamily: "Caveat, cursive"
+    fontSize: 22px
+    fontWeight: "600"
+    lineHeight: "1.1"
+rounded:
+  tag: 6px
+  control: 10px
+  card: 16px
+  feature: 20px
+  full: 999px
+spacing:
+  xs: 4px
+  sm: 8px
+  md: 12px
+  lg: 16px
+  xl: 24px
+  2xl: 32px
+  3xl: 40px
+  sidebar: 252px
+  rail: 316px
+  reading: 680px
+components:
+  button-primary:
+    backgroundColor: "{colors.rose}"
+    textColor: "{colors.on-rose}"
+    rounded: "{rounded.full}"
+  card:
+    backgroundColor: "{colors.surface}"
+    rounded: "{rounded.card}"
+  composer:
+    backgroundColor: "{colors.surface}"
+    rounded: "{rounded.card}"
+  tag:
+    rounded: "{rounded.tag}"
+  nav-current:
+    backgroundColor: "{colors.rose-wash}"
+    textColor: "{colors.rose}"
+    rounded: "{rounded.control}"
+---
 
-**Current prototype.** [Open Home](docs/HOME.html) · [Step 13B revisions and walkthrough](docs/STEP-13B.md). The owner requested the familiar three-column experience, richer colors, quick posts, prioritized tags and weekly Moments after reviewing the [earlier archive](docs/THE-EVIDENCE.html). This revision supersedes earlier presentation recommendations for evaluation. Real-data approval remains pending.
+# The Evidence
 
-## Step 10 historical direction
+The approved, clickable reference is [docs/design/preview.html](docs/design/preview.html). Open it in a browser. When this file and the preview disagree, the preview wins and this file gets fixed. The sample person behind the demo data is in [docs/design/persona.md](docs/design/persona.md). Earlier research and design history is in [docs/DESIGN-RESEARCH.md](docs/DESIGN-RESEARCH.md).
 
-**Current recommendation.** [Step 12 research and design decisions](docs/STEP-12.md) refine the dated index. Use available space for real words or a recognizable image, preserve both when present and keep the same controls across formats. The previous study remains a record of alternatives. No final visual design has been approved.
+## Overview
 
-**Decision for the first prototype** · Start with a dated index. Give notes and photographs equal standing. Let someone open one original and leave, or deliberately play the visible selection. A successful visit might last ten seconds.
+**Mission:** we help people voluntarily return to meaningful memories.
+**Promise:** keep something effortlessly, find it when it matters, retrieve it beautifully and privately.
 
-[Compare the three directions](docs/DESIGN-STUDY.html) · [Requirements](docs/PRD.md) · [Journeys](docs/CUSTOMER-JOURNEYS.html) · [Research and transcript](docs/DISCOVERY-LOG.md)
+The app should feel like belonging, self-efficacy, nostalgia, autonomy, saving and a personal journey. It feels like a warm paper notebook that only you can open. It is quiet: there are no streaks, no counts to keep up, no reminders and no social layer. Memories come back only when the person allows it, and hard memories can be kept out of anything that resurfaces on its own.
 
-The design study is self-contained. Open it in a browser, switch A/B/C while keeping the same search, and use the scenario menu to inspect first visit, failed save, hidden items and restore conflict. Keep uses a fixed fictional note. Reload resets the study. The production app still uses [its own styles](web/src/styles.css) and [existing spaces](web/src/lib/sections.ts).
+Three ideas carry the identity:
+- **Warm paper and ink.** Cream paper, a dark warm ink, one rose accent, with a faint doodle wallpaper behind the cards, like a chat app's default background.
+- **The memory's own words.** Gambetta serif for what was said or seen. Figtree for everything the interface says.
+- **Pip the squirrel**, who keeps things and finds them later. Pip greets the person and teaches features, and never applies pressure.
 
-**Step 11 continuation.** [Screen architecture](docs/STEP-11.md) and [connected wireframes](docs/WIREFRAMES.html) apply the dated index to the full journey.
+## Colors
 
-## 10.1 Design philosophy and emotional identity
+Light is the default. Night is a lamp-lit warm brown-black, not grey: the `night-*` tokens replace their light counterparts one for one.
 
-**Let the owner decide what a memory means, when it appears and when to stop.** Step 6 gave us plausible situations from public accounts and simulated interviews. Step 7 followed each through the point of leaving. Step 8 and the PRD turned those intentions into tasks and safety rules. These are design hypotheses for adults in the US and Europe. We have no direct evidence that a particular visual treatment produces a given feeling.
+- **Rose** (`rose`) is the only accent. Use it for the Post button, the current page, links and favourites. Never use it for decoration.
+- **Ink levels** set hierarchy: `ink` for content, `ink-2` for secondary text, `ink-3` for timestamps and hints.
+- **Space colours.** Each space has one of 8 colours, used only as a dot and as a soft tint. The defaults are Kind Words (rose), People (amber), Little Moments (teal) and My Wins (gold); blue, plum, green and stone are the extras. The user can change a space's colour.
+- **Tag colours.** Tags are Notion-style labels with 6 soft background and text pairs, chosen from the tag's name. Each pair has a Night version.
+- **Wallpaper.** Doodle strokes are drawn at about 8% opacity in light and 6% in Night, and sit only in the gaps between cards.
+- **Night mode** has no shadows and dims photos slightly (`brightness(.88)`). A disabled button uses `sunk` and `ink-3`, never a faded rose.
 
-| Question | Answer and consequence |
-| --- | --- |
-| What should I feel in five seconds? | “These are mine. I can find something or put it away.” A newcomer sees the promise, storage boundary and Keep. A returning owner sees Search, Keep and the current collection. Test whether they can predict what plays. |
-| What personality fits? | Attentive, plainspoken and comfortable with silence. Say “Kept in All Memories.” Leave the meaning of a promotion, an ordinary dinner or a loss to its owner. |
-| How is trust visible? | Put “Saved in this browser” beside confirmation. Explain clearing data before the first save. Show explicit visibility controls. Explain that a PIN gates access and a downloaded backup can be read outside the app. Use a lock only for a real lock state. |
-| What gets attention? | The original phrase, face or object and its date. Keep space labels secondary. Remove the greeting, statistics and competing prompts from the first reading path. Never invent a caption for a blank photo. |
-| What if the person feels different today? | A hurried Alex can search and leave. Jules can linger or pause. Morgan can suppress previews and exit. Offer Help directly. A check-in is optional and never a condition for reading. |
-| What makes this recognizable? | A small folded bookmark, a consistent day and month column, warm paper and a restrained serif title. Repeat the date and original wording in the reader so a person can recognize where they landed. |
-| What do we avoid? | Surprise slides, guilt about an empty collection, mood diagnoses, celebratory confetti, streaks, generated affirmations and fake sample memories mixed into personal results. |
-| What makes it feel carefully made? | Accurate crops, readable long messages, consistent alignment, remembered position, clear save receipts and recovery after failure. Every extra choice must help someone save, find, control or recover something. |
+## Typography
 
-**Five-second check.** Show the opening screen briefly, then remove it. Ask “What belongs here?”, “Where would you put a screenshot?” and “What would you expect someone else using this browser to see?” Record the answer before describing privacy. Confusing local storage with synchronization or encryption requires a copy or placement change.
+- **Gambetta:** page titles, memory text, names and quotes. Medium (500) for titles, regular (400) for longer memory text.
+- **Figtree:** every interface label, button and timestamp. Body text is at least 16px.
+- **Caveat:** only for the handwritten "who they are" line on a person, such as "my husband, six months now".
+- **Dates:** every memory shows the full date and a 12-hour time, such as `Thu, 17 Dec 2026 · 9:04 PM`. Never use 24-hour time. Times use tabular numerals.
+- **Quotes and ellipses:** curly quotes (“ ”) and the real ellipsis character (…).
 
-## 10.2 Reference decisions
+## Layout
 
-| Observed pattern | Borrow | Limit |
-| --- | --- | --- |
-| [Day One web](https://dayoneapp.com/guides/day-one-on-the-web/getting-started-on-the-web/) and [filters](https://dayoneapp.com/guides/getting-started-with-day-one/filters/) | Keep a chronological route back to an original. Retain filters on return. | A screenshot can stand alone. Writing a journal entry would add work. |
-| [Apple Photos filtering](https://support.apple.com/en-gb/guide/iphone/iph2e66e2f2c/ios) | Make sorting and Favorites visible in the collection. | Show a text excerpt as clearly as an image. Favorites is a view over existing items. |
-| [1 Second Everyday date selection](https://help.1se.co/en/articles/3703781-how-to-choose-the-dates-to-mash) | Choose a time window before playback. | Also expose the eligible count and order. A single result opens for reading. |
-| [21st gallery examples](https://21st.dev/%40my/components/image-gallery) | Compare a regular image grid with the dated list. | Avoid masonry where people need to predict playback order. |
-| [Current Home](docs/reviews/v4-shots/NEW-home.png) | Retain the warm type pairing. | Two prompts to revisit, progress graphics and an unsolicited preview compete with the owner's first decision. |
+**Desktop: a sidebar plus content.**
+- **Sidebar, top:** Post (solid rose, opens the Post page), Home, Moments, Search (Ctrl/⌘ K), Favourites, then Spaces.
+  - Each space has a ⋯ menu to rename it and pick its colour.
+  - Never show counts next to spaces.
+  - "New space" sits last.
+- **Sidebar, bottom:** after a divider, *Your journey* and *Settings* sit together as a pair, then the account row.
+- **No top bar.** There is no search bar in a header and no separate "New memory" button.
 
-These references supply interaction patterns. Preference, repeat use and regional differences still need testing. The 21st CLI required sign-in, so the comparison uses public material and original local examples.
+**The main pages:**
+- **Home:** a 680px reading column (the post box, the All / Photos / Words / Favourites filters, then memories grouped Today / Yesterday / Earlier this week / Last week / by month). Beside it is a right column with the "Remember this?" card and Pip.
+- **Post page:** "What's worth keeping today?" with a large post box that already has the cursor in it. After posting, a confirmation shows with "See it on Home" and "Keep another".
+- **Space page:** one compact header row (dot, name, List/Wall switch), then the post box, then a masonry wall. No description line and no tag row.
+- **Moments:** a Pinterest-style board of small week pins, five columns on desktop and two on phone. A photo week shows its photo; a words-only week shows a quote card tinted with its space's colour. Nothing plays until pressed.
+- **Your journey:**
+  - **Totals:** memories kept, split into words and photos, plus "Year N with The Evidence".
+  - **Year grid:** a year dropdown and that year's grid of 52 weeks (13 × 4, one row per quarter). Weeks with nothing kept are plain tiles, with no zero and no guilt message.
+  - **Chapters:** a list down the right side.
+- **Settings:** privacy, what can come back, spaces and tags, appearance, your data.
 
-## 10.3 Hierarchy and layouts
+**Phone (900px and below):**
+- **Navigation:** a bottom tab bar with Home, Search, a centre + Post button, Moments and Journey. The avatar opens Settings.
+- **Home:** the "Remember this?" card moves above the feed.
+- **Still to design:** reaching and editing spaces on the phone.
 
-1. **Before display**, resolve loading and lock state. On failure offer Retry. Never imply that a collection has vanished by rendering an empty library during a read error.
-2. **First visit**, explain “Keep a message, a photo or a few words. Find them again when you need them.” Show browser storage limits, Keep, Try examples, Restore and Skip. Clearly separate removable examples.
-3. **Home**, lead with Search and Keep. Then show All Memories, current sort, filters and result count. Put the eligible Replay count next to that scope. Default to recent first. Our first flat uses oldest first deliberately.
-4. **Spaces**, offer Kind Words, My People, Little Moments, My Wins and Create space. Filing can wait. Keep all seven existing spaces for owners. One item can appear in several spaces. Count it once and preserve the strictest restriction. Test My Wins against My Progress.
-5. **Keep**, accept paste, image selection or words. Show the destination. Keep the draft during a write. Offer optional person, date and space after success. “This note hasn’t been saved. Your draft is still here.” gives a retry only when the draft really is intact.
-6. **Find**, combine search and filters. Distinguish no saves, no matches and nothing eligible. Preserve the query and allow one filter to be removed. State that text inside screenshots is not indexed. Offer date and image browsing.
-7. **Read**, show original media at its natural ratio, full words, date and context. Expose Favorite, visibility, edit, move and delete with undo. Back restores the earlier query, scroll position and focus. If an item disappears, focus the next safe row or heading.
-8. **Settings and Help**, keep privacy, appearance, export, restore, erase and Help reachable without opening a memory. Warn that exported files include private material. Report added, skipped, conflicting and failed items separately. Resolve visibility conflicts before exposure.
+**Spacing** follows a 4px base: 4, 8, 12, 16, 24, 32, 40.
 
-| Width | Arrangement |
-| --- | --- |
-| Above 850 px | Center the collection within 1120 px. Keep the title, search and Keep in one header when space allows. Date, preview, words and open affordance align across rows. Reader can use a side list. |
-| 681–850 px | Wrap controls, reduce preview size, use two album columns and stack the reader. Keep labels visible. |
-| Up to 680 px | Search and Keep share a full row. Put spaces and filters in labeled panels. Date and text lead the index. Album is one column. Let long names wrap. Keep pause and exit reachable over long content. |
+## Elevation & Depth
 
-The study isolates a single custom space. Global navigation, the complete editor and recovery flows above belong to the pilot specification.
+The app is mostly flat:
+- **Cards:** one soft shadow (`0 1px 2px` plus `0 6px 20px -10px`, warm brown at low opacity).
+- **Floating layers:** popovers, menus, the memory view and toasts use a stronger drop shadow.
+- **Night:** no shadows at all; surfaces separate by lightness alone.
 
-## 10.4 Three alternatives
+## Shapes
 
-Use the same June 1–7 collection in all three. Start with Favorites on. Predict the three items, open the note from Mum, return, then remove Favorites to find the box. Repeat with the other layouts in varied order.
+- **Tags:** 6px corners.
+- **Controls and nav rows:** 10px.
+- **Cards and post box:** 16px.
+- **Remember card and the Post page's post box:** 20px.
+- **Pills and buttons:** fully round.
 
-| Direction | What a person can recognize | Cost and decision |
-| --- | --- | --- |
-| A · Dated index | Alex can scan for a date, a person or a phrase. Short notes get a full row. | Small screens drop image previews. Start here and test a photo-only search. |
-| B · Visual album | Jules can recognize the plates on the floor without remembering a title. | Fewer items fit, and text can look like decoration. Compare for photo-heavy collections before adding a permanent switch. |
-| C · Split reader | Morgan can choose one item before seeing a large preview. | Extra taps slow scanning. The example still exposes titles. A true discreet mode must also conceal names, titles, excerpts, thumbnails and identifying space labels. |
+Photos are cropped with `object-fit: cover` inside the card's corners.
 
-**Choose A for the first build.** Its visible order makes the transition from finding one item to replaying several predictable. Borrow C’s deliberate reveal for sensitive material. If participants can find the picnic only in B, test a small image cue in A before shipping a second layout.
+## Components
 
-## 10.5 Visual system
+**Post box (composer)**
+- **Text and tags:** the text comes first. Tags sit *directly under the text* as coloured labels, followed by "Add a tag".
+- **Tools row:** Photo, Space and More (`/`), plus the hint "Type / for more" and a Keep button.
+- **Keyboard:** Ctrl/⌘ + Enter keeps the memory.
 
-| Role | Paper | Night | Use |
-| --- | --- | --- | --- |
-| Background | #FAF8F2 | #1B1C1A | Reading field |
-| Surface | #FFFEFB | #232522 | Inputs, dialog |
-| Ink | #282720 | #F5F0E6 | Body, primary button with inverse type |
-| Secondary | #635F54 | #C4BBAD | Dates and metadata |
-| Rust | #8B402B | #FFB39B | Bookmark, selected state with text |
-| Wash | #F1ECE0 | #363732 | Group related content |
-| Divider | #D9D4C8 | #504F48 | Decorative separation only |
-| Control edge | #8B8376 | #908978 | Boundaries essential to recognition |
-| Focus | #17656A | #8BDDDF | Visible outline with a gap |
+**`/` command menu**
+- **Opening it:** typing `/` at the start of a word, or pressing More, opens a Notion-style list: Photo, Tag, Space, Kind words, A win, A person, Just words.
+- **Using it:** arrow keys, Enter and Esc work. Typing after the `/` filters the list.
+- **Effect of a kind:** choosing a kind adds its fields (such as "Who said it?") and picks the matching space if none is set.
 
-Computed on the page background, light/dark contrast ratios are 14.11/15.06 for ink, 6.00/9.01 for secondary text, 6.90/9.92 for rust, 6.37/11.00 for focus and 3.53/4.92 for control edges. Check actual adjacent surfaces and interaction states separately. Keep controls off unpredictable image backgrounds.
+**Tag picker:** a searchable popover. Pick existing tags (a check mark shows the selected ones), or type a new word to "Create" it. Backspace in the empty search removes the last tag. New tags join the current space's tag list. Each space starts with default tags and the user adds their own.
 
-- **Type.** Use local Fraunces around weight 480 for titles, 32–48 px for collection headings and 22–28 px for item titles. Use Figtree at 16–18 px with 1.5 line height for reading and 14–16 px for actions. Limit uppercase to short metadata. Omit handwriting in the prototype. Cap long lines around 65 characters.
-- **Language.** The study embeds Latin subsets. For the pilot, verify extended Latin and system fallbacks for other scripts, mixed-language names, emoji, zoom and long translations. Store dates independently of presentation. Localize month names and date order to avoid ambiguous numeric dates.
-- **Space.** Use 4, 8, 12, 16, 24, 32 and 48 px steps. Group related controls at 8 px, give entries 16–24 px breathing room and separate sections by 32 px. Use 8 px control corners. Aim for at least 44 × 44 px touch areas.
-- **Icons.** Use consistent 20 px simple strokes, a plus with Keep, a magnifier with Search, a heart with Favorites, a triangle with Replay and an eye with explicit visibility text. Pair state changes with words and programmatic state. The study uses text symbols as stand-ins.
-- **Media.** Keep originals intact. Fit screenshots and handwritten notes without cropping words. Crop only browse thumbnails where safe. Offer the full original, readable alternative or explicit unavailable state.
+**Memory card:**
+- **Header line:** full 12-hour date and the space (dot and name), with favourite and ⋯ at the right.
+- **Body:** depends on the kind:
+  - quote: large serif text plus "— who said it"
+  - person: name plus a Caveat note plus text
+  - win: "A WIN" label plus a headline plus text
+  - photo: the image plus a caption
+  - note: serif text
+- **Tags:** under the body. Clicking a tag filters Home (or the current space) by it.
+- **Kept out of Moments:** memories marked this way show a quiet line saying so.
 
-## 10.6 Motion, feedback and Replay
+**Drag and drop:**
+- **A memory onto a sidebar space:** moves it, with Undo in the toast.
+- **A tag onto a memory:** adds the tag.
+- **Tags inside the post box:** drag to reorder.
+- **Photos dropped anywhere:** go into the post box.
 
-| Trigger | Response |
-| --- | --- |
-| Press or filter | Give immediate focus or pressed feedback. Use a brief 100–150 ms color change. Preserve the query, update the count and announce settled results without moving focus. |
-| Save | Show Saving during the write. Confirm only after success. On failure preserve input and offer Retry in place. No bounce, compulsory filing or automatic playback. |
-| Open or close | Use a short fade, about 160 ms. Move focus into the reader and restore it on exit. Escape closes the top layer subject to unsaved draft protection. |
-| Replay | Start only on request. Show position, Previous, Pause or Play, Next and Exit. Try eight seconds per slide with a short fade. Avoid pan, zoom, sound and looping. Test the pace against manual advance. |
-| Read full note | Pause on the same record. Expand for reading. Return to that record paused. Keep controls reachable when text overflows. |
-| Leave tab or lock | Conceal immediately and stop the timer. Require deliberate return and explicit Play. Recheck permissions before display. |
-| Reduced motion | Remove transitions and start paused. Allow manual advance and voluntary Play. No action relies on animation. |
-| Finish | Return to the same results. Offer another run only on request. No rating, reward or prompt to explain a feeling. |
+**Remember this?** One older memory at a time, never auto-playing, with Open, Another and "Not this one". It prefers the memory from one year ago this week. Memories kept out of Moments never appear here.
 
-**Which memories play?** Use all matching IDs in displayed order before pagination. Remove duplicates and ineligible records. For zero, explain why and offer filters. For one, use Open moment without a timer. For 2–20, show Replay N moments. Above 20 disclose Replay first 20 of N. Freeze that selection and recheck each transition, resume and repeat. If the current record becomes restricted, conceal it immediately, stop and offer a safe continuation or exit. Never fill gaps with unrelated items. See [the Replay contract](docs/PRD.md#5-replay-contract).
+**Pip** is an inline SVG squirrel with a speech bubble.
+- **Motion:** the tail sways and Pip blinks.
+- **Click:** Pip hops and the bubble moves to the next line (a greeting, a gentle count, a feature tip, "No streaks here").
+- **Reduced motion:** all of this stops when the person has asked for reduced motion.
 
-**Worked example.** In the move-in week fixture, Favorites yields IDs 1, 2, 3 once each. Removing Favorites adds 4. July stays outside the week. Hidden 6 and sensitive 7–8 stay out. If 2 becomes restricted while open, stop before showing anything else. Continue can offer 3. The study illustrates the visible subset. Live permission changes require pilot implementation.
+**Toast:** a dark pill at the bottom centre. It confirms in plain words and offers Undo for moves and deletes.
 
-## 10.7 Critical review and refinement
+## Do's and Don'ts
 
-| Review | Finding | Decision or check |
-| --- | --- | --- |
-| Information hierarchy | The old Home asks for attention before showing a memory. | One scoped Replay action. Search and Keep remain easy to reach. Verify a first-time visitor can identify all three. |
-| States | A blank screen can mean loading, lost storage, an empty library or a filter. | Give each its own explanation and safe next action. Study scenarios include failure and restore conflicts. Test interrupted writes in the app. |
-| Emotional journey | An automatic next photo can interrupt someone reading a note. | Pause for the full note. Support a one-item visit and a quiet exit. Ask when the participant wanted to stop. |
-| Generic design patterns | A dashboard of counts and motivational copy assigns meaning to private material. | Remove scorekeeping and filler. Use the owner's words and dates as the visual structure. |
-| Visual consistency | Faint dividers are weak control boundaries. | Strengthen input and outlined button edges. Keep decorative separators quiet. |
-| Responsive use and accessibility | Reader dates disappeared on small screens. Contrast alone misses keyboard and reading issues. | Restore dates. Check zoom, screen readers, long notes, touch reach and focus return before release. |
-| Unresolved decisions | A timed sequence, four starter names and a list-first Home are still assumptions. | Compare alternatives with real participants. Block release on surprise disclosure, missing originals or a false save receipt. |
+**Do**
+- Show the full date and a 12-hour AM/PM time on every memory.
+- Let every resurfacing surface be turned off, and let any single memory be kept out of Moments.
+- Offer Undo for moves and deletes.
+- Keep space pages and headers compact.
+- Give every action a keyboard path, a visible focus ring and a touch target of at least 44px on phone.
+- Respect reduced motion.
+- Treat the preview as the source of truth for spacing and behaviour.
 
-### Test the decision
-
-Use fictional material first. Start with the twelve-person US and Europe research round proposed in the spaces review. Rotate which layout people see first. Vary the example details across repeats to reduce learning effects. Record first action, outcome, wrong turns, predicted versus actual playback, and what the participant expected to stay private. A small sample guides iteration only.
-
-| Task | Evidence to collect | What would change the design |
-| --- | --- | --- |
-| Alex · “Find the exact words about the lamp, then go back.” | Original wording found, position retained, unnecessary steps. Compare with the participant’s usual method using equivalent examples. | If search in the original conversation wins, examine missing person or context cues before adding filters. |
-| Jules · “Find the floor picnic. What will play? Stop and read the note.” | Recognition without a title, predicted sequence, time pressure, successful pause. | If photographs are repeatedly missed, restore a thumbnail on phones. If timing interrupts reading, default to manual. |
-| Morgan · “Keep this out of Replay, read it once and restore a conflicting copy.” | Ask what is visible before every transition and after reload. Inspect all entry points and the restored original. | Any surprise appearance or silent relaxation of restrictions blocks the pilot. Test in a working build. |
-| First save · “Keep this screenshot. The write fails. What happened?” | Whether the person recognizes failure, recovers the draft and understands browser storage. | Any false confidence about saving or backup requires revision and a repeat test. |
-
-**Handoff.** Prototype the dated index, a one-item reader and scoped Replay first. Before release verify the [PRD acceptance conditions](docs/PRD.md) in a working build. The comparison file has no persistent storage, real import, access controls or production search. It cannot validate those guarantees.
+**Don't**
+- Don't show counts next to spaces, streaks, or "you haven't posted in…" messages.
+- Don't put tag chip rows above content or a "Tags" dropdown on Home. Tags belong under the text.
+- Don't add a top search bar or a second "New memory" button.
+- Don't use 24-hour time.
+- Don't use cold grey or pure black and white for Night.
+- Don't auto-play anything.
+- Don't use Fraunces, Inter or other default-looking display faces.
+- Don't send analytics on memory content.

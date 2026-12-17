@@ -12,7 +12,7 @@
 
 **Step 11 handoff.** See the [Step 11 screen specifications](STEP-11.md) and [interactive walkthrough](WIREFRAMES.html) for desktop and mobile flows. Browser storage, access controls and archive operations are simulated. Acceptance conditions remain in force.
 
-**Step 10 design companion.** [Design rationale and review](../DESIGN.md) and [interactive comparison](DESIGN-STUDY.html). The proposed starting layout is a dated index. The study uses fictional items and simulated saves. The requirements below still govern release.
+**Step 10 design companion.** [Design rationale and review](DESIGN-RESEARCH.md) and [interactive comparison](DESIGN-STUDY.html). The proposed starting layout is a dated index. The study uses fictional items and simulated saves. The requirements below still govern release.
 
 [Decision](#1-decision) · [Users](#2-users-and-evidence) · [Navigation](#3-navigation-and-screens) · [Requirements](#4-functional-requirements) · [Replay](#5-replay-contract) · [Architecture](#6-data-and-technical-boundaries) · [Quality](#7-quality-and-accessibility) · [Release](#8-pilot-and-release-decisions) · [Open decisions](#9-boundaries-and-open-decisions)
 

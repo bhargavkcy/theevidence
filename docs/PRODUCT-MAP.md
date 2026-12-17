@@ -10,7 +10,7 @@
 
 **Step 11 walkthrough.** The [Step 11 screen specifications](STEP-11.md) and [interactive walkthrough](WIREFRAMES.html) use temporary examples. They document design intent. Continue to verify actual delivery and open gaps against the implementation below.
 
-**Step 10 proposal.** The [design direction](../DESIGN.md) and [three-layout study](DESIGN-STUDY.html) are separate from the running app. Compare the dated index against the current Home. Verify saved drafts, filter-aware playback, exclusion rules and restore conflicts in the working app before treating the study as delivered behavior.
+**Step 10 proposal.** The [design direction](DESIGN-RESEARCH.md) and [three-layout study](DESIGN-STUDY.html) are separate from the running app. Compare the dated index against the current Home. Verify saved drafts, filter-aware playback, exclusion rules and restore conflicts in the working app before treating the study as delivered behavior.
 
 **Step 9 handoff.** [PRD.md](PRD.md) specifies the proposed web pilot. This map describes the current app and verification work. No feature is marked delivered by its inclusion in the PRD.
 

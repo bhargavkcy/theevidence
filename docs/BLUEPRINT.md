@@ -319,11 +319,11 @@ For existing owners, preserve all seven current spaces and their contents. I Got
 
 ### 9.1 Step 10 design decision
 
-Use the [dated index](../DESIGN.md) as the first prototype. Search and Keep lead into a chronological collection. A person can open one original or deliberately replay eligible results in the displayed order. Keep optional spaces secondary. Show storage limits and save outcomes at the point of action. Protect the owner's choice to leave, conceal a memory or read it once.
+Use the [dated index](DESIGN-RESEARCH.md) as the first prototype. Search and Keep lead into a chronological collection. A person can open one original or deliberately replay eligible results in the displayed order. Keep optional spaces secondary. Show storage limits and save outcomes at the point of action. Protect the owner's choice to leave, conceal a memory or read it once.
 
 ### 9.2 What to compare
 
-The [interactive study](DESIGN-STUDY.html) compares the index, album and split reader on the same fictional collection. Check image recognition on phones, deliberate reveal, and manual versus timed playback with US and European participants. The [PRD](PRD.md) defines eligibility and recovery. [Step 10](../DESIGN.md) contains the visual system, interaction states and review.
+The [interactive study](DESIGN-STUDY.html) compares the index, album and split reader on the same fictional collection. Check image recognition on phones, deliberate reveal, and manual versus timed playback with US and European participants. The [PRD](PRD.md) defines eligibility and recovery. [Step 10](DESIGN-RESEARCH.md) contains the visual system, interaction states and review.
 
 ### 9.3 Screen architecture
 

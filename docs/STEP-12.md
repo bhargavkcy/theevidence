@@ -8,7 +8,7 @@
 
 **The change from Step 11.** Remove the decorative quotation tile beside text. Keep a useful image cue on small screens. Let untitled entries lead with their actual content. Keep a consistent date, reading order and route to the original. These changes address the strongest objection to the wireframe without assuming that the typical collection is mostly photographs.
 
-This is a research and specification milestone. No new screens, assets, code, prototypes or usability results were produced. The [Step 6 simulations](DISCOVERY-LOG.md#simulated-interviews), [spaces research](DISCOVERY-LOG.md#spaces-review-before-step-10), [Step 10 rationale](../DESIGN.md), [Step 11 flows](STEP-11.md) and [PRD](PRD.md) are the starting point. The PRD governs behavior. The recommendations below refine presentation. All proposed dimensions, timings and scores are design judgments.
+This is a research and specification milestone. No new screens, assets, code, prototypes or usability results were produced. The [Step 6 simulations](DISCOVERY-LOG.md#simulated-interviews), [spaces research](DISCOVERY-LOG.md#spaces-review-before-step-10), [Step 10 rationale](DESIGN-RESEARCH.md), [Step 11 flows](STEP-11.md) and [PRD](PRD.md) are the starting point. The PRD governs behavior. The recommendations below refine presentation. All proposed dimensions, timings and scores are design judgments.
 
 ## 12.1 Research and art direction
 
@@ -100,7 +100,7 @@ The agreed weights below produce a provisional ranking. Rate from 1 to 5, where 
 
 ### Foundations
 
-Carry forward the [Step 10 visual system](../DESIGN.md#105-visual-system). Start with one neutral background per theme. Retire the proposed random rotation through sage, lavender, clay and blue. It implies categories that do not exist. A person can still choose a space accent. Apply it to the named space, never as the sole signal of access or importance.
+Carry forward the [Step 10 visual system](DESIGN-RESEARCH.md#105-visual-system). Start with one neutral background per theme. Retire the proposed random rotation through sage, lavender, clay and blue. It implies categories that do not exist. A person can still choose a space accent. Apply it to the named space, never as the sole signal of access or importance.
 
 | Role | Light | Dark | Use |
 | --- | --- | --- | --- |

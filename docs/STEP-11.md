@@ -2,7 +2,7 @@
 
 **Later direction.** [Step 12](STEP-12.md) revises the mobile thumbnail and text preview recommendations. The walkthrough below preserves the earlier proposal for comparison.
 
-[Open the interactive walkthrough](WIREFRAMES.html) · [Design decisions](../DESIGN.md) · [Requirements](PRD.md) · [Customer journeys](CUSTOMER-JOURNEYS.html)
+[Open the interactive walkthrough](WIREFRAMES.html) · [Design decisions](DESIGN-RESEARCH.md) · [Requirements](PRD.md) · [Customer journeys](CUSTOMER-JOURNEYS.html)
 
 **What to open first.** Choose **Move-in week** in the top bar. Predict which three memories will play. Pause on the lamp note, read the whole message and return to it. Exit, remove Favorites and look for the box. This is the reason to connect the screens. The collection someone chose has to survive every transition.
 
@@ -174,7 +174,7 @@ The walkthrough contains a support directory placeholder. Preserve the current a
 | Desktop | Horizontal search header and dated rows. Keep reading width around 640 px. Put player controls above the content. | Keyboard-only journey, long text, visible focus, return focus and zoom. |
 | Narrow screens | At 720 px or below, wrap the header and place Search on its own row. Remove the index thumbnail, preserve date and words. Panels use the full available width. | Test whether users can recognize photo-only items. Keep a thumbnail if this blocks recognition. Test virtual keyboards and safe areas. |
 | Input | Visible labels, 44 px primary targets, native forms and checkboxes. Escape backs out one level with draft protection. | Tab follows reading order. Restore the prior trigger. Never launch playback from typing in a field. Full-page routes need equivalent browser Back behavior in the app. |
-| Perception | Pair each visual state with text. Use the [Step 10 palette](../DESIGN.md). Announce action outcomes and settled counts without reading private details. | Check focus contrast and 200% zoom in both themes. Exercise screen readers and long translated labels. |
+| Perception | Pair each visual state with text. Use the [Step 10 palette](DESIGN-RESEARCH.md). Announce action outcomes and settled counts without reading private details. | Check focus contrast and 200% zoom in both themes. Exercise screen readers and long translated labels. |
 | Motion | Start paused with reduced motion, keep controls visible, offer manual advance. | No involuntary progression while reading. On return after backgrounding, verify the cover appears before any private pixels. |
 
 **Prototype boundaries.** Use the labeled Back controls or Escape. Browser history, real modal focus management, persistence and OS-level lifecycle events belong to the app. The walkthrough is in English and uses an illustrative date presentation. Localize full dates, keyboard prompts and backup guidance before regional testing.
