@@ -70,6 +70,17 @@
   box-shadow: inset 0 0 0 1.5px var(--ink);
 }
 
+.auth-form__field-error {
+  display: block;
+  margin-top: 6px;
+  font-size: 14px;
+  color: var(--danger);
+}
+
+.auth-form__input[aria-invalid='true']:not(:focus-visible) {
+  box-shadow: inset 0 0 0 1.5px var(--danger);
+}
+
 .auth-form__error {
   min-height: 1.4em;
   font-size: 14px;

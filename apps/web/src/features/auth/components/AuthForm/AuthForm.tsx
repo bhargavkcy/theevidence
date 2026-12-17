@@ -9,6 +9,7 @@ import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { APP_CONFIG, ROUTES } from '@evidence/config';
 import { api } from '@/lib/api';
+import { fieldErrors, type AuthField, type FieldErrors } from '../../lib/field-errors';
 import { safeNext } from '../../lib/safe-next';
 
 export type AuthMode = 'login' | 'register';
@@ -45,6 +46,8 @@ const COPY: Record<
   },
 };
 
+const FIELD_ORDER: readonly AuthField[] = ['displayName', 'email', 'password'];
+
 function readField(form: FormData, name: string): string {
   const value = form.get(name);
   return typeof value === 'string' ? value : '';
@@ -54,19 +57,46 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
   const copy = COPY[mode];
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [fields, setFields] = useState<FieldErrors>({});
+
+  /** aria props tying an input to its own message, so screen readers read it with the field. */
+  const invalid = (name: AuthField) =>
+    fields[name]
+      ? { 'aria-invalid': true, 'aria-describedby': `auth-${name}-error` }
+      : { 'aria-invalid': false };
+  const fieldMessage = (name: AuthField) =>
+    fields[name] ? (
+      <small className="auth-form__field-error" id={`auth-${name}-error`}>
+        {fields[name]}
+      </small>
+    ) : null;
+  // Editing a field clears its message; the rest stay until the next submit.
+  const clear = (name: AuthField) => () => setFields(({ [name]: _gone, ...rest }) => rest);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     if (busy) return; // a second click while waiting must not send twice
     const form = new FormData(event.currentTarget);
-    const email = readField(form, 'email');
-    const password = readField(form, 'password');
-    setBusy(true);
+    const values = {
+      displayName: readField(form, 'displayName'),
+      email: readField(form, 'email'),
+      password: readField(form, 'password'),
+    };
+    const problems = fieldErrors(mode, values);
+    setFields(problems);
     setError(null);
+    // Focus the first problem in the order the fields appear on screen.
+    const first = FIELD_ORDER.find((name) => problems[name]);
+    if (first) {
+      event.currentTarget.querySelector<HTMLInputElement>(`[name="${first}"]`)?.focus();
+      return;
+    }
+    setBusy(true);
+    const { email, password, displayName } = values;
     const result =
       mode === 'login'
         ? await api.auth.login({ email, password })
-        : await api.auth.register({ email, password, displayName: readField(form, 'displayName') });
+        : await api.auth.register({ email, password, displayName });
     if (!result.ok) {
       setError(result.message);
       setBusy(false);
@@ -96,7 +126,10 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
               autoComplete="given-name"
               required
               maxLength={80}
+              onChange={clear('displayName')}
+              {...invalid('displayName')}
             />
+            {fieldMessage('displayName')}
           </label>
         )}
         <label className="auth-form__field">
@@ -107,7 +140,10 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
             type="email"
             autoComplete="email"
             required
+            onChange={clear('email')}
+            {...invalid('email')}
           />
+          {fieldMessage('email')}
         </label>
         <label className="auth-form__field">
           <span className="auth-form__label">Password</span>
@@ -118,7 +154,10 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
             autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
             minLength={mode === 'register' ? 8 : undefined}
             required
+            onChange={clear('password')}
+            {...invalid('password')}
           />
+          {fieldMessage('password')}
         </label>
 
         <p className="auth-form__error" role="alert" aria-live="polite">
