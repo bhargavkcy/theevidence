@@ -63,6 +63,10 @@
   .set-row {
     flex-wrap: wrap;
   }
+  /* A toggle stays on the right of its row, however long the description. */
+  .set-row:has(> .toggle) {
+    flex-wrap: nowrap;
+  }
 }
 
 @media (max-width: 560px) {
