@@ -1076,6 +1076,12 @@ button.flair:hover {
     display: inline;
   }
 }
+/* Keyboard shortcut chips mean nothing without a keyboard. */
+@media (hover: none) and (pointer: coarse) {
+  .pal-row kbd {
+    display: none;
+  }
+}
 /* Fingers need 44px: lift the compact desktop rows, pills and checkboxes on touch screens. */
 @media (pointer: coarse) {
   .nav-item,
