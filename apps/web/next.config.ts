@@ -7,13 +7,20 @@ import type { NextConfig } from 'next';
  */
 const BACKEND_URL = process.env.BACKEND_URL ?? 'http://localhost:4000';
 
+/** On Vercel with no backend set, the app opens without sign-in and saves in the browser. */
+const DEVICE_ONLY =
+  process.env.NEXT_PUBLIC_DEVICE_ONLY ??
+  (process.env.VERCEL && !process.env.BACKEND_URL ? '1' : '');
+
 const nextConfig: NextConfig = {
+  env: { NEXT_PUBLIC_DEVICE_ONLY: DEVICE_ONLY },
   reactStrictMode: true,
   poweredByHeader: false,
   // Its badge sits on the Home tab and the account button. Errors still show.
   devIndicators: false,
 
   async rewrites() {
+    if (DEVICE_ONLY === '1') return [];
     return [{ source: '/api/:path*', destination: `${BACKEND_URL}/api/:path*` }];
   },
 

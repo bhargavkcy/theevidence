@@ -10,13 +10,14 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { PUBLIC_ROUTES, ROUTES, type RoutePath } from '@evidence/config';
 import { SESSION_COOKIE } from '@evidence/constants';
+import { DEVICE_ONLY } from '@/lib/device-only';
 
 const isPublic = (path: string): path is RoutePath =>
   (PUBLIC_ROUTES as readonly string[]).includes(path);
 
 export function proxy(request: NextRequest): NextResponse {
   const { pathname, search } = request.nextUrl;
-  const hasSession = request.cookies.has(SESSION_COOKIE);
+  const hasSession = DEVICE_ONLY || request.cookies.has(SESSION_COOKIE);
 
   if (isPublic(pathname)) {
     return hasSession

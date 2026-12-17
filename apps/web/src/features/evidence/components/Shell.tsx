@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { DEVICE_ONLY } from '@/lib/device-only';
 import { isInNativeApp } from '@/features/native-bridge/bridge';
 import { useEvidence, type View } from '../lib/context';
 import { MOD } from '../lib/format';
@@ -246,10 +247,12 @@ export function Sidebar({ signOut }: { signOut: () => Promise<void> }) {
               <Icon name="help" />
               Need to talk to someone?
             </button>
-            <button role="menuitem" type="button" onClick={() => void signOut()}>
-              <Icon name="out" />
-              Sign out
-            </button>
+            {!DEVICE_ONLY && (
+              <button role="menuitem" type="button" onClick={() => void signOut()}>
+                <Icon name="out" />
+                Sign out
+              </button>
+            )}
           </div>
         )}
       </div>

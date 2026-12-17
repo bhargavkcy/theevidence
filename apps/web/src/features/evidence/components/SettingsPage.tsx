@@ -1,4 +1,5 @@
 import { useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { DEVICE_ONLY } from '@/lib/device-only';
 import { isInNativeApp } from '@/features/native-bridge/bridge';
 import { useEvidence } from '../lib/context';
 import { exportEverything, parseImportZip } from '../lib/exportZip';
@@ -291,6 +292,12 @@ export function SettingsPage({
         </Group>
 
         <Group title="Your data">
+          {DEVICE_ONLY && (
+            <Row
+              title="Saved only in this browser"
+              about="There is no account yet. Clearing this site’s data removes your memories, so download a copy now and then."
+            />
+          )}
           <Row
             title="Download a copy"
             about="A ZIP of every memory and original photo. You can open it without the app."
@@ -356,7 +363,7 @@ export function SettingsPage({
             about={
               sure
                 ? 'This removes every memory and photo for good. Download a copy first if you might want them.'
-                : 'Removes every memory and photo from your account. Downloaded copies stay with you.'
+                : `Removes every memory and photo from ${DEVICE_ONLY ? 'this browser' : 'your account'}. Downloaded copies stay with you.`
             }
           >
             {sure ? (
@@ -392,7 +399,7 @@ export function SettingsPage({
               onChange={(e) => setSettings({ name: e.target.value })}
             />
           </Row>
-          {!isInNativeApp() && (
+          {!isInNativeApp() && !DEVICE_ONLY && (
             <Row title="Sign out" about="Everything stays safe in your account.">
               <button
                 className="btn ghost"

@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { DEVICE_ONLY } from '@/lib/device-only';
 import { useEvidence } from '../lib/context';
 import { getDraft, LIMIT, setDraft, useDraft } from '../lib/draft';
 import { stamp } from '../lib/memory';
@@ -86,7 +87,11 @@ export function Welcome({ done }: { done: () => void }) {
           </div>
         </div>
       )}
-      <div className="foot">It stays private and it stays quiet. Come back when you want to.</div>
+      <div className="foot">
+        {DEVICE_ONLY
+          ? 'Saved only in this browser. Clearing its data removes your memories.'
+          : 'It stays private and it stays quiet. Come back when you want to.'}
+      </div>
     </div>
   );
 }

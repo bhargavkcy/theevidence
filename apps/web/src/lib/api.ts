@@ -6,6 +6,8 @@
 
 import { createApiClient } from '@evidence/api-client';
 import { ROUTES } from '@evidence/config';
+import { deviceFetch } from './device-api';
+import { DEVICE_ONLY } from './device-only';
 import { isInNativeApp, sendToNative } from '@/features/native-bridge/bridge';
 
 let redirecting = false;
@@ -21,4 +23,8 @@ function handleUnauthenticated(): void {
   window.location.assign(`${ROUTES.login}?next=${encodeURIComponent(next)}`);
 }
 
-export const api = createApiClient({ origin: '', onUnauthenticated: handleUnauthenticated });
+export const api = createApiClient({
+  origin: '',
+  onUnauthenticated: handleUnauthenticated,
+  ...(DEVICE_ONLY ? { fetchImpl: deviceFetch } : {}),
+});

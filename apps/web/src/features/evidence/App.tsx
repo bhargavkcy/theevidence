@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { ROUTES, type ShellOverlay } from '@evidence/config';
+import { DEVICE_ONLY } from '@/lib/device-only';
 import { isInNativeApp, onNativeMessage, sendToNative } from '@/features/native-bridge/bridge';
 import { api } from '@/lib/api';
 import { AskProof, Player, Talk } from './components/Cinema';
@@ -831,7 +832,9 @@ export default function App({ initialOverlay = null }: AppProps) {
         <div className="stage">
           <h1>We couldn’t open your evidence.</h1>
           <p>{loadError ?? 'Check your connection, then try again.'}</p>
-          <p>Everything you’ve kept is still safe in your account.</p>
+          <p>
+            Everything you’ve kept is still safe in {DEVICE_ONLY ? 'this browser' : 'your account'}.
+          </p>
           <button className="btn ink big" type="button" onClick={() => location.reload()}>
             Try again
           </button>
