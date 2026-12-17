@@ -549,6 +549,7 @@ export default function App({ initialOverlay = null }: AppProps) {
           onPosted={onPosted}
           onError={(msg) => say(msg, { tone: 'error' })}
           onMenu={() => setMenu(true)}
+          onSearch={() => setPalette(true)}
         />
         <RightRail
           posts={posts}

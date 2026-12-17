@@ -1,12 +1,25 @@
-/* AuthForm — mobile (560px and below): full-bleed form, safe areas, no brand panel. */
+/* AuthForm — mobile (560px and below): full-bleed form, safe areas, the name of the app on top. */
 
 @media (max-width: 560px) {
+  .auth-form {
+    grid-template-rows: auto 1fr;
+    background: var(--bg);
+  }
+
   .auth-form__brand {
+    padding: max(20px, env(safe-area-inset-top)) 20px 0;
+  }
+
+  .auth-form__mark {
+    font-size: 22px;
+  }
+
+  .auth-form__line {
     display: none;
   }
 
   .auth-form__card {
-    padding: max(32px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
+    padding: 24px 20px max(24px, env(safe-area-inset-bottom));
   }
 
   .auth-form__title {

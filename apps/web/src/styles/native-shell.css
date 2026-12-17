@@ -8,3 +8,8 @@
   -webkit-touch-callout: none;
   overscroll-behavior: none;
 }
+
+/* The native tab bar already has Search. */
+:root[data-shell='native'] .topbar-search {
+  visibility: hidden;
+}

@@ -35,16 +35,30 @@
     border-radius: 0;
     box-shadow: none;
   }
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    padding: 10px 12px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--line);
+  }
+  .topbar-brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 20px;
+    line-height: 1;
+  }
   .menu-btn {
     display: grid;
     place-items: center;
-    position: sticky;
-    top: 10px;
-    left: 12px;
-    z-index: 5;
-    width: 40px;
-    height: 40px;
-    margin: 10px 0 -50px 12px;
+    width: 44px;
+    height: 44px;
     border-radius: 50%;
     color: var(--ink);
     background: var(--bg);
@@ -53,6 +67,6 @@
       var(--shadow-1);
   }
   .page-head {
-    padding-top: 68px;
+    padding-top: 28px;
   }
 }

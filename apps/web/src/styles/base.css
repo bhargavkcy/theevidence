@@ -567,7 +567,7 @@ button.flair:hover {
     var(--shadow-1);
   overflow: clip;
 }
-.menu-btn {
+.topbar {
   display: none;
 }
 .page-head {

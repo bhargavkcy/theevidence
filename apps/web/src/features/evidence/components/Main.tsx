@@ -6,7 +6,7 @@ import { useSettings } from '../lib/settings';
 import { useStore } from '../lib/store';
 import type { Post, SectionId } from '../lib/types';
 import { Composer } from './Composer';
-import { IconMenu, IconPlay, SectionIcon } from './Icons';
+import { IconMenu, IconPlay, IconSearch, SectionIcon } from './Icons';
 import { PersonCard, PostCard, WallCard, type CardActions } from './PostCard';
 
 interface Props {
@@ -21,6 +21,7 @@ interface Props {
   onPosted: (p: Post, warning?: string) => void;
   onError?: (msg: string) => void;
   onMenu: () => void;
+  onSearch: () => void;
 }
 
 export function Main(p: Props) {
@@ -72,9 +73,21 @@ export function Main(p: Props) {
       }
     >
       <div className="main-inner">
-        <button className="menu-btn" onClick={p.onMenu} aria-label="Open menu">
-          <IconMenu size={20} />
-        </button>
+        {/* Phones and tablets: the sidebar is hidden, so name the app and keep search in reach. */}
+        <div className="topbar">
+          <button className="menu-btn" onClick={p.onMenu} aria-label="Open menu">
+            <IconMenu size={20} />
+          </button>
+          <span className="topbar-brand display">
+            <span className="brand-mark" aria-hidden="true">
+              ♥
+            </span>
+            The <em>Evidence</em>
+          </span>
+          <button className="menu-btn topbar-search" onClick={p.onSearch} aria-label="Search">
+            <IconSearch size={20} />
+          </button>
+        </div>
 
         {section ? (
           <header className="page-head" key={section.id}>
