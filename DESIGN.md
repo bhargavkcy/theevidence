@@ -26,26 +26,27 @@ colors:
   hand: "#9a4b5f"
   ok: "#3f7f62"
   danger: "#a3283f"
-  night-paper: "#14110f"
-  night-surface: "#1d1916"
-  night-sunk: "#27211c"
-  night-line: "#2c2621"
-  night-line-strong: "#3e362f"
-  night-ink: "#f1e8dc"
-  night-ink-2: "#cbbfae"
-  night-ink-3: "#9b8f80"
-  night-rose: "#f08ea1"
-  night-rose-hover: "#f6a9b8"
-  night-rose-wash: "#38222a"
-  night-on-rose: "#2a0f16"
-  night-space-rose: "#ec8ea4"
-  night-space-amber: "#e7a274"
-  night-space-teal: "#7cc0ae"
-  night-space-gold: "#dcb35f"
-  night-space-blue: "#8fa8e6"
-  night-space-plum: "#c4a0e0"
-  night-space-green: "#9cc47a"
-  night-space-stone: "#b5aa9f"
+  night-paper: "#0f1218"
+  night-surface: "#171b23"
+  night-sunk: "#1f242e"
+  night-line: "#252b36"
+  night-line-strong: "#343b49"
+  night-ink: "#eceae5"
+  night-ink-2: "#b6bac4"
+  night-ink-3: "#868c9a"
+  night-rose: "#f28da0"
+  night-rose-hover: "#f7a8b7"
+  night-rose-wash: "#2c2130"
+  night-on-rose: "#2a0f18"
+  night-rose-strong: "#c24d67"
+  night-space-rose: "#f093a8"
+  night-space-amber: "#f0ad7e"
+  night-space-teal: "#7dcbb8"
+  night-space-gold: "#e6c06a"
+  night-space-blue: "#93acf0"
+  night-space-plum: "#c8a6ec"
+  night-space-green: "#a3cf80"
+  night-space-stone: "#b9b3ad"
 typography:
   display:
     fontFamily: "Gambetta, Georgia, serif"
@@ -133,27 +134,28 @@ The approved, clickable reference is [docs/design/preview.html](docs/design/prev
 The app should feel like belonging, self-efficacy, nostalgia, autonomy, saving and a personal journey. It feels like a warm paper notebook that only you can open. It is quiet: there are no streaks, no counts to keep up, no reminders and no social layer. Memories come back only when the person allows it, and hard memories can be kept out of anything that resurfaces on its own.
 
 Three ideas carry the identity:
-- **Warm paper and ink.** Cream paper, a dark warm ink, one rose accent, with a faint doodle wallpaper behind the cards, like a chat app's default background.
+- **Warm paper and ink.** Cream paper, a dark warm ink, one rose accent. Behind the cards is a fine paper grain over a soft top-to-bottom paper tone. No pictures or doodles in the background.
 - **The memory's own words.** Gambetta serif for what was said or seen. Figtree for everything the interface says.
-- **Pip the squirrel**, who keeps things and finds them later. Pip greets the person and teaches features, and never applies pressure.
+- **Pip the panda**, slow and patient, who keeps things safe. Pip greets the person and teaches features, and never applies pressure. The current panda is a placeholder drawn in code; it should be replaced by a commissioned illustration.
 
 ## Colors
 
-Light is the default. Night is a lamp-lit warm brown-black, not grey: the `night-*` tokens replace their light counterparts one for one.
+Light is the default. Night is a calm midnight blue (not grey, and no longer the warm brown, which was rejected): the `night-*` tokens replace their light counterparts one for one.
 
 - **Rose** (`rose`) is the only accent. Use it for the Post button, the current page, links and favourites. Never use it for decoration.
 - **Ink levels** set hierarchy: `ink` for content, `ink-2` for secondary text, `ink-3` for timestamps and hints.
 - **Space colours.** Each space has one of 8 colours, used only as a dot and as a soft tint. The defaults are Kind Words (rose), People (amber), Little Moments (teal) and My Wins (gold); blue, plum, green and stone are the extras. The user can change a space's colour.
 - **Tag colours.** Tags are Notion-style labels with 6 soft background and text pairs, chosen from the tag's name. Each pair has a Night version.
-- **Wallpaper.** Doodle strokes are drawn at about 8% opacity in light and 6% in Night, and sit only in the gaps between cards.
-- **Night mode** has no shadows and dims photos slightly (`brightness(.88)`). A disabled button uses `sunk` and `ink-3`, never a faded rose.
+- **Background.** A fine SVG noise grain over a gentle gradient (`#fbf8f4` to `#f4eee7` in light, `#121621` to `#0d1015` in Night). The Night grain is very faint so it never looks speckled.
+- **Night mode** has no shadows and dims photos slightly (`brightness(.9)`). Filled rose buttons (Post, primary buttons, the phone + button) use `night-rose-strong` with white text so they don't look washed out. A disabled button uses `sunk` and `ink-3`, never a faded rose.
 
 ## Typography
 
 - **Gambetta:** page titles, memory text, names and quotes. Medium (500) for titles, regular (400) for longer memory text.
 - **Figtree:** every interface label, button and timestamp. Body text is at least 16px.
 - **Caveat:** only for the handwritten "who they are" line on a person, such as "my husband, six months now".
-- **Dates:** every memory shows the full date and a 12-hour time, such as `Thu, 17 Dec 2026 · 9:04 PM`. Never use 24-hour time. Times use tabular numerals.
+- **Dates:** every memory shows the date with day, month and year plus a 12-hour time, in the short form `17 Dec 2026 · 9:04 PM`. Hovering shows the full day name. Never use 24-hour time. Times use tabular numerals.
+- **Months:** always three letters, `Sep` and never `Sept`, everywhere (posts, Moments, Journey, chapters).
 - **Quotes and ellipses:** curly quotes (“ ”) and the real ellipsis character (…).
 
 ## Layout
@@ -167,19 +169,24 @@ Light is the default. Night is a lamp-lit warm brown-black, not grey: the `night
 - **No top bar.** There is no search bar in a header and no separate "New memory" button.
 
 **The main pages:**
-- **Home:** a 680px reading column (the post box, the All / Photos / Words / Favourites filters, then memories grouped Today / Yesterday / Earlier this week / Last week / by month). Beside it is a right column with the "Remember this?" card and Pip.
+- **Home:** a 680px reading column (the post box, a "Your memories" row with Filter at the right, then memories grouped Today / Yesterday / Earlier this week / Last week / by month). Beside it is a right column with the "Remember this?" slideshow and Pip.
 - **Post page:** "What's worth keeping today?" with a large post box that already has the cursor in it. After posting, a confirmation shows with "See it on Home" and "Keep another".
-- **Space page:** one compact header row (dot, name, List/Wall switch), then the post box, then a masonry wall. No description line and no tag row.
-- **Moments:** a Pinterest-style board of small week pins, five columns on desktop and two on phone. A photo week shows its photo; a words-only week shows a quote card tinted with its space's colour. Nothing plays until pressed.
+- **Space page:** one compact header row (dot, name, List/Wall switch, Filter), then the post box, then a masonry wall. No description line and no tag row.
+- **Moments:** week pins grouped under month headings, four columns on desktop and two on phone. A photo week shows its photo; a words-only week shows a quote card tinted with its space's colour plus a small space-colour dot. The caption is the date only, never a count. Nothing plays until a week is tapped.
 - **Your journey:**
-  - **Totals:** memories kept, split into words and photos, plus "Year N with The Evidence".
-  - **Year grid:** a year dropdown and that year's grid of 52 weeks (13 × 4, one row per quarter). Weeks with nothing kept are plain tiles, with no zero and no guilt message.
+  - **Totals:** memories kept, split into words and photos. No "Year N" line.
+  - **Year grid:** a year dropdown and that year's weeks as small black-and-white dots, one row per quarter (the last row takes a 53rd week). A bigger dot means more was kept. Weeks with nothing kept are hollow rings, with no zero and no guilt message. No images or colours. Hover or focus shows "Week of 2 Nov 2026 · 4 kept".
   - **Chapters:** a list down the right side.
+- **Search:** Filter at the top right. With nothing typed it suggests recent searches, your most used tags (plain `#tag` chips, not coloured), people in your memories, a few things to try, and three favourites.
+- **Favourites:** Filter at the top right, then the wall.
 - **Settings:** privacy, what can come back, spaces and tags, appearance, your data.
+
+**Filter (every page with memories):** one Filter button at the top right of Home, Moments, Favourites, every space, Search and Journey. It opens a searchable Notion-style panel: Clear all filters, Only favourites, With photos / Words only, spaces, and tags by how often they're used. Active filters show as removable chips under the header, and the button shows a rose count. Each page keeps its own filter, like a Notion view. Clicking a tag under a memory filters the page you are on.
 
 **Phone (900px and below):**
 - **Navigation:** a bottom tab bar with Home, Search, a centre + Post button, Moments and Journey. The avatar opens Settings.
-- **Home:** the "Remember this?" card moves above the feed.
+- **Home:** the post box comes first. "Remember this?" becomes a slim "Look back" strip under it that opens the ten memories full screen.
+- **Touch:** every control is at least 44px, including the slideshow buttons.
 - **Still to design:** reaching and editing spaces on the phone.
 
 **Spacing** follows a 4px base: 4, 8, 12, 16, 24, 32, 40.
@@ -216,14 +223,15 @@ Photos are cropped with `object-fit: cover` inside the card's corners.
 **Tag picker:** a searchable popover. Pick existing tags (a check mark shows the selected ones), or type a new word to "Create" it. Backspace in the empty search removes the last tag. New tags join the current space's tag list. Each space starts with default tags and the user adds their own.
 
 **Memory card:**
-- **Header line:** full 12-hour date and the space (dot and name), with favourite and ⋯ at the right.
+- **Top right:** the space (dot and name) and the ⋯ menu beside it. The ⋯ opens Open, Add to favourites, Add a tag, Move to a space, Keep out of Moments, Delete.
+- **Bottom row:** tags at the left; the short date and the heart at the bottom right.
 - **Body:** depends on the kind:
   - quote: large serif text plus "— who said it"
   - person: name plus a Caveat note plus text
   - win: "A WIN" label plus a headline plus text
   - photo: the image plus a caption
   - note: serif text
-- **Tags:** under the body. Clicking a tag filters Home (or the current space) by it.
+- **Tags:** under the body, in the bottom row. Clicking a tag filters the current page by it.
 - **Kept out of Moments:** memories marked this way show a quiet line saying so.
 
 **Drag and drop:**
@@ -232,14 +240,22 @@ Photos are cropped with `object-fit: cover` inside the card's corners.
 - **Tags inside the post box:** drag to reorder.
 - **Photos dropped anywhere:** go into the post box.
 
-**Remember this?** One older memory at a time, never auto-playing, with Open, Another and "Not this one". It prefers the memory from one year ago this week. Memories kept out of Moments never appear here.
+**Remember this?** A slideshow of up to ten older memories (over 30 days old), one per day. Days from this calendar week in past years come first; the rest are random. The ten are picked again when memories change.
+- **Timing:** each slide stays 8 to 14 seconds depending on its length, then crossfades. It holds while hovered, while focused, while its menu is open, or when paused, and doesn't move at all with reduced motion.
+- **Controls:** Open, back, pause and next on the card; "Not this one", "Pick ten others" and "Watch full screen" in its ⋯ menu.
+- **Why line:** each slide says why it's there ("One year ago this week", "One of your favourites") before the date.
+- Memories kept out of Moments never appear here.
 
-**Pip** is an inline SVG squirrel with a speech bubble.
-- **Motion:** the tail sways and Pip blinks.
+**Pip** is an inline SVG panda holding bamboo, with a speech bubble.
+- **Motion:** Pip blinks.
 - **Click:** Pip hops and the bubble moves to the next line (a greeting, a gentle count, a feature tip, "No streaks here").
 - **Reduced motion:** all of this stops when the person has asked for reduced motion.
 
-**Toast:** a dark pill at the bottom centre. It confirms in plain words and offers Undo for moves and deletes.
+**Toast:** a dark pill at the bottom centre. It confirms in plain words and offers Undo for moves and deletes. After keeping a memory with no space, it offers the spaces sorted by how well their name and tags match the words.
+
+**Sidebar ⋯ on spaces:** faint until the row is hovered or focused, then full strength.
+
+**Brand:** "The Evidence" at the top left (and on the phone header) is a button that goes to Home.
 
 ## Do's and Don'ts
 
@@ -257,7 +273,8 @@ Photos are cropped with `object-fit: cover` inside the card's corners.
 - Don't put tag chip rows above content or a "Tags" dropdown on Home. Tags belong under the text.
 - Don't add a top search bar or a second "New memory" button.
 - Don't use 24-hour time.
-- Don't use cold grey or pure black and white for Night.
-- Don't auto-play anything.
+- Don't use cold grey, pure black or the old warm brown for Night.
+- Don't auto-play anything except the Remember this? slideshow, and that one must pause on hover, focus and its pause button, and stop with reduced motion. Full-screen players start only when tapped.
+- Don't put pictures or doodles in the page background.
 - Don't use Fraunces, Inter or other default-looking display faces.
 - Don't send analytics on memory content.
