@@ -8,6 +8,7 @@ import { changeLibrary, forgetLibrary, useLibrary } from '../lib/library';
 import { mergeLibrary } from '../lib/library-schema';
 import { gist, newestFirst, stamp } from '../lib/memory';
 import { hashPin, setSettings, useSettings, type Settings } from '../lib/settings';
+import { unloadSamples, withoutSamples } from '../lib/samples';
 import { useStore } from '../lib/store';
 import { Dot } from './Icons';
 import { Tag } from './lists';
@@ -124,7 +125,8 @@ export function SettingsPage({
   const [sure, setSure] = useState(false);
   const file = useRef<HTMLInputElement>(null);
   const quiet = mems.filter((m) => m.quiet).sort(newestFirst);
-  const samples = mems.filter((m) => m.sample).length;
+  const sampleIds = mems.filter((m) => m.sample).map((m) => m.id);
+  const samples = sampleIds.length;
 
   /** One long job at a time, and the truth if it fails. */
   const run = async (name: string, job: () => Promise<string | void>, failed: string) => {
@@ -143,7 +145,9 @@ export function SettingsPage({
       'copy',
       async () => {
         const a = document.createElement('a');
-        a.href = URL.createObjectURL(await exportEverything(posts, library));
+        a.href = URL.createObjectURL(
+          await exportEverything(posts, withoutSamples(library, sampleIds)),
+        );
         a.download = `The Evidence ${todayISO()}.zip`;
         a.click();
         setSettings({ lastBackup: Date.now() });
@@ -350,7 +354,7 @@ export function SettingsPage({
               onClick={() =>
                 void run(
                   'samples',
-                  samples ? removeSamples : addSamples,
+                  samples ? () => unloadSamples(removeSamples) : addSamples,
                   'Couldn’t do that just now. Try again.',
                 )
               }

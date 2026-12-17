@@ -4,6 +4,9 @@
  * r/getdisciplined, r/GetMotivated, Twitter kudos threads) — no real person's post is copied.
  * Screenshot-style images are drawn on a canvas at load time, so no image files are needed.
  */
+import { changeLibrary } from './library';
+import { withExtra, type EventRecord, type Library } from './library-schema';
+import { uid } from './format';
 import type { Draft } from './store';
 import type { SectionId } from './types';
 
@@ -19,8 +22,14 @@ type Img =
 
 interface Def {
   section: SectionId;
-  flair: string | null;
+  flair?: string;
+  /** Her own tags, for memories with no flair. */
+  tags?: string[];
   date: string;
+  /** "HH:MM" or "night". Left out when no time is known. */
+  t?: string;
+  /** The end of an id in SAMPLE_EVENTS. */
+  ev?: string;
   title?: string;
   body?: string;
   people?: string[];
@@ -655,12 +664,6 @@ export const SAMPLES: Def[] = [
       ],
     },
   },
-  {
-    section: 'loved',
-    flair: 'family',
-    date: '2026-08-24',
-    body: 'Dad doesn’t say “I love you.” He checked my car tyres before my trip. Same thing.',
-  },
 
   /* GOOD HUMANS */
   {
@@ -899,14 +902,447 @@ export const SAMPLES: Def[] = [
     title: 'Results day',
     body: 'Not the rank I wanted. But I passed, and I’m more than a number on a page. Writing that here so I remember it next time.',
   },
+
+  /* This month, a few named events, and the everyday in between */
+  {
+    section: 'joys',
+    tags: ['Home'],
+    date: '2026-12-17',
+    t: '22:40',
+    body: 'Power cut. We lit the one good candle and played antakshari with the neighbours through the wall.',
+  },
+  {
+    section: 'kind',
+    tags: ['Work'],
+    date: '2026-12-16',
+    t: '18:12',
+    metAt: 'Riya',
+    people: ['Riya'],
+    body: 'You made the new intern feel like she belonged on day one. That’s rarer than good design.',
+  },
+  {
+    section: 'joys',
+    tags: ['Food'],
+    date: '2026-12-15',
+    t: '08:20',
+    body: 'Filter coffee came out exactly right. Frothy to the top. I stood there and looked at it for a minute.',
+    img: {
+      t: 'photo',
+      caption: 'Tuesday, before everything',
+      emoji: '☕',
+      colors: ['#EFD9BE', '#B98559', '#5A3A28'],
+    },
+  },
+  {
+    section: 'wins',
+    tags: ['Courage'],
+    date: '2026-12-13',
+    t: '11:05',
+    fav: true,
+    title: 'Drove on the highway alone',
+    body: 'Both hands on the wheel, no music, 41 km. Parked badly. Still counts.',
+  },
+  {
+    section: 'humans',
+    date: '2026-12-11',
+    title: 'Security Murugan anna',
+    metAt: 'at our building gate',
+    body: 'Kept my parcel inside his own cabin because it looked like rain.',
+  },
+  {
+    section: 'wins',
+    tags: ['Work', 'Learning'],
+    date: '2026-12-09',
+    t: '16:30',
+    title: 'Said “I don’t know” in a big meeting',
+    body: 'Nobody laughed. Two other people said they didn’t know either.',
+  },
+  {
+    section: 'joys',
+    tags: ['Firsts'],
+    date: '2026-12-06',
+    t: 'night',
+    body: 'Saw the Geminids start from the terrace. Three. I wished on all of them, just in case.',
+    img: {
+      t: 'photo',
+      caption: 'Terrace, wrapped in a bedsheet',
+      emoji: '🌠',
+      colors: ['#1B2440', '#35406B', '#7A6C9D'],
+    },
+  },
+  {
+    section: 'kind',
+    date: '2026-12-04',
+    t: '21:04',
+    fav: true,
+    metAt: 'Amma',
+    people: ['Amma'],
+    body: 'You sound like yourself again.',
+  },
+
+  {
+    section: 'joys',
+    tags: ['Home', 'Food'],
+    date: '2026-11-07',
+    t: '17:45',
+    ev: 'diwali',
+    people: ['Amma'],
+    body: 'Amma and I burnt the first batch of murukku and ate it anyway, standing at the stove.',
+  },
+  {
+    section: 'joys',
+    tags: ['Home'],
+    date: '2026-11-08',
+    t: '19:30',
+    ev: 'diwali',
+    fav: true,
+    body: 'Every balcony on our street lit up at once. Forty diyas on ours. I counted.',
+    img: {
+      t: 'photo',
+      caption: 'Diwali, our balcony',
+      emoji: '🪔',
+      colors: ['#3B2346', '#A34A4A', '#F0A95B'],
+    },
+  },
+  {
+    section: 'kind',
+    date: '2026-11-09',
+    t: '10:15',
+    ev: 'diwali',
+    metAt: 'Paati',
+    people: ['Paati'],
+    body: 'This house is only loud when you come. Come more.',
+  },
+
+  {
+    section: 'wins',
+    tags: ['Health'],
+    date: '2026-10-25',
+    t: '07:10',
+    title: 'First 10K',
+    body: 'One hour, eleven minutes. A man dressed as a banana beat me and I have made my peace with it.',
+    img: {
+      t: 'counter',
+      big: '10K',
+      label: '1 hour 11 minutes',
+      sub: 'Finished',
+      color: '#CFA248',
+    },
+  },
+  {
+    section: 'joys',
+    tags: ['Food'],
+    date: '2026-10-18',
+    t: '13:20',
+    people: ['Meera'],
+    body: 'Meera and I split one thali and got two free refills because she complimented the sambar.',
+  },
+  {
+    section: 'kind',
+    tags: ['Work'],
+    date: '2026-10-07',
+    metAt: 'A user, in a support email',
+    body: 'My mother is 71 and she did it without calling me. Whoever designed this, thank you.',
+  },
+  {
+    section: 'humans',
+    date: '2026-09-25',
+    title: 'Plumber Salim bhai',
+    metAt: 'the week the kitchen flooded',
+    body: 'Came at 9 at night. Fixed it, mopped the floor, and refused extra money.',
+  },
+
+  {
+    section: 'joys',
+    tags: ['Home', 'Firsts'],
+    date: '2026-08-29',
+    t: '23:15',
+    ev: 'flat',
+    fav: true,
+    people: ['Arjun', 'Meera'],
+    body: 'First night in the new flat. Pizza on a cardboard box table with Arjun and Meera.',
+    img: {
+      t: 'photo',
+      caption: 'No furniture yet',
+      emoji: '🍕',
+      colors: ['#F4D8B0', '#DE8C5A', '#8C4A3C'],
+    },
+  },
+  {
+    section: 'joys',
+    tags: ['Home'],
+    date: '2026-09-03',
+    t: '06:35',
+    ev: 'flat',
+    body: 'Found out the kitchen window gets the sunrise. Nobody told me. It wasn’t in the listing.',
+  },
+  {
+    section: 'wins',
+    tags: ['Home'],
+    date: '2026-09-05',
+    t: '15:00',
+    ev: 'flat',
+    title: 'Put up a shelf by myself',
+    body: 'It’s slightly tilted. So am I.',
+  },
+
+  {
+    section: 'wins',
+    tags: ['Work'],
+    date: '2026-08-12',
+    title: 'My design went live',
+    body: 'Saw a stranger using it on the metro. Nearly tapped him on the shoulder.',
+  },
+  {
+    section: 'joys',
+    tags: ['Travel'],
+    date: '2026-07-12',
+    t: '05:50',
+    body: 'Missed my stop because the fields were so green. Worth the extra auto.',
+    img: {
+      t: 'photo',
+      caption: 'Somewhere after Mandya',
+      emoji: '🌾',
+      colors: ['#DCE9B5', '#8DB36B', '#3F6B4B'],
+    },
+  },
+  {
+    section: 'humans',
+    date: '2026-06-20',
+    title: 'Fathima from the third floor',
+    metAt: 'in the lift, both holding too many bags',
+    body: 'Now we have tea every Thursday. I didn’t know you could still make friends like this.',
+  },
+  {
+    section: 'kind',
+    date: '2026-06-14',
+    t: '20:22',
+    people: ['Kabir'],
+    metAt: 'Kabir, age 5',
+    body: 'You are my second best friend. First is Bruno.',
+  },
+  {
+    section: 'joys',
+    tags: ['Food'],
+    date: '2026-05-17',
+    t: '14:10',
+    body: 'First mangoes of the year. Ate three over the sink like an animal.',
+    img: {
+      t: 'photo',
+      caption: 'Banganapalli season',
+      emoji: '🥭',
+      colors: ['#FBE3A1', '#F2B544', '#C9772B'],
+    },
+  },
+  {
+    section: 'wins',
+    tags: ['Courage'],
+    date: '2026-05-06',
+    title: 'Asked for the raise',
+    body: 'Practised in the shower for a week. Said the number out loud. They said yes.',
+    fav: true,
+  },
+  {
+    section: 'wins',
+    tags: ['Learning'],
+    date: '2026-03-15',
+    t: '19:40',
+    title: 'Swam one full length',
+    body: 'Thirty-one years old and I finally put my face in the water.',
+  },
+
+  {
+    section: 'joys',
+    tags: ['Travel', 'Firsts'],
+    date: '2026-01-23',
+    t: '06:05',
+    ev: 'goa',
+    people: ['Arjun', 'Meera', 'Karthik'],
+    body: 'Goa with Arjun, Meera and Karthik. Eleven hours on a night bus and nobody fought.',
+  },
+  {
+    section: 'joys',
+    tags: ['Travel'],
+    date: '2026-01-24',
+    t: '18:21',
+    ev: 'goa',
+    fav: true,
+    body: 'We stopped talking when the sun went down. All four of us. That never happens.',
+    img: {
+      t: 'photo',
+      caption: 'Palolem, 6:21 pm',
+      emoji: '🏖️',
+      colors: ['#F9CF9A', '#EE8F78', '#4F6D8F'],
+    },
+  },
+  {
+    section: 'wins',
+    tags: ['Courage'],
+    date: '2026-01-25',
+    t: '11:30',
+    ev: 'goa',
+    title: 'Went past where my feet touch',
+    body: 'Karthik held my hand for the first ten seconds. Then I let go.',
+    people: ['Karthik'],
+  },
+  {
+    section: 'kind',
+    date: '2026-01-26',
+    t: 'night',
+    ev: 'goa',
+    metAt: 'Meera',
+    people: ['Meera'],
+    body: 'I’d be so much more scared of everything if I hadn’t met you.',
+  },
+
+  {
+    section: 'joys',
+    tags: ['Food'],
+    date: '2025-11-27',
+    t: '16:00',
+    ev: 'wedding',
+    people: ['Divya'],
+    body: 'Divya’s mehendi. The artist hid my name in the pattern too, just for fun.',
+  },
+  {
+    section: 'joys',
+    tags: ['Firsts'],
+    date: '2025-11-29',
+    t: '21:50',
+    ev: 'wedding',
+    fav: true,
+    people: ['Divya', 'Appa'],
+    body: 'Divya walked in to the song Appa used to sing while shaving. Everyone who knew, knew.',
+    img: {
+      t: 'photo',
+      caption: 'Divya’s wedding',
+      emoji: '💐',
+      colors: ['#F8D7DA', '#D98C9A', '#8A3F56'],
+    },
+  },
+  {
+    section: 'wins',
+    date: '2025-11-30',
+    ev: 'wedding',
+    title: 'Gave the toast without crying',
+    body: 'Until the last line. The last line doesn’t count.',
+  },
+
+  {
+    section: 'wins',
+    tags: ['Work', 'Firsts'],
+    date: '2025-09-15',
+    t: '09:00',
+    ev: 'northwind',
+    title: 'First day at Northwind',
+    body: 'Got lost twice, forgot everyone’s name, and loved it.',
+  },
+  {
+    section: 'kind',
+    tags: ['Work'],
+    date: '2025-09-15',
+    t: '18:30',
+    ev: 'northwind',
+    metAt: 'Karthik',
+    people: ['Karthik'],
+    body: 'You asked the question we’ve all been avoiding for a year. Keep doing that.',
+  },
+  {
+    section: 'humans',
+    date: '2025-07-24',
+    title: 'Librarian Mr. Iyer',
+    metAt: 'at the old city library',
+    body: 'Remembered a book I asked for in 2019. He had kept a note.',
+  },
+  {
+    section: 'joys',
+    tags: ['Travel', 'Food'],
+    date: '2024-12-27',
+    t: '08:45',
+    ev: 'hampi',
+    body: 'Breakfast by the river in Hampi. The idlis were bigger than my hand.',
+  },
+  {
+    section: 'joys',
+    tags: ['Travel'],
+    date: '2024-12-29',
+    t: '17:55',
+    ev: 'hampi',
+    body: 'Climbed Matanga Hill for the sunset. 600 steps. A dog came with us the whole way and left without saying bye.',
+    img: {
+      t: 'photo',
+      caption: 'Matanga Hill',
+      emoji: '⛰️',
+      colors: ['#F3C79A', '#C77F5B', '#6A4B52'],
+    },
+  },
+  {
+    section: 'wins',
+    tags: ['Learning'],
+    date: '2024-06-18',
+    title: 'Read 12 books this year already',
+    body: 'Two of them were comics. They count.',
+  },
+  {
+    section: 'kind',
+    date: '2023-09-05',
+    metAt: 'Mrs. D’Souza',
+    people: ['Mrs. D’Souza'],
+    body: 'I kept one of your essays. I show it to the new batch every year.',
+  },
 ];
+
+const EVENT = 'example-';
+export const SAMPLE_EVENTS: EventRecord[] = [
+  { id: 'diwali', name: 'Diwali at home', c: 'wins', from: '2026-11-07', to: '2026-11-09' },
+  { id: 'flat', name: 'The new flat', c: 'sky', from: '2026-08-28', to: '2026-09-06' },
+  { id: 'goa', name: 'Goa', c: 'little', from: '2026-01-23', to: '2026-01-26' },
+  { id: 'wedding', name: 'Divya’s wedding', c: 'kw', from: '2025-11-27', to: '2025-11-30' },
+  {
+    id: 'northwind',
+    name: 'First day at Northwind',
+    c: 'plum',
+    from: '2025-09-15',
+    to: '2025-09-15',
+  },
+  { id: 'hampi', name: 'Hampi trip', c: 'people', from: '2024-12-26', to: '2024-12-30' },
+].map((e) => ({ ...e, id: EVENT + e.id }));
+
+/** The library without the examples' events, times and other details. */
+export const withoutSamples = (lib: Library, ids: string[]): Library => ({
+  ...lib,
+  events: lib.events.filter((e) => !e.id.startsWith(EVENT)),
+  extras: Object.fromEntries(
+    Object.entries(lib.extras)
+      .filter(([id]) => !ids.includes(id))
+      // One of her own memories may have been put in an example event.
+      .map(([id, { e, ...x }]) => [id, e && !e.startsWith(EVENT) ? { ...x, e } : x]),
+  ),
+});
+
+/** Take the examples away, and everything saved about them. */
+export async function unloadSamples(remove: () => Promise<string[]>) {
+  const ids = await remove();
+  if (ids.length) await changeLibrary((lib) => withoutSamples(lib, ids));
+}
 
 export async function loadSamples(
   create: (d: Draft) => Promise<unknown>,
   onProgress?: (done: number, total: number) => void,
 ) {
   let done = 0;
-  for (const s of SAMPLES) {
+  const list = SAMPLES.map((s) => ({ ...s, id: uid() }));
+  // In one go and first, so each example appears with its time and event already right.
+  const detailed = await changeLibrary((lib) =>
+    list
+      .filter((s) => s.t || s.ev)
+      .reduce((l, s) => withExtra(l, s.id, { t: s.t, e: s.ev && EVENT + s.ev }), {
+        ...lib,
+        events: [...lib.events.filter((e) => !e.id.startsWith(EVENT)), ...SAMPLE_EVENTS],
+      }),
+  );
+  if (!detailed) throw new Error('Couldn’t add the examples just now. Try again.');
+  for (const s of list) {
     const files: File[] = [];
     if (s.img) {
       const blob = await render(s.img);
@@ -918,8 +1354,10 @@ export async function loadSamples(
       );
     }
     await create({
+      id: s.id,
       section: s.section,
-      flair: s.flair,
+      flair: s.flair ?? null,
+      flairs: s.tags,
       title: s.title ?? '',
       body: s.body ?? '',
       files,
@@ -929,6 +1367,6 @@ export async function loadSamples(
       favorite: !!s.fav,
       sample: true,
     });
-    onProgress?.(++done, SAMPLES.length);
+    onProgress?.(++done, list.length);
   }
 }

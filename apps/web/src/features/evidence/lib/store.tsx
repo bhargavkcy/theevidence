@@ -55,7 +55,8 @@ interface StoreApi {
   remove(id: string): Promise<(() => Promise<void>) | null>;
   importPosts(posts: Post[], blobs: Map<string, Blob>): Promise<number>;
   eraseAll(): Promise<void>;
-  removeSamples(): Promise<void>;
+  /** Resolves with the ids that went. */
+  removeSamples(): Promise<string[]>;
   /** Re-read from the server (e.g. after the native app saved something). */
   refresh(): Promise<void>;
 }
@@ -248,6 +249,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       await deletePost(v, false);
       v.images.forEach((im) => forgetUrls(im.id));
     }
+    return victims.map((v) => v.id);
   }, []);
 
   const eraseAll = useCallback(async () => {

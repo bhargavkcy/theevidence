@@ -54,7 +54,7 @@ import {
   type Filter,
   type Mem,
 } from './lib/memory';
-import { loadSamples } from './lib/samples';
+import { loadSamples, unloadSamples } from './lib/samples';
 import { resetSettings, setSettings, useSettings } from './lib/settings';
 import { useStore } from './lib/store';
 import type { Post } from './lib/types';
@@ -120,7 +120,7 @@ export interface AppProps {
 
 export default function App({ initialOverlay = null }: AppProps) {
   const store = useStore();
-  const { posts, ready, loadError, create, update, refresh } = store;
+  const { posts, ready, loadError, create, update, refresh, removeSamples } = store;
   const settings = useSettings();
   const library = useLibrary();
   const [libraryState, setLibraryState] = useState<'loading' | 'ok' | 'failed'>('loading');
@@ -170,11 +170,13 @@ export default function App({ initialOverlay = null }: AppProps) {
   }, [openLibrary]);
 
   const loaded = ready && !loadError && libraryState === 'ok';
+  // With no backend the site is a showcase: the first visit opens with the examples in it.
+  const showExamples = DEVICE_ONLY && !settings.examples;
   useEffect(() => {
     if (!loaded || welcome !== null) return;
     const samples = new URL(location.href).searchParams.get('samples') === '1';
-    setWelcome(!settings.onboarded && !posts.length && !samples);
-  }, [loaded, welcome, settings.onboarded, posts.length]);
+    setWelcome(!settings.onboarded && !posts.length && !samples && !showExamples);
+  }, [loaded, welcome, settings.onboarded, posts.length, showExamples]);
 
   /* ---------- What is kept ---------- */
   const spaces = useMemo(() => spacesOf(library, posts), [library, posts]);
@@ -744,25 +746,27 @@ export default function App({ initialOverlay = null }: AppProps) {
     samplesBusy.current = true;
     say('Adding examples…');
     try {
+      await unloadSamples(removeSamples); // an older set, or one cut short by a reload
       await loadSamples(create);
+      setSettings({ examples: true });
       say('Examples added. You can remove them in Settings.');
     } finally {
       samplesBusy.current = false;
     }
-  }, [create, say]);
+  }, [create, removeSamples, say]);
 
   useEffect(() => {
     if (welcome !== false) return;
     const url = new URL(location.href);
     const samples = url.searchParams.get('samples') === '1';
     const shared = url.searchParams.get('shared');
-    if (!samples && !shared) return;
+    if (!samples && !shared && !showExamples) return;
     url.searchParams.delete('samples');
     url.searchParams.delete('shared');
     history.replaceState(null, '', url.toString());
-    if (samples && !posts.some((p) => p.sample)) {
+    if (showExamples || (samples && !posts.some((p) => p.sample))) {
       setSettings({ onboarded: true });
-      void addSamples();
+      addSamples().catch((e: Error) => say(e.message));
     }
     // Android share target: the service worker cached the photos; bring them into the post box.
     void (async () => {
@@ -781,7 +785,7 @@ export default function App({ initialOverlay = null }: AppProps) {
       }
       if (files.length) live.current?.addFiles(files);
     })();
-  }, [welcome, posts, addSamples]);
+  }, [welcome, posts, addSamples, say, showExamples]);
 
   useEffect(() => {
     if (!isInNativeApp()) return;

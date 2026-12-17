@@ -5,6 +5,8 @@ export interface Settings {
   /** 'Remember this?' on Home. */
   moments: boolean;
   onboarded: boolean;
+  /** The examples were put in once, so removing them is final. Used only with no backend. */
+  examples: boolean;
   name: string;
   /** Lock the app behind a PIN (hashed, never stored in the clear). */
   lockHash: string | null;
@@ -20,6 +22,7 @@ const DEFAULTS: Settings = {
   appearance: 'light',
   moments: true,
   onboarded: false,
+  examples: false,
   name: '',
   lockHash: null,
   discreet: false,
