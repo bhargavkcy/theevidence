@@ -39,8 +39,8 @@ export function Sidebar(p: Props) {
         <IconHome size={18} />
         <span>Home</span>
       </button>
-      <button className="nav-relive" onClick={p.onRelive}>
-        <IconPlay size={14} />
+      <button className="nav-item nav-relive" onClick={p.onRelive}>
+        <IconPlay size={16} />
         <span>Remind me</span>
         <kbd>space</kbd>
       </button>
