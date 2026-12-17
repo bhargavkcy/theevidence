@@ -181,7 +181,7 @@ export function RightRail({ posts, filters: f, setFilters, onOpen, onHelp }: Pro
       </section>
 
       <p className="rail-foot">
-        Private · only on this device ·{' '}
+        Private · only you can see it ·{' '}
         <button className="link" onClick={onHelp}>
           Need to talk?
         </button>

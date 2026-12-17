@@ -235,7 +235,7 @@ export function Main(p: Props) {
             ))}
           </div>
         )}
-        <div className="main-foot">Everything here stays on this device. Only you can see it.</div>
+        <div className="main-foot">Private to your account. Only you can see it.</div>
       </div>
     </main>
   );

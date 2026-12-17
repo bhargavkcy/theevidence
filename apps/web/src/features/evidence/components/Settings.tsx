@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { exportEverything, parseImportZip } from '../lib/exportZip';
-import { formatBytes, todayISO } from '../lib/format';
+import { todayISO } from '../lib/format';
 import { HEART_COLORS } from '../lib/sections';
 import { api } from '@/lib/api';
 import { isInNativeApp } from '@/features/native-bridge/bridge';
@@ -88,8 +88,6 @@ export function Settings({
   const { posts, eraseAll, removeSamples, importPosts } = useStore();
   const sampleCount = posts.filter((p) => p.sample).length;
   const realCount = posts.length - sampleCount;
-  const [usage, setUsage] = useState<number | null>(null);
-  const [persisted, setPersisted] = useState<boolean | null>(null);
   const [busy, setBusy] = useState<'export' | 'import' | null>(null);
   const [erase, setErase] = useState(false);
   const [pin, setPin] = useState('');
@@ -109,17 +107,6 @@ export function Settings({
     resetSettings();
     window.location.assign('/login');
   };
-
-  useEffect(() => {
-    navigator.storage
-      ?.estimate?.()
-      .then((e) => setUsage(e.usage ?? null))
-      .catch(() => {});
-    navigator.storage
-      ?.persisted?.()
-      .then(setPersisted)
-      .catch(() => {});
-  }, [posts.length]);
 
   const doImport = async (file: File) => {
     setBusy('import');
@@ -156,7 +143,7 @@ export function Settings({
               {daysSinceBackup === null
                 ? 'You haven’t saved a backup yet.'
                 : `Last backup was ${daysSinceBackup} days ago.`}{' '}
-              If this browser’s data is ever cleared, a backup brings it all back.
+              A backup is a copy you keep yourself, readable without the app.
             </p>
           </div>
           <button
@@ -359,32 +346,12 @@ export function Settings({
         <h3>Your data</h3>
         <div className="set-row">
           <div>
-            <p>Stored on this device, in this browser</p>
+            <p>Saved to your account</p>
             <small>
-              {realCount} {realCount === 1 ? 'post' : 'posts'}
-              {usage !== null ? ` · ${formatBytes(usage)}` : ''}. Nothing is uploaded.
+              {realCount} {realCount === 1 ? 'post' : 'posts'}. Private to you; only you can see
+              them.
             </small>
           </div>
-        </div>
-        <div className="set-row">
-          <div>
-            <p>{persisted ? 'Protected from clean-up' : 'Protect from browser clean-up'}</p>
-            <small>
-              {persisted
-                ? 'Your browser agreed not to clear this automatically.'
-                : 'Browsers can clear site data when space runs low.'}
-            </small>
-          </div>
-          {!persisted && (
-            <button
-              className="btn btn-ghost"
-              onClick={async () =>
-                setPersisted(!!(await navigator.storage?.persist?.().catch(() => false)))
-              }
-            >
-              Protect it
-            </button>
-          )}
         </div>
         <div className="set-row">
           <div>

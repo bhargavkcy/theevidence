@@ -114,7 +114,7 @@ export function Onboarding({ onDone }: { onDone: (withSamples: boolean) => void 
             </button>
           </div>
           <p className="ob-foot rise" style={d(2600)}>
-            Private · stays on this device · no account
+            Private · only you can see it
           </p>
         </section>
       )}
@@ -178,8 +178,7 @@ export function Onboarding({ onDone }: { onDone: (withSamples: boolean) => void 
             Seven places to keep the proof.
           </h1>
           <p className="ob-sub left rise" style={d(250)}>
-            Each one answers a mean voice in your head. Everything stays on this device — only you
-            can see it.
+            Each one answers a mean voice in your head. Only you can see what you keep here.
           </p>
           <div className="ob-spaces">
             {SECTIONS.map((x, i) => (

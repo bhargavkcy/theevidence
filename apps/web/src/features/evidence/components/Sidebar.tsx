@@ -87,7 +87,7 @@ export function Sidebar(p: Props) {
         <Avatar name={settings.name} color={settings.heart} size={34} />
         <div>
           <strong>{settings.name || 'You'}</strong>
-          <small>Only on this device</small>
+          <small>Private to you</small>
         </div>
       </div>
     </nav>
