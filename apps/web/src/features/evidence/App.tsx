@@ -6,6 +6,7 @@ import { ROUTES, type ShellOverlay } from '@evidence/config';
 import { DEVICE_ONLY } from '@/lib/device-only';
 import { isInNativeApp, onNativeMessage, sendToNative } from '@/features/native-bridge/bridge';
 import { api } from '@/lib/api';
+import { takeUpgradeNote } from '@/lib/device-api';
 import { AskProof, Player, Talk } from './components/Cinema';
 import { Home } from './components/Home';
 import { Icon, tint } from './components/Icons';
@@ -193,6 +194,19 @@ export default function App({ initialOverlay = null }: AppProps) {
     [],
   );
   const hush = useCallback(() => setSaid(null), []);
+  useEffect(() => {
+    if (!DEVICE_ONLY) return;
+    void takeUpgradeNote()
+      .then((n) => {
+        if (n)
+          say(
+            n === 1
+              ? '1 older memory couldn’t be opened. It’s kept safely on this device.'
+              : `${n} older memories couldn’t be opened. They’re kept safely on this device.`,
+          );
+      })
+      .catch(() => undefined);
+  }, [say]);
   const closePop = useCallback(() => setPopSpec(null), []);
   const chip = (label: string, run: () => void) => (
     <button

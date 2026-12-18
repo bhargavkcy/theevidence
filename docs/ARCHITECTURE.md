@@ -76,7 +76,7 @@ never appears in client code.
     through the URL parser and only a same-site path is kept.
 13. **A bad session cookie kept being sent.** A 401 now also clears the cookie.
 14. **Sign-in had no brake.** Sign-in and sign-up are capped per email and per IP address
-    (15-minute window), and only 16 password checks run at once.
+    (15-minute window), and only 4 password checks run at once.
 15. **Sign-out could report success when the server did not sign out.** Web and native now wait
     for the server and show an error if it fails, and keep the local settings until it works.
 16. **A failed delete removed the memory on screen only.** It now comes back with an error toast.

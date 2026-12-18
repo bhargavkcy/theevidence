@@ -29,7 +29,9 @@ export interface AttemptLimits {
 export const DEFAULT_ATTEMPT_LIMITS: AttemptLimits = {
   perIp: 30,
   perEmail: 10,
-  uploadsPerUser: 300,
+  // A restore sends two files per photo, so 300 stopped it at ~150 photos. Memory is
+  // guarded by UPLOADS_AT_ONCE; this count only slows a flood.
+  uploadsPerUser: 1000,
   windowMs: 15 * 60 * 1000,
 };
 
@@ -133,8 +135,8 @@ export function uploadLimit(
   };
 }
 
-/** Password checks running at once across the server (each scrypt holds ~128 MB). */
-export const DEFAULT_MAX_PASSWORD_CHECKS = 8;
+/** Password checks running at once in one instance: ~128 MB each, so ~512 MB in all. */
+export const DEFAULT_MAX_PASSWORD_CHECKS = 4;
 
 /**
  * Turns requests away while `max` are already in progress, so a burst from many addresses

@@ -143,3 +143,9 @@ export async function parseImportZip(file: Blob): Promise<ImportParsed> {
   }
   return { ...found, blobs };
 }
+
+/** What a restore that stopped partway says. Running it again finishes it. */
+export const restoreStopped = (added: number): string =>
+  `${added ? `Restored ${added} ${added === 1 ? 'memory' : 'memories'} so far. ` : ''}` +
+  'It didn’t all come through this time. Run Restore again in a few minutes to finish; ' +
+  'what’s already here won’t be added twice.';

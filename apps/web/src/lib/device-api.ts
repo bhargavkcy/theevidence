@@ -7,7 +7,7 @@
 
 import { API_CONFIG, APP_CONFIG } from '@evidence/config';
 import { API_ERROR } from '@evidence/constants';
-import { DEFAULT_SETTINGS, type Memory } from '@evidence/core';
+import { APPEARANCES, DEFAULT_SETTINGS, type Memory, type Settings } from '@evidence/core';
 import {
   EventSchema,
   MemoryPageQuerySchema,
@@ -26,6 +26,8 @@ const STORE = 'kv';
 /** 1: posts and a `library` record. 2: schema 4 (memory, space, event, photo, deleted). */
 const VERSION = 2;
 const DAY = 24 * 60 * 60 * 1000;
+/** How many old posts the upgrade couldn't open; they stay under their old keys. */
+const UNREADABLE = 'note:unreadable';
 
 /**
  * What the upgrade from version 1 writes and removes, worked out before anything is touched.
@@ -68,8 +70,13 @@ export function planUpgrade(old: Map<string, unknown>): {
     del.push(key);
   }
   // The library also holds the details of any post left behind, so it stays with them.
-  if (old.has('meta:library') && !live.failed.length && !gone.failed.length)
-    del.push('meta:library');
+  const left = live.failed.length + gone.failed.length;
+  if (old.has('meta:library') && !left) del.push('meta:library');
+  // Left behind is invisible to her, so the app says so once (see takeUpgradeNote).
+  if (left) put.push([UNREADABLE, left]);
+  const appearance = APPEARANCES.find((a) => a === old.get('meta:appearance'));
+  if (appearance) put.push(['settings', { appearance } satisfies Settings]);
+  if (old.has('meta:appearance')) del.push('meta:appearance');
   return { put, del };
 }
 
@@ -81,7 +88,8 @@ function upgradeFromV1(s: IDBObjectStore) {
     const at = c.result;
     if (at) {
       const key = String(at.key);
-      if (/^(post|tomb|media):/.test(key) || key === 'meta:library') old.set(key, at.value);
+      if (/^(post|tomb|media):/.test(key) || key === 'meta:library' || key === 'meta:appearance')
+        old.set(key, at.value);
       at.continue();
       return;
     }
@@ -138,20 +146,35 @@ const all = <T>(kind: string) =>
     (s) => s.getAll(IDBKeyRange.bound(`${kind}:`, `${kind}:￿`)) as IDBRequest<T[]>,
   ).then((found) => found ?? []);
 
-const dropPhotos = (s: IDBObjectStore, m: Memory) => {
+/** How many old posts the upgrade couldn't open, once: the count is cleared as it is read. */
+export async function takeUpgradeNote(): Promise<number> {
+  const n = await get<number>(UNREADABLE);
+  if (n) await tx('readwrite', (s) => s.delete(UNREADABLE));
+  return n ?? 0;
+}
+
+const dropPhotos =(s: IDBObjectStore, m: Memory) => {
   for (const p of m.photos) for (const v of ['thumb', 'original']) s.delete(`photo:${p.id}:${v}`);
 };
 
-/** Undo copies past their 30 days go, with their photos. */
+/** The bin copies' photos that no live memory still uses (a restored or re-saved one may). */
+export function unusedPhotos(gone: Memory[], live: Memory[]): Memory['photos'] {
+  const inUse = new Set(live.flatMap((m) => m.photos.map((p) => p.id)));
+  return gone.flatMap((m) => m.photos).filter((p) => !inUse.has(p.id));
+}
+
+/** Undo copies past their 30 days go, with the photos only they used. */
 async function purge(): Promise<void> {
   const cutoff = Date.now() - APP_CONFIG.undoRetentionDays * DAY;
   const old = (await all<DeletedMemory>('deleted')).filter((d) => Date.parse(d.deletedAt) < cutoff);
   if (!old.length) return;
+  const photos = unusedPhotos(
+    old.map((d) => d.memory),
+    await all<Memory>('memory'),
+  );
   await tx('readwrite', (s) => {
-    for (const d of old) {
-      dropPhotos(s, d.memory);
-      s.delete(`deleted:${d.memory.id}`);
-    }
+    for (const p of photos) for (const v of ['thumb', 'original']) s.delete(`photo:${p.id}:${v}`);
+    for (const d of old) s.delete(`deleted:${d.memory.id}`);
   });
 }
 
@@ -210,7 +233,7 @@ async function answer(url: URL, init: RequestInit): Promise<Response> {
     await purge();
     const deleted = await all<DeletedMemory>('deleted');
     deleted.sort((a, b) => b.deletedAt.localeCompare(a.deletedAt));
-    return Response.json({ deleted });
+    return Response.json({ deleted: deleted.slice(0, 200) }); // the server's cap
   }
   if (area === 'memories' && !id && method === 'GET') {
     await purge();
@@ -237,7 +260,7 @@ async function answer(url: URL, init: RequestInit): Promise<Response> {
     const memory = body(MemorySchema);
     if (!memory || memory.id !== id) return invalid();
     const have = await get<Memory>(`memory:${id}`);
-    if (have && have.updatedAt > memory.updatedAt)
+    if (have && Date.parse(have.updatedAt) > Date.parse(memory.updatedAt))
       return fail(409, API_ERROR.conflict, 'A newer copy of this memory is already saved.');
     await tx('readwrite', (s) => s.put(memory, `memory:${id}`));
     void navigator.storage?.persist?.().catch(() => undefined); // ask not to be cleared
@@ -276,10 +299,9 @@ async function answer(url: URL, init: RequestInit): Promise<Response> {
       // so Undo brings them all back.
       const held =
         kind === 'space' ? (await all<Memory>('memory')).filter((m) => m.spaceId === id) : [];
-      const now = new Date().toISOString();
       await tx('readwrite', (s) => {
         s.delete(`${kind}:${id}`);
-        for (const m of held) s.put({ ...m, spaceId: null, updatedAt: now }, `memory:${m.id}`);
+        for (const m of held) s.put({ ...m, spaceId: null }, `memory:${m.id}`);
       });
       return ok();
     }

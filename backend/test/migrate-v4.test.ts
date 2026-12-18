@@ -136,7 +136,7 @@ describe('migrate-v4', () => {
     await migrateV4(db, { dropOld: false });
     await db.collection('memories').updateOne({ userId: alex, id: 'p1' }, { $set: { text: 'edited' } });
 
-    await migrateV4(db, { dropOld: true });
+    expect(await migrateV4(db, { dropOld: true })).toMatchObject({ skipped: [], dropped: true });
     expect(await db.collection('memories').countDocuments({ userId: alex })).toBe(2);
     expect((await db.collection('memories').findOne({ userId: alex, id: 'p1' }))?.text).toBe('edited');
     expect(await db.collection('photos.files').countDocuments()).toBe(2);
@@ -144,5 +144,29 @@ describe('migrate-v4', () => {
     const names = (await db.listCollections({}, { nameOnly: true }).toArray()).map((c) => c.name);
     for (const old of ['posts', 'tombstones', 'meta', 'media.files', 'media.chunks'])
       expect(names).not.toContain(old);
+  });
+});
+
+describe('migrate-v4 with records it cannot move', () => {
+  it('lists them and keeps the old data even with --drop-old', async () => {
+    await db.dropDatabase();
+    const { alex } = await seedOldShape();
+    const media = new GridFSBucket(db, { bucketName: 'media' });
+    await new Promise<void>((resolve, reject) => {
+      const up = media.openUploadStream('odd-name.png', { metadata: { userId: alex } });
+      up.once('finish', () => resolve());
+      up.once('error', reject);
+      up.end(PNG);
+    });
+    await db.collection('posts').insertOne({ ...post('orphan'), userId: 'nobody' });
+
+    const r = await migrateV4(db, { dropOld: true });
+    expect(r.dropped).toBe(false);
+    expect(r.skipped).toEqual([
+      'media file "odd-name.png": name is not <userId>/<photoId>:<variant>',
+      '1 record(s) in posts: no user with that id',
+    ]);
+    const names = (await db.listCollections({}, { nameOnly: true }).toArray()).map((c) => c.name);
+    expect(names).toEqual(expect.arrayContaining(['posts', 'media.files']));
   });
 });

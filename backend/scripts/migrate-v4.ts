@@ -54,6 +54,9 @@ export interface MigrationReport {
   memories: number;
   deleted: number;
   photos: number;
+  /** Old records that were not copied, each with the reason. Any here stops `--drop-old`. */
+  skipped: string[];
+  dropped: boolean;
 }
 
 export async function migrateV4(db: Db, opts: { dropOld: boolean }): Promise<MigrationReport> {
@@ -61,9 +64,17 @@ export async function migrateV4(db: Db, opts: { dropOld: boolean }): Promise<Mig
   await ensureIndexes(d);
   const photos = createPhotosRepository(d);
   const oldMedia = new GridFSBucket(db, { bucketName: 'media' });
-  const report: MigrationReport = { users: 0, memories: 0, deleted: 0, photos: 0 };
+  const report: MigrationReport = {
+    users: 0,
+    memories: 0,
+    deleted: 0,
+    photos: 0,
+    skipped: [],
+    dropped: false,
+  };
+  const users = await db.collection('users').find({}).toArray();
 
-  for (const u of await db.collection('users').find({}).toArray()) {
+  for (const u of users) {
     const userId = String(u._id);
     const posts = await db
       .collection('posts')
@@ -120,7 +131,11 @@ export async function migrateV4(db: Db, opts: { dropOld: boolean }): Promise<Mig
     const seen = new Set<string>();
     for (const f of files) {
       const [, photoId, variant] = OLD_NAME.exec(f.filename) ?? [];
-      if (!photoId || !variant || seen.has(f.filename)) continue;
+      if (!photoId || !variant) {
+        report.skipped.push(`media file "${f.filename}": name is not <userId>/<photoId>:<variant>`);
+        continue;
+      }
+      if (seen.has(f.filename)) continue; // an older copy of one already moved
       seen.add(f.filename);
       const filename = `${userId}/${photoId}/${variant}`;
       if (await d.photos.find({ filename }).limit(1).hasNext()) continue;
@@ -151,7 +166,19 @@ export async function migrateV4(db: Db, opts: { dropOld: boolean }): Promise<Mig
     report.deleted += tombstones.length;
   }
 
-  if (opts.dropOld) {
+  // Old records whose owner is not a user were never looked at above.
+  const ids = users.map((u) => String(u._id));
+  for (const [name, field] of [
+    ['posts', 'userId'],
+    ['tombstones', 'userId'],
+    ['media.files', 'metadata.userId'],
+  ] as const) {
+    const n = await db.collection(name).countDocuments({ [field]: { $nin: ids } });
+    if (n) report.skipped.push(`${n} record(s) in ${name}: no user with that id`);
+  }
+
+  if (opts.dropOld && !report.skipped.length) {
+    report.dropped = true;
     const existing = new Set(
       (await db.listCollections({}, { nameOnly: true }).toArray()).map((c) => c.name),
     );
@@ -169,8 +196,16 @@ async function main(): Promise<void> {
     const r = await migrateV4(client.db(env.MONGODB_DB), { dropOld });
     console.info(
       `[migrate-v4] ${r.users} user(s), ${r.memories} memories, ${r.deleted} deleted copies, ` +
-        `${r.photos} photo file(s) copied${dropOld ? '; old collections dropped' : ''}`,
+        `${r.photos} photo file(s) copied${r.dropped ? '; old collections dropped' : ''}`,
     );
+    for (const s of r.skipped) console.warn(`[migrate-v4] skipped ${s}`);
+    if (dropOld && !r.dropped) {
+      console.error(
+        `[migrate-v4] ${r.skipped.length} skipped, so the old collections were kept. ` +
+          'Move or fix those records, then run --drop-old again.',
+      );
+      process.exitCode = 1;
+    }
   } finally {
     await client.close();
   }

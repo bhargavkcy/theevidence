@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { planUpgrade } from '@/lib/device-api';
+import type { Memory } from '@evidence/core';
+import { planUpgrade, unusedPhotos } from '@/lib/device-api';
 
 const post = (id: string, over: Record<string, unknown> = {}) => ({
   id,
@@ -62,11 +63,33 @@ describe('the device store upgrade to schema 4', () => {
     expect(put.map(([k]) => k)).toContain('memory:good');
     expect(put.map(([k]) => k)).not.toContain('memory:bad');
     expect(del).toEqual(['post:good']);
+    expect(put).toContainEqual(['note:unreadable', 1]); // so the app can tell her, once
   });
 
   it('only writes down the starting spaces for a store that was never used', () => {
     const { put, del } = planUpgrade(new Map());
     expect(put.every(([k]) => k.startsWith('space:'))).toBe(true);
     expect(del).toEqual([]);
+  });
+});
+
+describe('the rest of the upgrade', () => {
+  it('carries a valid appearance into settings and drops a bad one', () => {
+    const dark = planUpgrade(new Map([['meta:appearance', 'dark']]));
+    expect(dark.put).toContainEqual(['settings', { appearance: 'dark' }]);
+    expect(dark.del).toContain('meta:appearance');
+    expect(planUpgrade(new Map([['meta:appearance', 'neon']])).put.map(([k]) => k)).not.toContain(
+      'settings',
+    );
+  });
+});
+
+describe('emptying the bin', () => {
+  it('keeps photos a live memory still uses', () => {
+    const withPhotos = (...ids: string[]) =>
+      ({ photos: ids.map((id) => ({ id })) }) as unknown as Memory;
+    expect(unusedPhotos([withPhotos('a', 'b')], [withPhotos('b')]).map((p) => p.id)).toEqual([
+      'a',
+    ]);
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Memory } from '@evidence/core';
-import { parseImportZip } from '@/features/evidence/lib/exportZip';
+import { parseImportZip, restoreStopped } from '@/features/evidence/lib/exportZip';
 import { makeZip } from '@/features/evidence/lib/zip';
 
 /** A post as v0.2 and v0.3 saved it. */
@@ -148,5 +148,13 @@ describe('parseImportZip', () => {
   it('says so plainly when the file is not a backup', async () => {
     await expect(parseImportZip(new Blob(['hello']))).rejects.toThrow('.zip');
     await expect(parseImportZip(await backup('nope'))).rejects.toThrow('damaged');
+  });
+});
+
+describe('a restore that stops partway', () => {
+  it('says how many came back and that running it again finishes it', () => {
+    expect(restoreStopped(3)).toMatch(/^Restored 3 memories so far\. .*Run Restore again/);
+    expect(restoreStopped(1)).toMatch(/^Restored 1 memory so far\./);
+    expect(restoreStopped(0)).toMatch(/^It didn’t all come through/);
   });
 });

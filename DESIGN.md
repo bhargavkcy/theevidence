@@ -333,6 +333,7 @@ Photos are cropped with `object-fit: cover` inside the card's corners.
 - **Pip on Home** can be turned off in Settings, under Appearance. Ask for proof never goes with Pip: on desktop the right column then shows the same quiet "Hard day? Ask for proof" row the phone has.
 
 **Toast:** a dark pill at the bottom centre. It confirms in plain words and offers Undo for moves and deletes. After posting a memory with no space from Home, it offers the spaces sorted by how well their name and tags match the words.
+- **Two calm notes, app only:** after this browser's store is upgraded, once: "N older memories couldn't be opened. They're kept safely on this device." A restore that stops partway: "Restored N memories so far. It didn't all come through this time. Run Restore again in a few minutes to finish; what's already here won't be added twice." No blame, no error styling: the same toast.
 
 **Sidebar.** Taken from the sidebar review (docs/SIDEBAR-REVIEW.md, approved 18 Dec 2026).
 - **Rows:** 36px with a mouse, 44px on a touch screen. Text 15px/500 in `ink-2`; its icon one step quieter in `ink-3`, level with the text on hover and on the current page. Pressing a row darkens it to `line`.

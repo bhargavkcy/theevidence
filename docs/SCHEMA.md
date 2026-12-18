@@ -157,7 +157,7 @@ Every path starts with `/api/v1`. Bodies are JSON unless noted.
 | `GET /spaces`, `PUT /spaces/:id`, `DELETE /spaces/:id` | Her spaces |
 | `GET /events`, `PUT /events/:id`, `DELETE /events/:id` | Her events |
 | `GET /settings`, `PUT /settings` | `{settings}` / the whole settings record |
-| `POST /photos` | Multipart: `key` = `<photoId>:<original or thumb>`, `file`. JPEG, PNG, GIF, WebP, HEIC/HEIF or AVIF (judged by the bytes), else 415 `UNSUPPORTED_MEDIA`. Up to 4 MB, else 413 `PAYLOAD_TOO_LARGE`. At most 300 per 15 minutes per account |
+| `POST /photos` | Multipart: `key` = `<photoId>:<original or thumb>`, `file`. JPEG, PNG, GIF, WebP, HEIC/HEIF or AVIF (judged by the bytes), else 415 `UNSUPPORTED_MEDIA`. Up to 4 MB, else 413 `PAYLOAD_TOO_LARGE`. At most 1000 per 15 minutes per account |
 | `GET /photos/:photoId/:variant` | The file |
 | `DELETE /account/data` | Erase every memory, space, event, setting and photo. The account stays |
 

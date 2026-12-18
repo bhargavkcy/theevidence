@@ -21,7 +21,7 @@ import {
 import { api } from '@/lib/api';
 import { forgetAllUrls, forgetUrls, seedUrl } from './blobUrl';
 import { putPhoto, StorageError, unwrap } from './db';
-import type { ImportParsed } from './exportZip';
+import { restoreStopped, type ImportParsed } from './exportZip';
 import { fitUpload, processImage } from './images';
 import { EXAMPLE_EVENT } from './sections';
 import { uid } from './format';
@@ -358,37 +358,44 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const newSpaces = found.spaces.filter((s) => !here.some((x) => x.id === s.id));
       if (newSpaces.length && !(await setSpaces((list) => [...list, ...newSpaces])))
         throw new Error('Couldn’t restore just now. Nothing changed.');
-      for (const e of found.events)
-        if (!eventRef.current.some((x) => x.id === e.id)) unwrap(await api.events.put(e));
       const have = new Set(mems.current.map((m) => m.id));
       let added = 0;
       let tooBig = 0;
-      for (const m of found.memories) {
-        if (have.has(m.id)) continue; // what is here wins
-        const photos: Photo[] = [];
-        for (let p of m.photos) {
-          let original = found.blobs.get(`${p.id}:original`);
-          let thumb = found.blobs.get(`${p.id}:thumb`);
-          if (original && original.size > APP_CONFIG.maxUploadBytes) {
-            const small = await fitUpload(
-              new File([original], p.fileName ?? 'photo', { type: p.type }),
-            );
-            if (!small) {
-              tooBig++;
-              continue;
+      // A big restore can meet the server's upload cap partway. What was saved is shown, and
+      // skipped next time, so running Restore again carries on where this one stopped.
+      try {
+        for (const e of found.events)
+          if (!eventRef.current.some((x) => x.id === e.id)) unwrap(await api.events.put(e));
+        for (const m of found.memories) {
+          if (have.has(m.id)) continue; // what is here wins
+          const photos: Photo[] = [];
+          for (let p of m.photos) {
+            let original = found.blobs.get(`${p.id}:original`);
+            let thumb = found.blobs.get(`${p.id}:thumb`);
+            if (original && original.size > APP_CONFIG.maxUploadBytes) {
+              const small = await fitUpload(
+                new File([original], p.fileName ?? 'photo', { type: p.type }),
+              );
+              if (!small) {
+                tooBig++;
+                continue;
+              }
+              original = small;
+              p = { ...p, type: small.type, fileName: small.name };
             }
-            original = small;
-            p = { ...p, type: small.type, fileName: small.name };
+            if (original && !thumb) thumb = (await processImage(original)).thumb ?? undefined;
+            if (original) await putPhoto(p.id, 'original', original);
+            if (thumb) await putPhoto(p.id, 'thumb', thumb);
+            photos.push(original && !thumb ? { ...p, hasPreview: false } : p);
           }
-          if (original && !thumb) thumb = (await processImage(original)).thumb ?? undefined;
-          if (original) await putPhoto(p.id, 'original', original);
-          if (thumb) await putPhoto(p.id, 'thumb', thumb);
-          photos.push(original && !thumb ? { ...p, hasPreview: false } : p);
+          unwrap(await api.memories.put({ ...m, photos }));
+          added++;
         }
-        unwrap(await api.memories.put({ ...m, photos }));
-        added++;
+      } catch {
+        throw new Error(restoreStopped(added));
+      } finally {
+        await refresh();
       }
-      await refresh();
       return { added, tooBig };
     },
     [refresh, setSpaces],
