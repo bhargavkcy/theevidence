@@ -38,20 +38,13 @@ const config: ExpoConfig = {
   },
   plugins: [
     'expo-router',
-    [
-      'expo-image-picker',
-      {
-        photosPermission:
-          'Choose photos to keep in Mira. They stay private to your account.',
-        cameraPermission: false,
-        microphonePermission: MIC,
-      },
-    ],
     ['expo-notifications', { color: HEART }],
     'expo-sharing',
     [
       'expo-media-library',
       {
+        // The page's Photo button opens the photo library too.
+        photosPermission: 'Choose photos to keep in Mira. They stay private to your account.',
         savePhotosPermission: 'Save the cards you make in Mira to your Photos.',
       },
     ],
