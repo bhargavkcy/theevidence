@@ -27,20 +27,3 @@ export const ROUTE_OVERLAY = {
   [ROUTES.help]: 'help',
 } as const;
 export type ShellOverlay = NonNullable<(typeof ROUTE_OVERLAY)[keyof typeof ROUTE_OVERLAY]>;
-
-export type TabKey = 'home' | 'search' | 'keep' | 'settings';
-
-export interface MobileTab {
-  readonly key: TabKey;
-  readonly label: string;
-  /** Web route shown in a WebView, or null for a fully native screen. */
-  readonly webRoute: RoutePath | null;
-}
-
-/** Bottom tab bar. Home and Search reuse the web app; Keep and Settings are native. */
-export const MOBILE_TABS: readonly MobileTab[] = [
-  { key: 'home', label: 'Home', webRoute: ROUTES.home },
-  { key: 'search', label: 'Search', webRoute: ROUTES.search },
-  { key: 'keep', label: 'Keep', webRoute: null },
-  { key: 'settings', label: 'Settings', webRoute: null },
-];

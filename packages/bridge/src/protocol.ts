@@ -45,22 +45,15 @@ export const NativeToWebSchema = z.discriminatedUnion('type', [
 export type NativeToWebMessage = z.infer<typeof NativeToWebSchema>;
 
 // ── Web → Native ─────────────────────────────────────────────────────────────
-export const NativeScreenSchema = z.enum(['keep', 'settings', 'profile']);
-export type NativeScreen = z.infer<typeof NativeScreenSchema>;
-
-export const TabSchema = z.enum(['home', 'search', 'keep', 'settings']);
-
 export const WebToNativeSchema = z.discriminatedUnion('type', [
   envelope('READY', empty),
-  envelope('OPEN_SETTINGS', empty),
-  envelope('OPEN_PROFILE', empty),
-  envelope('OPEN_NATIVE_SCREEN', z.object({ screen: NativeScreenSchema })),
+  // She picked light or dark in the page's Settings: the status bar and notch area follow.
+  envelope('APPEARANCE_CHANGED', z.object({ appearance: AppearanceSchema })),
   envelope('REQUEST_NOTIFICATION_PERMISSION', empty),
   envelope(
     'SHARE_CONTENT',
     z.object({ text: z.string().min(1).max(2000), url: z.url({ protocol: /^https$/ }).optional() }),
   ),
-  envelope('NAVIGATE_TO_TAB', z.object({ tab: TabSchema })),
   envelope('AUTH_REQUIRED', empty),
   envelope(
     'SHARE_IMAGE',

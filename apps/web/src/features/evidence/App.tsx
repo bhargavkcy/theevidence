@@ -958,7 +958,9 @@ export default function App({ initialOverlay = null }: AppProps) {
       return;
     }
     forgetThisPerson();
-    location.assign(ROUTES.login);
+    // In the phone app, its own sign-in screen takes over.
+    if (isInNativeApp()) sendToNative({ type: 'AUTH_REQUIRED', payload: {} });
+    else location.assign(ROUTES.login);
   };
 
   /* ---------- On screen ---------- */

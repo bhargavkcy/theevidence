@@ -8,14 +8,8 @@ export type { ApiConfig } from './api/api-config';
 export { API_ENDPOINTS } from './api/api-endpoints';
 export type { MediaVariant } from './api/api-endpoints';
 
-export { ROUTES, PUBLIC_ROUTES, ROUTE_OVERLAY, MOBILE_TABS } from './navigation/navigation-config';
-export type {
-  RouteKey,
-  RoutePath,
-  ShellOverlay,
-  TabKey,
-  MobileTab,
-} from './navigation/navigation-config';
+export { ROUTES, PUBLIC_ROUTES, ROUTE_OVERLAY } from './navigation/navigation-config';
+export type { RouteKey, RoutePath, ShellOverlay } from './navigation/navigation-config';
 
 export { COLORS } from './theme/colors';
 export type { ColorScheme, ColorToken, Palette } from './theme/colors';

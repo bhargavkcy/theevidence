@@ -4,8 +4,6 @@ export {
   MAX_MESSAGE_BYTES,
   BridgeRouteSchema,
   AppearanceSchema,
-  NativeScreenSchema,
-  TabSchema,
   NativeToWebSchema,
   WebToNativeSchema,
   parseNativeToWeb,
@@ -18,7 +16,6 @@ export {
 export type {
   Appearance,
   BridgeRoute,
-  NativeScreen,
   NativeToWebMessage,
   WebToNativeMessage,
   BridgeMessage,

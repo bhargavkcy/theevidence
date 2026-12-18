@@ -372,7 +372,7 @@ Photos are cropped with `object-fit: cover` inside the card's corners.
 - **In the preview but not in the app yet:** "Hidden memories" behind the passcode, and "Delete account". The app has "Erase everything" instead.
 - **In the app but not in the preview:** the passcode form, Restore from a copy, example memories, and the sign-in pages. They use the same tokens and controls.
 - **Older spaces** (I Got Through It, My People, My Ideas) show only while they still hold a memory.
-- **The phone app's own native screens** (sign-in, its tab bar, quick keep) still use the earlier look. The pages inside it are the web app.
+- **The phone app** shows the web app's phone layout as designed, with its own tab bar (Home, Spaces, Post, Moments, Journey) and Settings behind the avatar; there is no native tab bar or native post screen. Sign out and light or dark are in Settings, and the status bar follows the choice. Only sign-in is a native screen, and it still uses the earlier look.
 
 ## Do's and Don'ts
 

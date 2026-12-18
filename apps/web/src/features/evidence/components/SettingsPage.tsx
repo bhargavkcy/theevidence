@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { DEVICE_ONLY } from '@/lib/device-only';
-import { isInNativeApp } from '@/features/native-bridge/bridge';
+import { sendToNative } from '@/features/native-bridge/bridge';
 import { useEvidence } from '../lib/context';
 import { exportEverything, parseImportZip } from '../lib/exportZip';
 import { todayISO } from '../lib/format';
@@ -214,7 +214,7 @@ export function SettingsPage({
         >
           <Row
             title="“Remember this?” on Home"
-            about="Ten older memories that slide by slowly, and “Hard day? Ask for proof”. Pauses when you hover or press pause."
+            about="Ten older memories that slide by slowly, and “Hard day? Ask for proof”. Pauses whenever you press pause."
           >
             <Switch
               on={remember}
@@ -295,7 +295,11 @@ export function SettingsPage({
                   key={k}
                   type="button"
                   aria-pressed={s.appearance === k}
-                  onClick={() => setSettings({ appearance: k })}
+                  onClick={() => {
+                    setSettings({ appearance: k });
+                    // In the phone app, the status bar and the strip under the notch follow.
+                    sendToNative({ type: 'APPEARANCE_CHANGED', payload: { appearance: k } });
+                  }}
                 >
                   {label}
                 </button>
@@ -415,7 +419,7 @@ export function SettingsPage({
               onChange={(e) => setSettings({ name: e.target.value })}
             />
           </Row>
-          {!isInNativeApp() && !DEVICE_ONLY && (
+          {!DEVICE_ONLY && (
             <Row title="Sign out" about="Everything stays safe in your account.">
               <button
                 className="btn ghost"

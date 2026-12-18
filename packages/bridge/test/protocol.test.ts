@@ -26,9 +26,9 @@ describe('bridge protocol', () => {
 
   it('round-trips a web → native message', () => {
     const r = parseWebToNative(
-      encodeToNative({ type: 'OPEN_NATIVE_SCREEN', payload: { screen: 'keep' } }),
+      encodeToNative({ type: 'APPEARANCE_CHANGED', payload: { appearance: 'dark' } }),
     );
-    expect(r.ok && r.message.type).toBe('OPEN_NATIVE_SCREEN');
+    expect(r.ok && r.message.type).toBe('APPEARANCE_CHANGED');
   });
 
   it('rejects a message from another source', () => {
