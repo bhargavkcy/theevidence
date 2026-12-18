@@ -113,6 +113,12 @@
   --wash: linear-gradient(180deg, #102026, #0b1417);
   color-scheme: dark;
 }
+/* Thin scrollbars in the palette, not the system's thick grey ones with arrows. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
 [data-theme='night'] .nav .postnav,
 [data-theme='night'] .btn.primary,
 [data-theme='night'] .tabs .keep span.k {

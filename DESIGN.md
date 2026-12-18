@@ -187,6 +187,7 @@ The palette is Iguana Green `#73b682`, Blue-Gray `#62a8cb`, Deep Saffron `#ff993
   - Each space has a ⋯ menu to rename it, pick its colour, or delete it. Right-clicking the row opens the same menu. Deleting a space that holds memories asks first ("Its memories stay. They just won't be in a space."), and the toast offers Undo. The last space can't be deleted.
   - Never show counts next to spaces.
 - **Sidebar, bottom:** after a divider, the account row. Your journey, Chapters and Settings live in its menu, not in the sidebar.
+- **Scrollbars are thin and quiet:** `--line-strong` on a clear track, in light and night alike. Never the system's thick grey bar with arrows.
 - **Nothing in the sidebar scrolls.** The page changes beside it with a short cross-fade while the sidebar stays still. (Only a window under 640px tall lets it scroll.)
 - **Thin sidebar:** ☰ (or Ctrl/⌘ + \) folds it to a 68px rail of icons: ☰, Post, Home, Favourites, Search, Moments, the Spaces icon, and the avatar at the bottom. Each icon names itself as a tooltip. The Spaces icon opens the full sidebar with every space showing. Remembered on this device.
 - **One page frame:** every page's content starts at the same left edge and ends at the same right edge (40px in from the page, 1100px at most, centred), and its title sits 36px from the top. Home's feed starts where a wall starts and its right column ends where a wall ends, so nothing jumps sideways between pages. Under a page's header, content starts 24px down.
