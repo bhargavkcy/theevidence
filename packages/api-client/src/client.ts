@@ -8,24 +8,31 @@
  */
 
 import type { z } from 'zod';
-import { API_CONFIG, API_ENDPOINTS, type MediaVariant } from '@evidence/config';
+import { API_CONFIG, API_ENDPOINTS, type PhotoVariant } from '@evidence/config';
 import {
   API_ERROR,
   CLIENT_ERROR,
   type ApiErrorCode,
   type ClientErrorCode,
 } from '@evidence/constants';
-import type { Post } from '@evidence/core';
+import type { Memory, MemoryEvent, Settings, Space } from '@evidence/core';
 import {
   ApiErrorSchema,
-  MediaUploadResponseSchema,
-  MetaResponseSchema,
+  DeletedListResponseSchema,
+  EventListResponseSchema,
+  MemoryPageResponseSchema,
+  MemoryResponseSchema,
+  MemorySchema,
   OkResponseSchema,
-  PostListResponseSchema,
-  PostResponseSchema,
+  PhotoUploadResponseSchema,
   RestoreResponseSchema,
+  SettingsResponseSchema,
+  SpaceListResponseSchema,
   UserResponseSchema,
+  type DeletedMemory,
   type LoginInput,
+  type PasswordChange,
+  type ProfilePatch,
   type RegisterInput,
   type User,
 } from '@evidence/validation';
@@ -48,7 +55,7 @@ export interface ApiClientOptions {
   onUnauthenticated?: () => void;
 }
 
-type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';
+type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
 interface RequestSpec<T> {
   method: Method;
@@ -75,7 +82,7 @@ export function createApiClient(options: ApiClientOptions) {
     return `${options.origin}${API_CONFIG.basePath}${path}${qs}`;
   }
 
-  async function send(spec: {
+  async function sendRaw(spec: {
     method: Method;
     path: string;
     json?: unknown;
@@ -129,7 +136,7 @@ export function createApiClient(options: ApiClientOptions) {
   }
 
   async function request<T>(spec: RequestSpec<T>): Promise<ApiResult<T>> {
-    const res = await send(spec);
+    const res = await sendRaw(spec);
     if (!(res instanceof Response)) return res;
     if (!res.ok) return errorFrom(res);
     let raw: unknown;
@@ -148,145 +155,144 @@ export function createApiClient(options: ApiClientOptions) {
   const map = <A, B>(r: ApiResult<A>, f: (a: A) => B): ApiResult<B> =>
     r.ok ? { ok: true, data: f(r.data) } : r;
 
+  const ok = <A>(r: ApiResult<A>): ApiResult<true> => map(r, () => true as const);
+  const get = <T>(path: string, schema: z.ZodType<T>) => request({ method: 'GET', path, schema });
+  const send = <T>(method: Method, path: string, json: unknown, schema: z.ZodType<T>) =>
+    request({ method, path, json, schema });
+
+  /** Every memory, read a page at a time. A record that fails its check is skipped, not fatal. */
+  async function listMemories(): Promise<ApiResult<{ memories: Memory[]; skipped: number }>> {
+    const memories: Memory[] = [];
+    let skipped = 0;
+    let cursor: string | null = null;
+    do {
+      const page: ApiResult<{ memories: unknown[]; nextCursor: string | null }> = await request({
+        method: 'GET',
+        path: API_ENDPOINTS.memories.list,
+        schema: MemoryPageResponseSchema,
+        ...(cursor ? { query: { cursor } } : {}),
+      });
+      if (!page.ok) return page;
+      for (const raw of page.data.memories) {
+        const m = MemorySchema.safeParse(raw);
+        if (m.success) memories.push(m.data);
+        else skipped++;
+      }
+      cursor = page.data.nextCursor;
+    } while (cursor);
+    return { ok: true, data: { memories, skipped } };
+  }
+
   return {
     auth: {
       register: async (input: RegisterInput): Promise<ApiResult<User>> =>
         map(
-          await request({
-            method: 'POST',
-            path: API_ENDPOINTS.auth.register,
-            json: input,
-            schema: UserResponseSchema,
-          }),
+          await send('POST', API_ENDPOINTS.auth.register, input, UserResponseSchema),
           (d) => d.user,
         ),
       login: async (input: LoginInput): Promise<ApiResult<User>> =>
-        map(
-          await request({
-            method: 'POST',
-            path: API_ENDPOINTS.auth.login,
-            json: input,
-            schema: UserResponseSchema,
-          }),
-          (d) => d.user,
-        ),
+        map(await send('POST', API_ENDPOINTS.auth.login, input, UserResponseSchema), (d) => d.user),
       logout: async (): Promise<ApiResult<true>> =>
-        map(
-          await request({
-            method: 'POST',
-            path: API_ENDPOINTS.auth.logout,
-            json: {},
-            schema: OkResponseSchema,
-          }),
-          () => true as const,
-        ),
+        ok(await send('POST', API_ENDPOINTS.auth.logout, {}, OkResponseSchema)),
       me: async (): Promise<ApiResult<User>> =>
-        map(
-          await request({ method: 'GET', path: API_ENDPOINTS.auth.me, schema: UserResponseSchema }),
-          (d) => d.user,
-        ),
+        map(await get(API_ENDPOINTS.auth.me, UserResponseSchema), (d) => d.user),
     },
 
-    posts: {
-      list: async (): Promise<ApiResult<Post[]>> =>
+    users: {
+      /** Change name and/or username. */
+      update: async (patch: ProfilePatch): Promise<ApiResult<User>> =>
+        map(await send('PATCH', API_ENDPOINTS.users.me, patch, UserResponseSchema), (d) => d.user),
+      /** Signs out every other device. */
+      changePassword: async (input: PasswordChange): Promise<ApiResult<true>> =>
+        ok(await send('POST', API_ENDPOINTS.users.password, input, OkResponseSchema)),
+    },
+
+    memories: {
+      list: listMemories,
+      /**
+       * Create or replace. Rejected with `CONFLICT` when the saved copy is newer than this one,
+       * so an old device can't overwrite a newer edit.
+       */
+      put: async (memory: Memory): Promise<ApiResult<Memory>> =>
         map(
-          await request({
-            method: 'GET',
-            path: API_ENDPOINTS.posts.list,
-            schema: PostListResponseSchema,
-          }),
-          (d) => d.posts,
+          await send('PUT', API_ENDPOINTS.memories.one(memory.id), memory, MemoryResponseSchema),
+          (d) => d.memory,
         ),
-      /** Idempotent create-or-update (ARCHITECTURE D7). */
-      put: async (post: Post): Promise<ApiResult<Post>> =>
-        map(
-          await request({
-            method: 'PUT',
-            path: API_ENDPOINTS.posts.one(post.id),
-            json: post,
-            schema: PostResponseSchema,
-          }),
-          (d) => d.post,
-        ),
-      remove: async (id: string, keepTombstone: boolean): Promise<ApiResult<true>> =>
-        map(
+      /** `keep`: hold a copy for 30 days so it can be restored. */
+      remove: async (id: string, keep: boolean): Promise<ApiResult<true>> =>
+        ok(
           await request({
             method: 'DELETE',
-            path: API_ENDPOINTS.posts.one(id),
-            query: { tombstone: keepTombstone ? '1' : '0' },
+            path: API_ENDPOINTS.memories.one(id),
+            query: { keep: keep ? '1' : '0' },
             schema: OkResponseSchema,
           }),
-          () => true as const,
         ),
-      restore: async (id: string): Promise<ApiResult<Post | null>> =>
+      deleted: async (): Promise<ApiResult<DeletedMemory[]>> =>
+        map(await get(API_ENDPOINTS.memories.deleted, DeletedListResponseSchema), (d) => d.deleted),
+      restore: async (id: string): Promise<ApiResult<Memory | null>> =>
         map(
-          await request({
-            method: 'POST',
-            path: API_ENDPOINTS.posts.restore(id),
-            json: {},
-            schema: RestoreResponseSchema,
-          }),
-          (d) => d.post,
+          await send('POST', API_ENDPOINTS.memories.restore(id), {}, RestoreResponseSchema),
+          (d) => d.memory,
         ),
     },
 
-    media: {
-      /** Multipart body with fields `key` (`<imageId>:<variant>`) and `file`. */
+    spaces: {
+      list: async (): Promise<ApiResult<Space[]>> =>
+        map(await get(API_ENDPOINTS.spaces.list, SpaceListResponseSchema), (d) => d.spaces),
+      put: async (space: Space): Promise<ApiResult<true>> =>
+        ok(await send('PUT', API_ENDPOINTS.spaces.one(space.id), space, OkResponseSchema)),
+      remove: async (id: string): Promise<ApiResult<true>> =>
+        ok(await request({ method: 'DELETE', path: API_ENDPOINTS.spaces.one(id), schema: OkResponseSchema })),
+    },
+
+    events: {
+      list: async (): Promise<ApiResult<MemoryEvent[]>> =>
+        map(await get(API_ENDPOINTS.events.list, EventListResponseSchema), (d) => d.events),
+      put: async (event: MemoryEvent): Promise<ApiResult<true>> =>
+        ok(await send('PUT', API_ENDPOINTS.events.one(event.id), event, OkResponseSchema)),
+      remove: async (id: string): Promise<ApiResult<true>> =>
+        ok(await request({ method: 'DELETE', path: API_ENDPOINTS.events.one(id), schema: OkResponseSchema })),
+    },
+
+    photos: {
+      /** Multipart body with fields `key` (`<photoId>:<variant>`) and `file`. */
       upload: async (form: FormData): Promise<ApiResult<string>> =>
         map(
           await request({
             method: 'POST',
-            path: API_ENDPOINTS.media.upload,
+            path: API_ENDPOINTS.photos.upload,
             form,
-            schema: MediaUploadResponseSchema,
+            schema: PhotoUploadResponseSchema,
             timeoutMs: API_CONFIG.uploadTimeoutMs,
           }),
           (d) => d.key,
         ),
-      get: async (imageId: string, variant: MediaVariant): Promise<ApiResult<Blob>> => {
-        const res = await send({ method: 'GET', path: API_ENDPOINTS.media.one(imageId, variant) });
+      /** The URL to put straight in an <img src>, so the browser caches it. */
+      url: (photoId: string, variant: PhotoVariant): string =>
+        urlFor(API_ENDPOINTS.photos.one(photoId, variant)),
+      get: async (photoId: string, variant: PhotoVariant): Promise<ApiResult<Blob>> => {
+        const res = await sendRaw({ method: 'GET', path: API_ENDPOINTS.photos.one(photoId, variant) });
         if (!(res instanceof Response)) return res;
         if (!res.ok) return errorFrom(res);
         try {
           return { ok: true, data: await res.blob() };
         } catch {
-          return failure(res.status, CLIENT_ERROR.badResponse, 'The image could not be read.');
+          return failure(res.status, CLIENT_ERROR.badResponse, 'The photo could not be read.');
         }
       },
     },
 
-    meta: {
-      get: async (key: string): Promise<ApiResult<unknown>> =>
-        map(
-          await request({
-            method: 'GET',
-            path: API_ENDPOINTS.meta.one(key),
-            schema: MetaResponseSchema,
-          }),
-          (d) => d.value,
-        ),
-      put: async (key: string, value: unknown): Promise<ApiResult<true>> =>
-        map(
-          await request({
-            method: 'PUT',
-            path: API_ENDPOINTS.meta.one(key),
-            json: { value },
-            schema: OkResponseSchema,
-          }),
-          () => true as const,
-        ),
+    settings: {
+      get: async (): Promise<ApiResult<Settings>> =>
+        map(await get(API_ENDPOINTS.settings, SettingsResponseSchema), (d) => d.settings),
+      put: async (settings: Settings): Promise<ApiResult<true>> =>
+        ok(await send('PUT', API_ENDPOINTS.settings, settings, OkResponseSchema)),
     },
 
     account: {
       eraseData: async (): Promise<ApiResult<true>> =>
-        map(
-          await request({
-            method: 'DELETE',
-            path: API_ENDPOINTS.account.data,
-            schema: OkResponseSchema,
-          }),
-          () => true as const,
-        ),
+        ok(await request({ method: 'DELETE', path: API_ENDPOINTS.account.data, schema: OkResponseSchema })),
     },
   };
 }

@@ -1,11 +1,32 @@
-/** Public surface of @evidence/core: the shared Post model and the privacy/replay rules. */
+/** Public surface of @evidence/core: the shared data model, and the reader for older saved data. */
 
-export type { Post, ImageRef, PostKind, SectionId, PersonStatus } from './model/post';
-export { POST_SCHEMA_VERSION, SECTION_IDS, kindOf, flairsOf } from './model/post';
-export { SECTION_META, SECTION_LIST } from './model/sections';
-export type { SectionMeta } from './model/sections';
-export { isSensitive, isEligibleForReplay, isVisibleInOrdinaryResults } from './model/visibility';
-export type { EligibilityContext } from './model/visibility';
+export type {
+  Memory,
+  MemoryKind,
+  Photo,
+  PersonStatus,
+  Space,
+  MemoryEvent,
+  Settings,
+  Appearance,
+} from './model/memory';
+export {
+  SCHEMA_VERSION,
+  MEMORY_KINDS,
+  PERSON_STATUSES,
+  APPEARANCES,
+  DEFAULT_SETTINGS,
+  DEFAULT_SPACES,
+  isSensitive,
+  comesBack,
+} from './model/memory';
 
-export { selectReplay, reconcileFrozenRun } from './replay/selection';
-export type { Selection, SelectionInput, EligibilityResolver } from './replay/selection';
+export type { LegacyPost, LegacyLibrary, LegacyImage, LegacySection } from './legacy/legacy';
+export {
+  LEGACY_SECTIONS,
+  isLegacyPost,
+  fromLegacy,
+  memoryFromLegacy,
+  spacesFromLegacy,
+  eventsFromLegacy,
+} from './legacy/legacy';
