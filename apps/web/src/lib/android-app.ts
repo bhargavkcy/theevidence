@@ -4,9 +4,21 @@ import { isInNativeApp } from '@/features/native-bridge/bridge';
 export const ANDROID_APK_URL =
   'https://github.com/bhargavkcy/theevidence/releases/latest/download/mira.apk';
 
-/** Not inside the app itself, and not on iPhone or iPad (iPadOS says Macintosh, with touch). */
-export const offerAndroidApp = (): boolean =>
-  typeof navigator !== 'undefined' &&
-  !isInNativeApp() &&
-  !/iPhone|iPad|iPod/.test(navigator.userAgent) &&
-  !(/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+/** iPhones can't install from a link, so they get Safari's Add to Home Screen instead. */
+export const IPHONE_STEPS = 'In Safari, tap Share, then Add to Home Screen.';
+
+/**
+ * Which way to get Mira on this phone: the Android app, the iPhone home screen, or nothing
+ * (inside the app already, or opened from the home screen).
+ */
+export function phoneApp(): 'android' | 'iphone' | null {
+  if (typeof navigator === 'undefined' || isInNativeApp()) return null;
+  const ua = navigator.userAgent;
+  // iPadOS says Macintosh, with touch.
+  const apple = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  if (!apple) return 'android';
+  const installed =
+    matchMedia('(display-mode: standalone)').matches ||
+    (navigator as { standalone?: boolean }).standalone === true;
+  return installed ? null : 'iphone';
+}

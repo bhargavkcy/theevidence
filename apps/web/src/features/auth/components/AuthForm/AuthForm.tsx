@@ -10,7 +10,7 @@ import Link from 'next/link';
 import { APP_CONFIG, ROUTES } from '@evidence/config';
 import { plainMessage } from '@evidence/api-client';
 import { API_ERROR } from '@evidence/constants';
-import { ANDROID_APK_URL, offerAndroidApp } from '@/lib/android-app';
+import { ANDROID_APK_URL, IPHONE_STEPS, phoneApp } from '@/lib/android-app';
 import { api } from '@/lib/api';
 import { fieldErrors, type AuthField, type FieldErrors } from '../../lib/field-errors';
 import { safeNext } from '../../lib/safe-next';
@@ -62,8 +62,8 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
   const [error, setError] = useState<string | null>(null);
   const [fields, setFields] = useState<FieldErrors>({});
   // Decided after load: the server can't see the device, and both renders must match.
-  const [android, setAndroid] = useState(false);
-  useEffect(() => setAndroid(offerAndroidApp()), []);
+  const [phone, setPhone] = useState<ReturnType<typeof phoneApp>>(null);
+  useEffect(() => setPhone(phoneApp()), []);
 
   /** aria props tying an input to its own message, so screen readers read it with the field. */
   const invalid = (name: AuthField) =>
@@ -197,11 +197,18 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
           {copy.switchText} <Link href={copy.switchHref}>{copy.switchLink}</Link>
         </p>
 
-        {android && (
+        {phone === 'android' && (
           <p className="auth-form__switch">
             <a href={ANDROID_APK_URL}>Get the Android app</a>
             <br />
             Android may ask you to allow installs from this browser.
+          </p>
+        )}
+        {phone === 'iphone' && (
+          <p className="auth-form__switch">
+            Get Mira on your iPhone
+            <br />
+            {IPHONE_STEPS}
           </p>
         )}
       </form>

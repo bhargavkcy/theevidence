@@ -8,7 +8,7 @@ import {
   type User,
 } from '@evidence/validation';
 import { api } from '@/lib/api';
-import { ANDROID_APK_URL, offerAndroidApp } from '@/lib/android-app';
+import { ANDROID_APK_URL, IPHONE_STEPS, phoneApp } from '@/lib/android-app';
 import { DEVICE_ONLY } from '@/lib/device-only';
 import { isInNativeApp } from '@/features/native-bridge/bridge';
 import { useEvidence } from '../lib/context';
@@ -325,6 +325,7 @@ export function SettingsPage({
   addSamples: () => Promise<void>;
 }) {
   const s = useSettings();
+  const phone = phoneApp();
   const { mems, spaces, spaceTags, change, say, talk } = useEvidence();
   const { memories, events, importAll, eraseAll, removeSamples } = useStore();
   const [busy, setBusy] = useState('');
@@ -628,7 +629,7 @@ export function SettingsPage({
           )}
         </Group>
 
-        {offerAndroidApp() && (
+        {phone === 'android' && (
           <Group title="On your phone">
             <Row
               title="Get the Android app"
@@ -638,6 +639,11 @@ export function SettingsPage({
                 Download
               </a>
             </Row>
+          </Group>
+        )}
+        {phone === 'iphone' && (
+          <Group title="On your phone">
+            <Row title="Get Mira on your iPhone" about={IPHONE_STEPS} />
           </Group>
         )}
 
