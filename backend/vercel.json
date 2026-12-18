@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "cd .. && pnpm --filter @evidence/backend build",
+  "installCommand": "cd .. && pnpm install --prod=false --filter @evidence/backend...",
+  "buildCommand":"cd .. && pnpm --filter @evidence/backend build",
   "crons": [{ "path": "/api/jobs/purge", "schedule": "0 3 * * *" }]
 }
