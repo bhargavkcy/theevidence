@@ -1,3 +1,4 @@
+import { writeFile } from 'node:fs/promises';
 import { defineConfig } from 'tsup';
 
 export default defineConfig({
@@ -10,4 +11,10 @@ export default defineConfig({
   sourcemap: true,
   // Workspace packages ship TypeScript source, so bundle them into the output.
   noExternal: [/^@evidence\//],
+  // Vercel type-checks backend/index.ts, which imports the built file: tell it what that is.
+  onSuccess: () =>
+    writeFile(
+      'dist/vercel.d.ts',
+      "import type { Express } from 'express';\ndeclare const app: Express;\nexport default app;\n",
+    ),
 });
