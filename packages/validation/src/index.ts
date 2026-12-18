@@ -33,5 +33,6 @@ export {
   SettingsResponseSchema,
   PhotoKeySchema,
   PhotoUploadResponseSchema,
+  VoiceTextResponseSchema,
 } from './api.schema';
 export type { DeletedMemory } from './api.schema';

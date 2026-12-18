@@ -33,3 +33,6 @@ Thumbs.db
 
 # Local tool state
 .gstack/
+
+# Brainstorm mockups
+.superpowers/

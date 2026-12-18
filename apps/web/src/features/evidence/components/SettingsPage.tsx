@@ -10,12 +10,13 @@ import {
 import { api } from '@/lib/api';
 import { ANDROID_APK_URL, IPHONE_STEPS, phoneApp } from '@/lib/android-app';
 import { DEVICE_ONLY } from '@/lib/device-only';
-import { isInNativeApp } from '@/features/native-bridge/bridge';
+import { sendToNative } from '@/features/native-bridge/bridge';
 import { useEvidence } from '../lib/context';
 import { exportEverything, parseImportZip } from '../lib/exportZip';
 import { dateOf, gist, isoDay, newestFirst, stamp, toMem } from '../lib/memory';
-import { hashPin, setSettings, useSettings, type Settings } from '../lib/settings';
+import { hashPin, setSettings, useRemember, useSettings, type Settings } from '../lib/settings';
 import { useStore } from '../lib/store';
+import { useMedia } from '../lib/useMedia';
 import { Dot } from './Icons';
 import { Tag } from './lists';
 import { SpaceMenuButton } from './Shell';
@@ -326,6 +327,8 @@ export function SettingsPage({
 }) {
   const s = useSettings();
   const phone = phoneApp();
+  const narrow = useMedia('(max-width:900px)');
+  const remember = useRemember();
   const { mems, spaces, spaceTags, change, say, talk } = useEvidence();
   const { memories, events, importAll, eraseAll, removeSamples } = useStore();
   const [busy, setBusy] = useState('');
@@ -416,12 +419,12 @@ export function SettingsPage({
         >
           <Row
             title="“Remember this?” on Home"
-            about="Ten older memories that slide by slowly. Pauses when you hover or press pause."
+            about="Ten older memories that slide by slowly, and “Hard day? Ask for proof”. Pauses whenever you press pause."
           >
             <Switch
-              on={s.moments}
+              on={remember}
               label="Remember this on Home"
-              set={(moments) => setSettings({ moments })}
+              set={(on) => setSettings({ remember: on })}
             />
           </Row>
           <Row
@@ -456,26 +459,29 @@ export function SettingsPage({
           />
         </Group>
 
-        <Group title="Spaces & tags">
-          {spaces.map((x) => (
-            <div className="row" key={x.id}>
-              <div className="grow">
-                <b style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <Dot c={x.color} />
-                  {x.name}
-                </b>
-                <div className="tokens">
-                  {spaceTags(x.id).map((t) => (
-                    <Tag key={t} t={t} />
-                  ))}
+        {/* Phones edit spaces from the Spaces tab instead. */}
+        {!narrow && (
+          <Group title="Spaces & tags">
+            {spaces.map((x) => (
+              <div className="row" key={x.id}>
+                <div className="grow">
+                  <b style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <Dot c={x.color} />
+                    {x.name}
+                  </b>
+                  <div className="tokens">
+                    {spaceTags(x.id).map((t) => (
+                      <Tag key={t} t={t} />
+                    ))}
+                  </div>
                 </div>
+                <SpaceMenuButton s={x} className="link">
+                  Edit
+                </SpaceMenuButton>
               </div>
-              <SpaceMenuButton s={x} className="link">
-                Edit
-              </SpaceMenuButton>
-            </div>
-          ))}
-        </Group>
+            ))}
+          </Group>
+        )}
 
         <Group title="Appearance">
           <Row
@@ -500,6 +506,8 @@ export function SettingsPage({
                     void api.settings.put({ appearance: k }).then((r) => {
                       if (!r.ok) say('Changed here, but couldn’t save it to your account.');
                     });
+                    // In the phone app, the status bar and the strip under the notch follow.
+                    sendToNative({ type: 'APPEARANCE_CHANGED', payload: { appearance: k } });
                   }}
                 >
                   {label}
@@ -615,7 +623,7 @@ export function SettingsPage({
 
         <Group title={DEVICE_ONLY ? 'You' : 'Your account'}>
           <Account />
-          {!isInNativeApp() && !DEVICE_ONLY && (
+          {!DEVICE_ONLY && (
             <Row title="Sign out" about="Everything stays safe in your account.">
               <button
                 className="btn ghost"

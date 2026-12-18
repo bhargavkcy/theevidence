@@ -18,6 +18,7 @@ import { photosRoutes } from './modules/photos/photos.routes';
 import { settingsRoutes } from './modules/settings/settings.routes';
 import { spacesRoutes } from './modules/spaces/spaces.routes';
 import { usersRoutes } from './modules/users/users.routes';
+import { voiceRoutes } from './modules/voice/voice.routes';
 import type { AppDeps } from './types/deps';
 
 export function createApp(deps: AppDeps): Express {
@@ -50,6 +51,7 @@ export function createApp(deps: AppDeps): Express {
   api.use('/settings', requireAuth, settingsRoutes(deps));
   api.use('/photos', requireAuth, photosRoutes(deps));
   api.use('/account', requireAuth, accountRoutes(deps));
+  api.use('/voice', requireAuth, voiceRoutes(deps));
   app.use(API_CONFIG.basePath, api);
 
   app.use(notFoundHandler);

@@ -23,6 +23,7 @@ import {
   MemoryPageResponseSchema,
   MemoryResponseSchema,
   MemorySchema,
+  VoiceTextResponseSchema,
   OkResponseSchema,
   PhotoUploadResponseSchema,
   RestoreResponseSchema,
@@ -288,6 +289,21 @@ export function createApiClient(options: ApiClientOptions) {
         map(await get(API_ENDPOINTS.settings, SettingsResponseSchema), (d) => d.settings),
       put: async (settings: Settings): Promise<ApiResult<true>> =>
         ok(await send('PUT', API_ENDPOINTS.settings, settings, OkResponseSchema)),
+    },
+
+    voice: {
+      /** Multipart body with `file` (the recording) and `names` (her people, comma-separated). */
+      text: async (form: FormData): Promise<ApiResult<string>> =>
+        map(
+          await request({
+            method: 'POST',
+            path: API_ENDPOINTS.voice.text,
+            form,
+            schema: VoiceTextResponseSchema,
+            timeoutMs: API_CONFIG.uploadTimeoutMs,
+          }),
+          (d) => d.text,
+        ),
     },
 
     account: {

@@ -35,6 +35,8 @@ export interface Mem {
   people: string[];
   ev: string | null;
   images: Photo[];
+  /** A voice note kept with it. */
+  voice: { id: string; ms: number } | null;
   from: string;
   met: string;
   title: string;
@@ -146,6 +148,7 @@ export function toMem(m: Memory, spaces: StoredSpace[], events: MemoryEvent[]): 
     people: m.people,
     ev: events.some((e) => e.id === m.eventId) ? m.eventId : null,
     images: m.photos,
+    voice: m.voice ?? null,
     from,
     met,
     title: m.title,

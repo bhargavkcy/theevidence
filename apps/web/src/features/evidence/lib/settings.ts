@@ -1,10 +1,11 @@
 import { useSyncExternalStore } from 'react';
+import { useMedia } from './useMedia';
 
 export interface Settings {
   appearance: 'system' | 'light' | 'dark';
-  /** 'Remember this?' on Home. */
-  moments: boolean;
-  /** Pip on Home. Some people would rather not have a duck. */
+  /** 'Remember this?' and 'Hard day? Ask for proof' on Home, once she has chosen. Use `useRemember`. */
+  remember: boolean | null;
+  /** Pip on Home. Some people would rather not have a panda. */
   pip: boolean;
   /** The Spaces list in the sidebar is folded away. */
   spacesFolded: boolean;
@@ -13,6 +14,8 @@ export interface Settings {
   onboarded: boolean;
   /** The examples were put in once, so removing them is final. Used only with no backend. */
   examples: boolean;
+  /** Which set of examples is in, so an older set can be swapped for a newer one. */
+  examplesSet: number;
   name: string;
   /** Lock the app behind a PIN (hashed, never stored in the clear). */
   lockHash: string | null;
@@ -26,12 +29,13 @@ const KEY = 'evidence.settings.v2';
 const OLD_KEY = 'evidence.settings.v1';
 const DEFAULTS: Settings = {
   appearance: 'light',
-  moments: true,
+  remember: null,
   pip: true,
   spacesFolded: false,
   sideHidden: false,
   onboarded: false,
   examples: false,
+  examplesSet: 0,
   name: '',
   lockHash: null,
   discreet: false,
@@ -41,7 +45,11 @@ const DEFAULTS: Settings = {
 function load(): Settings {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return { ...DEFAULTS, ...JSON.parse(raw) };
+    if (raw) {
+      const { moments, ...saved } = JSON.parse(raw);
+      // Older saves kept every default, so an old "on" was never really chosen; an old "off" was.
+      return { ...DEFAULTS, remember: moments === false ? false : null, ...saved };
+    }
     const old = localStorage.getItem(OLD_KEY);
     if (old) {
       const o = JSON.parse(old);
@@ -86,6 +94,13 @@ export function resetSettings() {
 }
 
 export const getSettings = () => state;
+
+/** "Remember this?" is on by default on a computer and off on a phone, until she chooses. */
+export function useRemember(): boolean {
+  const { remember } = useSettings();
+  const phone = useMedia('(max-width:900px)');
+  return remember ?? !phone;
+}
 
 export function useSettings(): Settings {
   return useSyncExternalStore(

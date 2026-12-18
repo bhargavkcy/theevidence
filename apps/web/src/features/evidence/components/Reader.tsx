@@ -103,22 +103,31 @@ export function Modal({
 }
 
 function Reader({ m, edit, close }: { m: Mem; edit: () => void; close: () => void }) {
-  const { space, change, mem, mems, open, play, quieten, remove, say } = useEvidence();
+  const { space, change, mem, mems, open, play, quieten, remove, say, share } = useEvidence();
   const [around, setAround] = useState(false);
   // Only at the end of the memory, so it's there when she looks for it and never pushed at her.
   const near = m.back ? sameWeek(m, mems) : [];
   const labels = useLabels(m);
-  const add = (icon: 'tag' | 'person' | 'flag', label: string, show: (a: HTMLElement) => void) => (
+  // On a phone the words hide and the icons stay; the name is still read out and shown on hover.
+  const add = (
+    icon: 'tag' | 'person' | 'chapter',
+    label: string,
+    show: (a: HTMLElement) => void,
+  ) => (
     <button
       className="addtag"
       type="button"
       aria-haspopup="listbox"
+      aria-label={label}
+      title={label}
       onClick={(e) => show(e.currentTarget)}
     >
       <Icon name={icon} />
-      {label}
+      <span className="lbl">{label}</span>
     </button>
   );
+  const favLabel = m.fav ? 'Favourite' : 'Add to favourites';
+  const quietLabel = m.quiet ? 'Let it back in Moments' : 'Keep out of Moments';
   return (
     <div className={`reader k-${m.type}`} style={tint(space(m.space)?.color)}>
       <div className="top">
@@ -138,7 +147,7 @@ function Reader({ m, edit, close }: { m: Mem; edit: () => void; close: () => voi
         {labels}
         {add('tag', 'Tag', (a) => openTags(a, m))}
         {add('person', 'Person', (a) => openPeople(a, m))}
-        {add('flag', 'Chapter', (a) =>
+        {add('chapter', 'Chapter', (a) =>
           openEvents(
             a,
             `event:${m.id}`,
@@ -153,30 +162,47 @@ function Reader({ m, edit, close }: { m: Mem; edit: () => void; close: () => voi
           className="btn ghost"
           type="button"
           aria-pressed={m.fav}
+          aria-label={favLabel}
+          title={favLabel}
           onClick={() => void change(m.id, { fav: !m.fav })}
         >
           <Icon
             name="heart"
             style={m.fav ? { fill: 'var(--accent)', stroke: 'var(--accent)' } : {}}
           />
-          {m.fav ? 'Favourite' : 'Add to favourites'}
+          <span className="lbl">{favLabel}</span>
         </button>
-        <button className="btn ghost" type="button" onClick={edit}>
+        <button
+          className="btn ghost"
+          type="button"
+          aria-haspopup="dialog"
+          aria-label="Share"
+          title="Share"
+          onClick={() => share(m.id)}
+        >
+          <Icon name="share" />
+          <span className="lbl">Share</span>
+        </button>
+        <button className="btn ghost" type="button" aria-label="Edit" title="Edit" onClick={edit}>
           <Icon name="edit" />
-          Edit
+          <span className="lbl">Edit</span>
         </button>
         <button
           className="btn ghost"
           type="button"
           aria-haspopup="listbox"
+          aria-label="Move to a space"
+          title="Move to a space"
           onClick={(e) => openMove(e.currentTarget, m)}
         >
-          <Icon name="wall" />
-          Move to a space
+          <Icon name="move" />
+          <span className="lbl">Move to a space</span>
         </button>
         <button
           className="btn ghost"
           type="button"
+          aria-label={quietLabel}
+          title={quietLabel}
           onClick={() => {
             if (!m.quiet) return quieten(m.id);
             void change(m.id, { quiet: false });
@@ -184,12 +210,18 @@ function Reader({ m, edit, close }: { m: Mem; edit: () => void; close: () => voi
           }}
         >
           <Icon name={m.quiet ? 'eye' : 'eyeoff'} />
-          {m.quiet ? 'Let it back in Moments' : 'Keep out of Moments'}
+          <span className="lbl">{quietLabel}</span>
         </button>
         <span style={{ flex: 1 }} />
-        <button className="btn ghost danger" type="button" onClick={() => remove(m.id)}>
+        <button
+          className="btn ghost danger"
+          type="button"
+          aria-label="Delete"
+          title="Delete"
+          onClick={() => remove(m.id)}
+        >
           <Icon name="trash" />
-          Delete
+          <span className="lbl">Delete</span>
         </button>
       </div>
       {near.length > 0 && (

@@ -36,6 +36,7 @@ export const MemorySchema: z.ZodType<Memory> = z.object({
   title: z.string().max(500),
   text: z.string().max(20_000),
   photos: z.array(PhotoSchema).max(50),
+  voice: z.object({ id, ms: z.number().int().nonnegative().max(60 * 60 * 1000) }).optional(),
   tags: z.array(short(100)).max(20),
   people: z.array(short(200)).max(50),
   spaceId: id.nullable(),

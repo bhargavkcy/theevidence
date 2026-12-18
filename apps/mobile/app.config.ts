@@ -10,6 +10,7 @@ const CANVAS = '#f7f6f2';
 const HEART = '#ff9933';
 // Never change this after the first public install: phones treat a new id as a different app.
 const APP_ID = 'app.mira.journal';
+const MIC = 'Record a voice note to keep in Mira. It is only heard when you press the mic.';
 const config: ExpoConfig = {
   name: APP_NAME,
   slug: 'mira',
@@ -21,24 +22,29 @@ const config: ExpoConfig = {
   ios: {
     bundleIdentifier: APP_ID,
     supportsTablet: true,
+    infoPlist: {
+      NSMicrophoneUsageDescription: MIC,
+      NSSpeechRecognitionUsageDescription: 'Turn your voice notes into words.',
+    },
   },
   android: {
     package: APP_ID,
     // Screenshots and the app switcher must not show private moments.
     allowBackup: false,
+    permissions: ['android.permission.RECORD_AUDIO', 'android.permission.MODIFY_AUDIO_SETTINGS'],
   },
   plugins: [
     'expo-router',
+    ['expo-notifications', { color: HEART }],
+    'expo-sharing',
     [
-      'expo-image-picker',
+      'expo-media-library',
       {
-        photosPermission:
-          'Choose photos to keep in Mira. They stay private to your account.',
-        cameraPermission: false,
-        microphonePermission: false,
+        // The page's Photo button opens the photo library too.
+        photosPermission: 'Choose photos to keep in Mira. They stay private to your account.',
+        savePhotosPermission: 'Save the cards you make in Mira to your Photos.',
       },
     ],
-    ['expo-notifications', { color: HEART }],
   ],
   experiments: { typedRoutes: true },
 };

@@ -5,35 +5,44 @@
  */
 
 import { useCallback } from 'react';
-import { Share } from 'react-native';
-import { router } from 'expo-router';
+import { Alert, Share } from 'react-native';
+import { File, Paths } from 'expo-file-system';
+import * as MediaLibrary from 'expo-media-library';
+import * as Sharing from 'expo-sharing';
 import * as Notifications from 'expo-notifications';
-import type { TabKey } from '@evidence/config';
 import { useSession } from '@/features/session/SessionProvider';
 import { useAppearance } from '@/theme/AppearanceProvider';
 import type { NativeAction } from './web-actions';
 import { useWebShell } from './WebShellProvider';
 
-export const TAB_HREF = {
-  home: '/',
-  search: '/',
-  post: '/post',
-  settings: '/settings',
-} as const satisfies Record<TabKey, string>;
+/** Writes the share card to the cache, then opens the share sheet or saves it to Photos. */
+async function shareImage(dataUrl: string, name: string, save: boolean): Promise<void> {
+  const file = new File(Paths.cache, name);
+  try {
+    file.create({ overwrite: true });
+    await file.write(dataUrl.slice(dataUrl.indexOf(',') + 1), { encoding: 'base64' });
+    if (save) {
+      const { granted } = await MediaLibrary.requestPermissionsAsync(true);
+      if (!granted) {
+        Alert.alert('Mira can’t save to Photos. You can allow it in Settings.');
+        return;
+      }
+      await MediaLibrary.Asset.create(file.uri);
+      Alert.alert('Saved to Photos.');
+    } else {
+      await Sharing.shareAsync(file.uri, { mimeType: 'image/jpeg', UTI: 'public.jpeg' });
+    }
+  } catch {
+    Alert.alert(
+      save ? 'Couldn’t save just now. Try again.' : 'Couldn’t share just now. Try again.',
+    );
+  }
+}
 
 export function useNativeActions(): (action: NativeAction) => void {
   const shell = useWebShell();
   const { state, sessionEnded } = useSession();
-  const { appearance } = useAppearance();
-
-  const openTab = useCallback(
-    (tab: TabKey) => {
-      // Search is a view of the web app, not a separate screen: show it in place.
-      if (tab === 'search') shell.send({ type: 'NAVIGATE', payload: { route: 'search' } });
-      router.navigate(TAB_HREF[tab]);
-    },
-    [shell],
-  );
+  const { appearance, setAppearance } = useAppearance();
 
   return useCallback(
     (action: NativeAction) => {
@@ -49,8 +58,9 @@ export function useNativeActions(): (action: NativeAction) => void {
             });
           }
           return;
-        case 'openTab':
-          openTab(action.tab);
+        case 'appearance':
+          // Chosen in the page's Settings; only a real change is saved.
+          if (action.appearance !== appearance) setAppearance(action.appearance);
           return;
         case 'requestNotifications':
           void Notifications.requestPermissionsAsync();
@@ -58,11 +68,14 @@ export function useNativeActions(): (action: NativeAction) => void {
         case 'share':
           void Share.share({ message: action.message });
           return;
+        case 'shareImage':
+          void shareImage(action.dataUrl, action.name, action.save);
+          return;
         case 'signedOut':
           sessionEnded();
           return;
       }
     },
-    [shell, appearance, state, openTab, sessionEnded],
+    [shell, appearance, setAppearance, state, sessionEnded],
   );
 }

@@ -1,7 +1,7 @@
 /** Public surface of @evidence/core: the shared data model, the reader for older saved data, and
  * the photo-sizing and local-date helpers both apps use. */
 
-export type { Memory, Photo, Space, MemoryEvent, Settings, Appearance } from './model/memory';
+export type { Memory, Photo, VoiceNote, Space, MemoryEvent, Settings, Appearance } from './model/memory';
 export {
   SCHEMA_VERSION,
   MEMORY_KINDS,

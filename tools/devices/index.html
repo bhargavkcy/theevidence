@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Mira · Device wall</title>
+<style>
+  :root { --scale: 0.8; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.4 system-ui, sans-serif; background: #e9e7e1; color: #222; }
+  header {
+    position: sticky; top: 0; z-index: 2; display: flex; gap: 12px; align-items: center; flex-wrap: wrap;
+    padding: 12px 20px; background: #f7f6f2ee; backdrop-filter: blur(8px); border-bottom: 1px solid #0001;
+  }
+  header strong { margin-right: 8px; }
+  header input[type=text] { width: 320px; padding: 6px 10px; border: 1px solid #0002; border-radius: 8px; font: inherit; }
+  header button { padding: 6px 12px; border: 1px solid #0002; border-radius: 8px; background: #fff; font: inherit; cursor: pointer; }
+  header label { display: flex; gap: 6px; align-items: center; }
+  .note { color: #666; font-size: 12px; }
+  main { display: flex; flex-wrap: wrap; gap: 40px 32px; align-items: flex-start; padding: 32px 20px 60px; }
+  figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  figcaption { text-align: center; font-weight: 600; }
+  figcaption span { display: block; font-weight: 400; font-size: 12px; color: #666; }
+
+  /* The phone is drawn at real CSS-pixel size, then scaled; the wrapper reserves the scaled space. */
+  .slot { width: calc((var(--w) + 2 * var(--bezel)) * var(--scale)); height: calc((var(--h) + 2 * var(--bezel)) * var(--scale)); }
+  .phone {
+    width: calc(var(--w) + 2 * var(--bezel)); height: calc(var(--h) + 2 * var(--bezel));
+    padding: var(--bezel); border-radius: var(--outer); background: #1b1b1d;
+    box-shadow: 0 0 0 2px #4a4a4e, 0 24px 50px -20px #0007;
+    transform: scale(var(--scale)); transform-origin: top left; position: relative;
+  }
+  .screen { position: relative; width: 100%; height: 100%; border-radius: var(--inner); overflow: hidden; background: #f7f6f2; display: flex; flex-direction: column; }
+  .status { height: var(--status); flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 28px; font: 600 15px system-ui; color: #111; background: #f7f6f2; position: relative; }
+  .android .status { padding: 0 16px; font-size: 13px; font-weight: 500; }
+  iframe { border: 0; width: 100%; flex: 1; display: block; background: #fff; }
+  .island { position: absolute; top: 11px; left: 50%; translate: -50% 0; width: 124px; height: 36px; border-radius: 20px; background: #000; }
+  .notch { position: absolute; top: 0; left: 50%; translate: -50% 0; width: 160px; height: 30px; border-radius: 0 0 18px 18px; background: #000; }
+  .hole { position: absolute; top: 10px; left: 50%; translate: -50% 0; width: 13px; height: 13px; border-radius: 50%; background: #000; }
+  .home { position: absolute; bottom: 8px; left: 50%; translate: -50% 0; width: 134px; height: 5px; border-radius: 3px; background: #111a; pointer-events: none; }
+  .gesture { position: absolute; bottom: 6px; left: 50%; translate: -50% 0; width: 100px; height: 4px; border-radius: 2px; background: #1118; pointer-events: none; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <strong>Device wall</strong>
+  <input type="text" id="url" value="http://localhost:3000" aria-label="Address" />
+  <button id="go">Load</button>
+  <button id="reload">Reload all</button>
+  <label>Size <input type="range" id="scale" min="0.4" max="1" step="0.05" value="0.8" /></label>
+  <span class="note">Screen sizes in CSS pixels, app installed to home screen (no browser bars). Hover/touch styles still follow your mouse.</span>
+</header>
+<main id="wall"></main>
+<script>
+  // w × h = the phone's CSS viewport. kind: island | notch | hole.
+  // shortcut: Oppo and Vivo ship many sizes; these are their most common ones. Add a row for a specific model.
+  const DEVICES = [
+    { name: 'iPhone SE', w: 375, h: 667, kind: 'none', status: 20, os: 'ios' },
+    { name: 'iPhone 13 / 14', w: 390, h: 844, kind: 'notch', status: 47, os: 'ios' },
+    { name: 'iPhone 16', w: 393, h: 852, kind: 'island', status: 54, os: 'ios' },
+    { name: 'iPhone 16 Pro', w: 402, h: 874, kind: 'island', status: 54, os: 'ios' },
+    { name: 'iPhone 16 Pro Max', w: 440, h: 956, kind: 'island', status: 54, os: 'ios' },
+    { name: 'Pixel 9', w: 412, h: 923, kind: 'hole', status: 36, os: 'android' },
+    { name: 'Samsung Galaxy S24', w: 360, h: 780, kind: 'hole', status: 32, os: 'android' },
+    { name: 'Oppo A / Reno', w: 360, h: 800, kind: 'hole', status: 32, os: 'android' },
+    { name: 'Vivo Y series', w: 385, h: 854, kind: 'hole', status: 32, os: 'android' },
+    { name: 'Vivo V series', w: 393, h: 873, kind: 'hole', status: 32, os: 'android' },
+  ];
+
+  const wall = document.getElementById('wall');
+  const urlInput = document.getElementById('url');
+  const time = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).replace(/\s?[AP]M/i, '');
+
+  for (const d of DEVICES) {
+    const ios = d.os === 'ios';
+    const bezel = d.kind === 'none' ? 14 : 12;
+    const fig = document.createElement('figure');
+    fig.innerHTML = `
+      <div class="slot" style="--w:${d.w}px;--h:${d.h}px;--bezel:${bezel}px">
+        <div class="phone ${d.os}" style="--w:${d.w}px;--h:${d.h}px;--bezel:${bezel}px;--status:${d.status}px;
+             --outer:${d.kind === 'none' ? 36 : ios ? 62 : 44}px;--inner:${d.kind === 'none' ? 4 : ios ? 52 : 34}px">
+          <div class="screen">
+            <div class="status"><span>${time}</span><span>${ios ? '▂▄▆ ▭' : '▼ ▭'}</span>
+              <div class="${d.kind === 'none' ? 'hidden' : d.kind}"></div></div>
+            <iframe title="${d.name}" loading="lazy"></iframe>
+            <div class="${d.kind === 'none' ? 'hidden' : ios ? 'home' : 'gesture'}"></div>
+          </div>
+        </div>
+      </div>
+      <figcaption>${d.name}<span>${d.w} × ${d.h}</span></figcaption>`;
+    wall.append(fig);
+  }
+
+  const frames = () => [...wall.querySelectorAll('iframe')];
+  const load = () => frames().forEach((f) => (f.src = urlInput.value));
+  document.getElementById('go').onclick = load;
+  urlInput.onkeydown = (e) => e.key === 'Enter' && load();
+  document.getElementById('reload').onclick = () => frames().forEach((f) => (f.src = f.src));
+  document.getElementById('scale').oninput = (e) => document.documentElement.style.setProperty('--scale', e.target.value);
+  load();
+</script>
+</body>
+</html>

@@ -45,8 +45,12 @@ export function Journey() {
   const panel = useRef<HTMLElement>(null);
 
   // Since the first thing she wrote here, not the oldest day she remembered.
+  // Examples are all saved at once, so they count from their own day.
   const joined = new Date(
-    mems.reduce((a, m) => (m.createdAt < a ? m.createdAt : a), today.toISOString()),
+    mems.reduce((a, m) => {
+      const at = m.sample ? m.when.toISOString() : m.createdAt;
+      return at < a ? at : a;
+    }, today.toISOString()),
   );
   const held = new Set(mems.map((m) => addDays(mondayOf(m.when), 3).getFullYear()));
   for (let y = joined.getFullYear(); y <= today.getFullYear(); y++) held.add(y);

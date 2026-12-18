@@ -37,6 +37,9 @@ export const API_ENDPOINTS = {
     one: (photoId: string, variant: PhotoVariant): string => `/photos/${enc(photoId)}/${variant}`,
   },
   settings: '/settings',
+  voice: {
+    text: '/voice/text',
+  },
   account: {
     data: '/account/data',
   },

@@ -85,14 +85,17 @@ export function createMemoriesRepository(db: Database) {
     /** Every photo id a user's memories or restorable deletes still point at. */
     async referencedPhotoIds(userId: string): Promise<Set<string>> {
       const [live, deleted] = await Promise.all([
-        db.memories.find({ userId }, { projection: { _id: 0, photos: 1 } }).toArray(),
+        db.memories.find({ userId }, { projection: { _id: 0, photos: 1, voice: 1 } }).toArray(),
         db.deletedMemories
-          .find({ userId }, { projection: { _id: 0, 'memory.photos': 1 } })
+          .find({ userId }, { projection: { _id: 0, 'memory.photos': 1, 'memory.voice': 1 } })
           .toArray(),
       ]);
       return new Set([
-        ...live.flatMap((m) => m.photos.map((p) => p.id)),
-        ...deleted.flatMap((d) => d.memory.photos.map((p) => p.id)),
+        ...live.flatMap((m) => [...m.photos.map((p) => p.id), ...(m.voice ? [m.voice.id] : [])]),
+        ...deleted.flatMap((d) => [
+          ...d.memory.photos.map((p) => p.id),
+          ...(d.memory.voice ? [d.memory.voice.id] : []),
+        ]),
       ]);
     },
   };

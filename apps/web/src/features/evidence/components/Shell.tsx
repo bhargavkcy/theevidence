@@ -263,14 +263,15 @@ function Spaces({ folded = false, add = true }: { folded?: boolean; add?: boolea
   );
 }
 
-const Brand = () => {
-  const { go } = useEvidence();
+/** On the phone, tapping Mira while already on Home reloads it, like a native app's refresh. */
+const Brand = ({ reload = false }: { reload?: boolean }) => {
+  const { go, view } = useEvidence();
   return (
     <button
       className="brand"
       type="button"
       aria-label="Mira, go to Home"
-      onClick={() => go('home')}
+      onClick={() => (reload && view === 'home' ? location.reload() : go('home'))}
     >
       <Mark />
       Mira
@@ -379,7 +380,9 @@ export function Sidebar({ signOut }: { signOut: () => Promise<void> }) {
             type="button"
             aria-haspopup="menu"
             aria-expanded={menu}
-            aria-label={thin ? `${name || 'You'}: appearance, your journey, chapters, settings` : undefined}
+            aria-label={
+              thin ? `${name || 'You'}: appearance, your journey, chapters, settings` : undefined
+            }
             onClick={() => setMenu(!menu)}
           >
             <span className="avatar">{initial(name)}</span>
@@ -422,7 +425,7 @@ export function Sidebar({ signOut }: { signOut: () => Promise<void> }) {
                 aria-current={view === 'chapters' ? 'page' : undefined}
                 onClick={pick(() => go('chapters'))}
               >
-                <Icon name="flag" />
+                <Icon name="chapter" />
                 Chapters
               </button>
               <button
@@ -452,22 +455,33 @@ export function Sidebar({ signOut }: { signOut: () => Promise<void> }) {
 }
 
 /* ---------- Phone: a header, a sheet with every space, and the tab bar ---------- */
-export function PhoneHeader({ openPlaces }: { openPlaces: () => void }) {
+export function PhoneHeader() {
   const { name } = useSettings();
-  const { go } = useEvidence();
+  const { go, view } = useEvidence();
+  // Where a second tap on the Settings button goes back to.
+  const before = useRef<View>('home');
+  useEffect(() => {
+    if (view !== 'settings') before.current = view;
+  }, [view]);
   return (
     <div className="mtop">
-      <Brand />
+      <Brand reload />
       <div>
-        <button className="tool" type="button" aria-haspopup="dialog" onClick={openPlaces}>
-          <Icon name="folder" />
-          Spaces
+        <button
+          className="tool"
+          type="button"
+          aria-current={view === 'search' ? 'page' : undefined}
+          onClick={() => go('search')}
+        >
+          <Icon name="search" />
+          Search
         </button>
         <button
           className="avatar"
           type="button"
-          aria-label="Settings"
-          onClick={() => go('settings')}
+          aria-label={view === 'settings' ? 'Close settings' : 'Settings'}
+          aria-pressed={view === 'settings'}
+          onClick={() => go(view === 'settings' ? before.current : 'settings')}
         >
           {initial(name)}
         </button>
@@ -476,7 +490,7 @@ export function PhoneHeader({ openPlaces }: { openPlaces: () => void }) {
   );
 }
 
-export function Tabs() {
+export function Tabs({ openPlaces }: { openPlaces: () => void }) {
   const { view, go } = useEvidence();
   const tab = (v: View, icon: IconName, label: string) => (
     <button type="button" aria-current={view === v ? 'page' : undefined} onClick={() => go(v)}>
@@ -487,7 +501,15 @@ export function Tabs() {
   return (
     <nav className="tabs" aria-label="Main">
       {tab('home', 'home', 'Home')}
-      {tab('search', 'search', 'Search')}
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        aria-current={view.startsWith('space:') ? 'page' : undefined}
+        onClick={openPlaces}
+      >
+        <Icon name="folder" />
+        Spaces
+      </button>
       <button
         className="keep"
         type="button"

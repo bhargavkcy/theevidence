@@ -194,7 +194,8 @@ button.brand{text-align:left;width:100%;border-radius:10px}
 .feed{min-width:0;width:100%}
 /* Home: the post box stays put while the feed scrolls under it, with a line beneath */
 .postbar{position:sticky;top:0;z-index:6;margin-top:-36px;padding:36px 0 20px;background:var(--grain),var(--paper);background-attachment:fixed;border-bottom:1px solid var(--line-strong)}
-@media (max-width:900px){.postbar{position:static;margin:0;padding:0;background:none;border:0}}
+/* Phone: it stays put too, just under the top bar (60px plus the status bar) */
+@media (max-width:900px){.postbar{top:calc(60px + env(safe-area-inset-top,0px));z-index:19;margin:-16px -16px 0;padding:16px 16px 14px;background:var(--paper)}}
 h1.title{font:500 40px/1.1 var(--display);letter-spacing:-.02em;margin:0}
 h1.title.sm{font-size:32px}
 .sub{color:var(--ink-2);margin:8px 0 0;font-size:16px}
@@ -242,7 +243,7 @@ h1.title.sm{font-size:32px}
 .hint{font-size:12.5px;color:var(--ink-3);margin-right:10px}
 .hint kbd{font:600 12px var(--body);border:1px solid var(--line);border-radius:5px;padding:0 5px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:8px 18px;border-radius:var(--r-full);font-weight:600;font-size:15px;transition:background .15s,transform .14s var(--ease-out)}
-.btn:active,.rbtn:active,.cbtn:active,.chip:active,.postnav:active,.need:active,.act:active,.door:active{transform:scale(.97)}
+.btn:active,.rbtn:active,.cbtn:active,.chip:active,.postnav:active,.need:active,.act:active,button.door:active,.door:has(.dopen:active){transform:scale(.97)}
 .btn.primary{background:var(--brand);color:var(--on-brand)}
 .btn.primary:hover{background:var(--brand-hover)}
 .btn.primary:disabled{background:var(--sunk);color:var(--ink-3);cursor:default}
@@ -603,10 +604,10 @@ dialog{border:1px solid var(--line);padding:0;background:var(--surface);color:va
 dialog::backdrop{background:rgba(20,12,14,.55)}
 dialog[open]{animation:rise .28s var(--ease-out)}
 @keyframes rise{from{opacity:0;transform:translateY(8px)}}
-.reader{padding:20px 30px 22px;max-height:90svh;overflow:auto;overscroll-behavior:contain;border-radius:20px;overflow-wrap:anywhere}
+.reader{padding:20px 30px 22px;background:var(--surface);max-height:90svh;overflow:auto;overscroll-behavior:contain;border-radius:20px;overflow-wrap:anywhere}
 .reader.k-quote,.reader.k-win{border:0}
 
-.reader .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;gap:12px}
+.reader .top{position:sticky;top:-20px;z-index:2;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:-20px -30px 6px;padding:20px 30px 6px;background:inherit}.reader .top .act{flex:none;margin-top:-2px}
 .reader .q{font-size:32px}.reader .q.short{font-size:42px}.reader .q.long{font-size:25px}
 .reader .note{font-size:27px}
 .reader .readbody{padding:14px 0 10px}
@@ -617,7 +618,8 @@ dialog[open]{animation:rise .28s var(--ease-out)}
 .editform textarea{resize:vertical;min-height:120px;field-sizing:content;max-height:40svh}
 .editform input:is([type=date],[type=time]){font:400 15px var(--body);min-height:44px}.twhen{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end}
 .reader .photo img{max-height:56svh;object-fit:contain;background:var(--sunk)}
-.reader .bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
+.reader .bar{display:flex;gap:12px;margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
+.reader .lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.reader .bar>span{display:none}.reader .bar .btn{width:40px;height:40px;min-height:0;padding:0;border:0;border-radius:50%;background:none;color:var(--ink-2)}.reader .bar .btn:hover,.reader .bar .btn:active{background:var(--sunk)}.reader .bar .btn svg{width:20px;height:20px}.reader .bar .btn.danger{margin-left:auto;color:var(--danger)}.reader .addtag{width:36px;height:36px;padding:0;justify-content:center;border-radius:50%}.reader .addtag svg{width:17px;height:17px}dialog,.reader{border-radius:24px}.reader{scrollbar-width:none}.reader::-webkit-scrollbar{display:none}
 .toast{width:max-content;position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#272626;color:#f7f6f2;border-radius:16px;padding:12px 14px 12px 18px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;box-shadow:0 12px 40px -10px rgba(0,0,0,.45);z-index:75;max-width:min(620px,94vw);animation:rise .3s var(--ease-out)}
 [data-theme=night] .toast{background:#eef0ee;color:#272626}
 .toast .chip{background:transparent;border-color:color-mix(in srgb,currentColor 30%,transparent);color:inherit;min-height:30px;padding:3px 11px}
@@ -642,8 +644,8 @@ dialog[open]{animation:rise .28s var(--ease-out)}
 .btn.ghost.danger:hover{background:color-mix(in srgb,var(--danger) 8%,var(--surface))}
 .around{margin-top:20px;padding-top:14px;border-top:1px solid var(--line);display:grid;gap:2px}
 .aroundhead{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:4px}.around h3{margin:0;font:500 17px/1.3 var(--display)}
-.around>button{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:44px;padding:8px 10px;margin:0 -10px;border-radius:var(--r-md);text-align:left;color:var(--ink)}.around>button:hover{background:color-mix(in srgb,var(--ink) 5%,transparent)}
-.around time{color:var(--ink-3);font-size:13.5px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.around>button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;min-height:44px;padding:8px 10px;margin:0 -10px;border-radius:var(--r-md);text-align:left;color:var(--ink)}.around>button:hover{background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.around>button>span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.around time{order:-1;color:var(--ink-3);font-size:12.5px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .first textarea{width:100%;border:0;outline:0;background:none;text-align:center;resize:none;font:400 clamp(21px,2.6vw,27px)/1.45 var(--display);min-height:96px;caret-color:var(--brand)}
 .first textarea::placeholder{color:var(--ink-3)}
 .first .foot{text-align:center;padding:0 28px 26px;font-size:13px;color:var(--ink-3)}
@@ -710,7 +712,11 @@ body.dragging .drop{display:grid}
   .rail .remember{display:none}
   .doors{display:grid;gap:8px;margin-top:14px}
   .door{display:flex;align-items:center;gap:14px;width:100%;min-height:56px;padding:10px 14px 10px 10px;border-radius:14px;background:color-mix(in srgb,var(--c,var(--brand)) 13%,var(--surface));text-align:left;transition:transform .14s var(--ease-out)}
-  .door>span:nth-child(2){flex:1;min-width:0}
+  .door>span:nth-child(2),.dopen>span:nth-child(2){flex:1;min-width:0}
+div.door{padding-right:4px}
+.dopen{display:flex;align-items:center;gap:14px;flex:1;min-width:0;text-align:left}
+.dnext{display:grid;place-items:center;width:44px;height:44px;flex:none;border-radius:50%;transition:transform .14s var(--ease-out)}
+.dnext:active{transform:scale(.9)}
   .door b{display:block;font:500 18px/1.25 var(--display);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   .door small{display:block;color:var(--ink-2);font-size:13.5px}
   .door .th{width:60px;height:60px;border-radius:9px;overflow:hidden;flex:none;display:grid;place-items:center;background:color-mix(in srgb,var(--c,var(--brand)) 26%,var(--surface));font:500 44px/1 var(--display);color:color-mix(in srgb,var(--c) 75%,var(--ink))}
@@ -723,9 +729,20 @@ body.dragging .drop{display:grid}
   .feed{max-width:none}
   .page{padding:16px 16px 110px}
   .postpage{padding:24px 16px 120px}
-  .mtop{display:flex;align-items:center;justify-content:space-between;padding:12px 16px 4px;position:sticky;top:0;z-index:20;background:var(--paper)}
+  .mtop{display:flex;align-items:center;justify-content:space-between;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 4px;position:sticky;top:0;z-index:20;background:var(--paper)}
   main.tinted .mtop{background:color-mix(in srgb,var(--c) var(--room),var(--paper))}
-  .mtop>div{display:flex;gap:6px;align-items:center}.mtop .avatar{width:44px;height:44px;border:5px solid transparent;background-clip:padding-box}.mtop .brand{width:auto;min-height:44px}
+  .mtop>div{display:flex;gap:6px;align-items:center}
+.mtop .tool[aria-current='page']{color:var(--brand)}
+.doors+.tbar{margin-top:18px}
+.row small{display:block;margin-top:2px;line-height:1.45}
+button.tg::after{inset:-10px -3px}
+.pn::after{inset:-11px -8px}
+.from{margin-bottom:12px}
+.switch::before{content:'';position:absolute;inset:-9px -4px}
+.starters{line-height:44px}
+.minput{min-height:44px;font-size:16px}
+html{scrollbar-width:none;overscroll-behavior-y:none}
+html::-webkit-scrollbar{display:none}.mtop .avatar{width:44px;height:44px;border:5px solid transparent;background-clip:padding-box}.mtop .brand{width:auto;min-height:44px}
   .mtop .brand{padding:0;font-size:20px}
   .tabs{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;bottom:0;left:0;right:0;z-index:40;background:var(--surface);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
   .tabs button{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:52px;justify-content:center;font-size:11.5px;font-weight:600;color:var(--ink-3);border-radius:12px}
@@ -736,7 +753,7 @@ body.dragging .drop{display:grid}
   .acts{opacity:1}
   .act{width:44px;height:44px}
   .post{padding:14px 18px 12px}
-  .q{font-size:24px}.q.short{font-size:30px}.wcard .q{font-size:23px}.wcard .q.short{font-size:29px}.reader{padding:14px 20px 18px}.reader .q.short{font-size:36px}
+  .q{font-size:24px}.q.short{font-size:30px}.wcard .q{font-size:23px}.wcard .q.short{font-size:29px}.reader{padding:14px 20px 18px}.reader .top{top:-14px;margin:-14px -20px 6px;padding:14px 20px 6px}.reader .top .act{width:44px;height:44px;margin:-7px -10px 0 0}.reader .q.short{font-size:36px}
   .tool,.fbtn,.addtag,.seg button,.btn,.chip,.link,.popq,.opt{min-height:44px}.tgx{position:relative}.tgx::after{content:"";position:absolute;inset:-12px}
   .shead h1{flex:1 1 100%}.shead .fbtn{margin-left:auto}.sugg .chips{gap:8px}
   .jline{font-size:24px}.slide{padding:10px 22px}.cinema .ctop{padding:14px 12px 14px 18px}
@@ -758,18 +775,22 @@ body.dragging .drop{display:grid}
   .writing .ctools{position:fixed;z-index:5;left:0;right:0;bottom:var(--kb,0px);margin:0;padding:6px 10px calc(6px + env(safe-area-inset-bottom));border-top:1px solid var(--line);border-radius:0}
   .writing .toast{bottom:calc(72px + var(--kb,0px))}
   .pins,.pins.few{--h:196px;gap:18px 10px}.pin{flex:1 1 calc(50% - 5px);max-width:none}.pq{font-size:18px}.pq.short{font-size:21px}.ptext .pwho{-webkit-line-clamp:2}.ptext{padding:16px 16px 14px}.pwho{font-size:13px}
-  .yrow{grid-template-columns:repeat(14,minmax(0,1fr))}
+  .yrow{grid-template-columns:repeat(7,minmax(0,1fr))}
   .yrow .q4{display:none}
   .wk{width:100%;height:44px;border-radius:12px}.wk.now{box-shadow:none}.wk.now i{outline:1.5px solid var(--ink-3);outline-offset:3px}
   .pop{width:min(320px,calc(100vw - 16px))}
   .dp{bottom:92px}
   .toast{bottom:86px}.toast>span{flex:1 1 0;min-width:45%}
-  .reader .bar{gap:6px}.reader .bar .btn{padding:8px 11px}.reader .bar>span{display:none}.reader .bar>:is(.act,.danger){margin-left:auto}
+  .reader .bar{gap:8px}.reader .bar .btn{width:44px;height:44px}.reader .bar .btn svg{width:22px;height:22px}.reader .addtag{width:44px;height:44px}.reader .addtag svg{width:19px;height:19px}dialog,.reader{border-radius:28px}.reader .bar>span{display:none}.reader .bar>:is(.act,.danger){margin-left:auto}
   .menu{left:auto;right:12px;bottom:84px}
 }
 @media (max-width:900px){.selwrap select{min-height:44px}}
 @media (max-width:380px){.ctools{flex-wrap:wrap}.mtop .brand{font-size:18px;gap:8px}}
 @media (hover:none){.act{width:44px;height:44px}}
+dialog.sharesheet{width:min(720px,94vw);border-radius:24px}.sharebox{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto 1fr;grid-template-areas:'pic head' 'pic side';gap:8px 26px;padding:22px 24px 24px}.sharehead{grid-area:head;display:flex;align-items:center;justify-content:space-between;gap:12px}.sharehead h2{margin:0;font:600 17px var(--body);color:var(--ink)}.sharepic{grid-area:pic;height:440px;aspect-ratio:9/16;display:grid;place-items:center;overflow:hidden;border-radius:14px;background:var(--sunk)}.sharebox.square .sharepic{height:auto;width:300px;aspect-ratio:1;align-self:start}.sharepic img{display:block;width:100%;height:100%;object-fit:contain}.sharewait{width:26px;height:26px;border-radius:50%;border:2px solid var(--line-strong);border-top-color:var(--brand);animation:sharespin .8s linear infinite}@keyframes sharespin{to{transform:rotate(1turn)}}.shareside{grid-area:side;display:flex;flex-direction:column;align-items:flex-start;gap:16px;padding-top:6px}.shareopt{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;font-size:14.5px;color:var(--ink-2)}.sharenote{margin:0;font-size:13.5px;line-height:1.45;color:var(--ink-3)}.shareerr{color:var(--danger)}.sharebtns{display:flex;flex-direction:column;gap:10px;width:100%;margin-top:auto}.sharebtns .btn svg{width:18px;height:18px}
+@media (max-width:900px){dialog.sharesheet{width:100%;max-width:100%;max-height:94svh;margin:auto 0 0;border:0;border-radius:28px 28px 0 0;overflow:auto;overscroll-behavior:contain}.sharebox{grid-template-columns:1fr;grid-template-rows:auto;grid-template-areas:'head' 'pic' 'side';gap:14px;padding:14px 20px calc(18px + env(safe-area-inset-bottom,0px))}.sharehead .act{width:44px;height:44px;margin:-6px -10px -6px 0}.sharepic{height:min(50svh,460px);justify-self:center}.sharebox.square .sharepic{width:min(100%,50svh);justify-self:center}.shareside{align-items:stretch;padding-top:0}.shareside .seg{align-self:center}.sharebtns{flex-direction:row}.sharebtns .btn{flex:1;min-height:48px}}
+.tool.mic{width:40px;padding:0;justify-content:center}.ctools:has(.vstrip)>:not(.vstrip){display:none}.vstrip{flex:1;display:flex;align-items:center;flex-wrap:wrap;gap:10px;min-height:40px}.vdot{width:10px;height:10px;border-radius:50%;background:var(--accent);animation:vpulse 1.4s ease-in-out infinite}@keyframes vpulse{50%{opacity:.35}}.vtime{min-width:38px;font:600 14.5px var(--body);font-variant-numeric:tabular-nums;color:var(--ink)}.vlevel{display:inline-flex;align-items:center;gap:3px;height:22px}.vlevel i{width:3px;border-radius:2px;background:var(--brand);height:calc(4px + 18px*var(--lv,0));transition:height .08s linear}.vlevel i:nth-child(2),.vlevel i:nth-child(4){height:calc(4px + 12px*var(--lv,0))}.vlevel i:first-child,.vlevel i:last-child{height:calc(4px + 7px*var(--lv,0))}.vstrip .seg button{min-height:32px}.vdone svg{width:16px;height:16px}.dvoice{display:inline-flex;align-items:center;gap:4px;margin:8px 8px 0 0;padding:4px;border-radius:var(--r-full);background:var(--sunk)}.vplay{display:flex;align-items:center;gap:10px;max-width:320px;margin:2px 0 12px;position:relative;z-index:2}.dvoice .vplay{margin:0;min-width:200px}.vplay button{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--brand);color:var(--on-brand)}.vplay button svg{width:15px;height:15px}.vbar{position:relative;flex:1;min-width:60px;height:4px;overflow:hidden;border-radius:2px;background:var(--line)}.vbar::after{content:'';position:absolute;inset:0;background:var(--accent);transform-origin:left;transform:scaleX(var(--p,0))}.vlen{font-size:13px;font-variant-numeric:tabular-nums;color:var(--ink-3)}
+@media (max-width:900px){.tool.mic,.vplay button{width:44px;height:44px}.vstrip{gap:8px}.vstrip .seg{order:5;flex-basis:100%;justify-content:center;display:flex}.vdone{min-height:44px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 /* Touch: every control reaches 44px, even where it looks smaller. */
 @media (pointer:coarse){button.tg::after{inset:-10px -3px}.pn::after{inset:-11px -2px}.switch::before{content:"";position:absolute;inset:-9px 0}.starters button{padding-block:7px;margin-block:-7px}.ctools .tool.more,.link{min-width:44px;justify-content:center}}
@@ -790,11 +811,11 @@ body.dragging .drop{display:grid}
     <nav class="nav spaces" id="navs" aria-label="Spaces"></nav>
     <div class="spacer"></div>
     <div class="sbottom">
-    <div class="mewrap"><button class="me" type="button" data-a="menu" aria-haspopup="menu" aria-expanded="false"><span class="avatar">A</span><span class="sname" style="flex:1">Ananya<small>Only you can see this</small></span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 14l5-5 5 5"/></svg></button></div>
+    <div class="mewrap"><button class="me" type="button" data-a="menu" aria-haspopup="menu" aria-expanded="false"><span class="avatar">N</span><span class="sname" style="flex:1">Nisha<small>Only you can see this</small></span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 14l5-5 5 5"/></svg></button></div>
     </div>
   </aside>
   <main>
-    <div class="mtop"><button class="brand" type="button" data-a="go:home" aria-label="Mira, go to Home"><span class="mark"><svg viewBox="0 0 24 24"><path d="M12 21C-8 8 6-2 12 7c6-9 20 1 0 14Z"/></svg></span>Mira</button><div><button class="tool" type="button" data-a="places" aria-haspopup="dialog"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h7l2 2h9v11H3z"/></svg>Spaces</button><button class="avatar" type="button" data-a="go:settings" aria-label="Settings">A</button></div></div>
+    <div class="mtop"><button class="brand" type="button" data-a="mhome" aria-label="Mira, go to Home"><span class="mark"><svg viewBox="0 0 24 24"><path d="M12 21C-8 8 6-2 12 7c6-9 20 1 0 14Z"/></svg></span>Mira</button><div><button class="tool" type="button" data-a="go:search"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search</button><button class="avatar" type="button" data-a="mset" aria-label="Settings">N</button></div></div>
     <div id="view" tabindex="-1" style="outline:0"></div>
   </main>
 </div>
@@ -828,7 +849,8 @@ const P = {
   more:'<circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle><circle cx="5" cy="12" r="1"></circle>',
   close:'<path d="M18 6 6 18"></path><path d="m6 6 12 12"></path>',
   shuffle:'<path d="m18 14 4 4-4 4"></path><path d="m18 2 4 4-4 4"></path><path d="M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22"></path><path d="M2 6h1.972a4 4 0 0 1 3.6 2.2"></path><path d="M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45"></path>',
-  flag:'<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path><line x1="4" x2="4" y1="22" y2="15"></line>',
+  chapter:'<rect width="18" height="18" x="3" y="4" rx="2"></rect><path d="M16 2v4"></path><path d="M3 10h18"></path><path d="M8 2v4"></path><path d="M17 14h-6"></path><path d="M13 18H7"></path><path d="M7 14h.01"></path><path d="M17 18h.01"></path>',
+  move:'<path d="M2 9V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-1"></path><path d="M2 13h10"></path><path d="m9 16 3-3-3-3"></path>',
   eye:'<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"></path><circle cx="12" cy="12" r="3"></circle>',
   eyeoff:'<path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"></path><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"></path><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"></path><path d="m2 2 20 20"></path>',
   play:'<polygon points="6 3 20 12 6 21 6 3"></polygon>',
@@ -850,14 +872,19 @@ const P = {
   quote:'<path d="M16 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z"></path><path d="M5 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z"></path>',
   text:'<path d="M17 6.1H3"></path><path d="M21 12.1H3"></path><path d="M15.1 18H3"></path>'
 };
+P.share = '<path d="M12 2v13"></path><path d="m16 6-4-4-4 4"></path><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path>';
+P.mic = '<path d="M12 19v3"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><rect x="9" y="2" width="6" height="13" rx="3"></rect>';
+P.check2 = '<path d="M20 6 9 17l-5-5"></path>';
+P.download = '<path d="M12 15V3"></path><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m7 10 5 5 5-5"></path>';
 const I = (k, extra='') => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true" ${extra}>${P[k]}</svg>`;
 
 /* ---------- Spaces & tags (defaults + her own) ---------- */
 const SPACES = [
-  {id:'kw', name:'Kind Words', c:'var(--kw)', prompt:'What did someone say that stayed with you?', tags:['Work','Courage'], mine:[]},
-  {id:'people', name:'People', c:'var(--people)', prompt:'Who do you want to remember, and why?', tags:[], mine:[]},
-  {id:'little', name:'Little Moments', c:'var(--little)', prompt:'What small moment felt like something today?', tags:['Home','Food','Travel','Firsts'], mine:['Amma’s health','Baby plans','Wedding','Outdoors']},
-  {id:'wins', name:'My Wins', c:'var(--wins)', prompt:'What did you do that you’re proud of?', tags:['Work','Courage','Learning','Health'], mine:['Wedding','Freelance']},];
+  {id:'kids', name:'Isha & Kabir', c:'var(--little)', prompt:'What do you want to keep here?', tags:['Weekend','Christmas'], mine:[]},
+  {id:'kitchen', name:'From my kitchen', c:'var(--wins)', prompt:'What do you want to keep here?', tags:['Baking','Cooking'], mine:[]},
+  {id:'kw', name:'Kind Words', c:'var(--kw)', prompt:'What did someone say that stayed with you?', tags:['Thank you','Nice words','Proud of you','Shout-outs','Cards & notes'], mine:[]},
+  {id:'giving', name:'Giving back', c:'var(--sky)', prompt:'What do you want to keep here?', tags:['Food pantry','Neighbours','School','Teaching'], mine:[]},
+  {id:'through', name:'I Got Through It', c:'var(--stone)', prompt:'What did you get through?', tags:['Work','Marriage','Family'], mine:[]},];
 const COLOURS = [['kw','Saffron'],['people','Blue-gray'],['little','Iguana'],['wins','Gold'],['sky','Slate'],['plum','Lilac'],['moss','Olive'],['stone','Stone']];
 const LOOSE = [];
 const sp = id => SPACES.find(s => s.id === id);
@@ -867,7 +894,7 @@ const tagHue = t => [...t].reduce((a,c) => a + c.charCodeAt(0), 0) % 6;
 const pill = t => `<span class="tg h${tagHue(t)}">${E(t)}</span>`;
 const pillBtn = t => `<button type="button" class="tg h${tagHue(t)}" data-a="tag:${E(t)}" draggable="true" data-ptag="${E(t)}">${E(t)}</button>`;
 // people are not tags: a tag says what a memory is about, a person says who was in it
-const PEOPLE = ['Amma','Appa','Arjun','Kavya','Priya','Neel','Rohan','Shreya','Neha','Anjali','Meenakshi aunty','Ravi uncle','Dadi','Dr. Mehta','Dr. Iyer'];
+const PEOPLE = ['Isha','Kabir','Rohan','Lauren','Mom','Dad','Vik','Mrs. Alvarez','Mike','Denise','Ms. Carter'];
 const cleanName = v => v.replace(/^@+/,'').replace(/\s+/g,' ').trim().slice(0,40);
 const nameRe = n => new RegExp(`(?<![\\p{L}\\p{N}])${n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}(?![\\p{L}\\p{N}])`,'u');
 const named = (m, n) => [m.title, m.text, m.from].some(t => t && nameRe(n).test(t));
@@ -876,134 +903,80 @@ function addPerson(v){ const n = cleanName(v), old = PEOPLE.find(p => p.toLowerC
 const knownPeople = () => { const c = n => visible().filter(m => m.people.includes(n)).length; return PEOPLE.map(n => [n, c(n)]).sort((a,b) => b[1] - a[1]).map(x => x[0]); };
 const cleanTag = v => v.replace(/^#+/,'').replace(/\s+/g,' ').trim().slice(0,24);
 
-/* ---------- Ananya's story: ~100 memories, Mar 2025 – Dec 2026 ---------- */
+/* ---------- Nisha's story: 50 memories, 19 Nov – 18 Dec 2026, the same as the app's examples (lib/samples.ts) ---------- */
 const now = new Date();
 const ago = (d, h) => { const t = new Date(now); t.setDate(t.getDate() - d); t.setHours(h, (d*7)%50 + 4, 0, 0); if (t > now) t.setDate(t.getDate() - 1); return t; }; // a time that hasn't come yet today was yesterday
 const RAW = [
- // [daysAgo, hour, type, space, text, extra]   q=quote n=note p=photo w=win pe=person
- [0,8,'q','kw','You’re not starting over. You’re starting from experience.',{from:'Appa, on the phone this morning',fav:1}],
- [1,21,'n','little','Arjun fell asleep halfway through a sentence, holding my hand and half a biscuit.',{night:1}],
- [0,21,'n','little','Arjun left a sticky note on the kettle: “Interview prep tea. You’ve got this.”',{tags:['Home']}],
- [1,17,'w','wins','Second round at Fernwood',{body:'They want to see my campaign deck on Monday. I didn’t cry after the call. I danced in the kitchen.',tags:['Work','Courage'],fav:1}],
- [2,19,'p','little','Sunset from Amma’s balcony while she rested after her check-up.',{img:'p16',tags:['Amma’s health']}],
- [3,11,'q','kw','You explain things so people feel smart, not stupid.',{from:'Priya, after I helped with her pitch',tags:['Work']}],
- [4,7,'n','little','Walked the two blocks to Amma’s with idlis. She checked her sugar before I could ask. 112.',{tags:['Amma’s health','Food']}],
- [5,20,'pe','people','Arjun',{met:'my husband, six months now',body:'Sat on the floor and rewrote my CV with me until 1 AM, then made Maggi like it was a five-star dinner.',fav:1}],
- [6,10,'w','wins','Finished the Google Analytics course',{body:'Certificate number two. Slowly building the thing I always said I’d learn.',tags:['Learning']}],
- [8,15,'q','kw','Whatever happens with work, this family is already rich.',{from:'Amma, folding laundry',fav:1}],
- [7,22,'n','little','I want to keep the whole of today, so I’m writing all of it down.\n\nAmma called at seven to say the idli batter had risen “like it was showing off”, so Arjun and I walked over before work. Before his work, I mean. I still say it that way. Appa had already set four plates and was pretending to read the paper.\n\nNobody asked about the interviews. Not once. Amma put a third idli on my plate without looking at me. Appa told the story about his first job, the one where he was let go after eleven days, which he has somehow never told me before. He said he walked home the long way that evening so he could arrive looking like a man with news.\n\nThen he said, “You came straight here. That’s braver.”\n\nI went to the balcony for a while after that. The neighbour’s pug was asleep in the one patch of sun. Arjun came and stood next to me and didn’t say anything clever.\n\nI don’t know what happens next month. But I know what today was, and I want proof of it.',{tags:['Home','Food','Courage','Firsts'],fav:1}],
- [9,22,'n','little','We said a baby name out loud for the first time tonight. Just trying it on.',{tags:['Baby plans']}],
- [10,9,'p','little','Morning chai and a crossword. Arjun is terrible at it and very proud.',{img:'p9',tags:['Home']}],
- [12,16,'w','wins','Sent six applications this week',{body:'Even the scary one I’m underqualified for.',tags:['Work','Courage']}],
- [13,13,'q','kw','We miss your ideas in the room.',{from:'Rohan, my old teammate',tags:['Work']}],
- [15,18,'pe','people','Appa',{met:'my first teacher',body:'Came to fix our tap and stayed two hours just talking about his college days.'}],
- [17,8,'n','little','First cold morning. Amma wore the shawl I gave her and pretended it was an accident.',{tags:['Home']}],
- [19,19,'w','wins','My first freelance invoice, paid',{body:'₹18,000 for the bakery’s Diwali campaign. Small, real, mine.',tags:['Freelance','Work'],fav:1}],
- [22,20,'n','little','Diwali at my parents’. Arjun checked every diya twice to make sure none went out.',{on:'2026-11-08',tags:['Home','Firsts']}],
- [23,20,'q','kw','Didi, you’re the brave one in this family.',{from:'Kavya, my little sister',fav:1}],
- [26,14,'n','little','Amma’s new insulin pen. We practised on an orange together and laughed until she cried a little.',{tags:['Amma’s health'],fav:1}],
- [28,11,'w','wins','Said no to unpaid “trial work”',{body:'I know what my time is worth now.',tags:['Courage','Freelance']}],
- [30,7,'p','little','The neighbour’s pug waits outside our door every morning now.',{img:'p18',tags:['Home']}],
- [33,9,'q','kw','I’m proud of how you’re handling this.',{from:'Arjun, on the walk home'}],
- [36,21,'n','little','Made Amma’s sugar-free kheer. Appa had three bowls and called it “research”.',{tags:['Food','Amma’s health']}],
- [38,16,'pe','people','Priya',{met:'met at my first job',body:'Called just to read me a job post she thought was “so you”. It was.'}],
- [41,18,'w','wins','Ran 5K without stopping',{body:'I started walking in September because I needed somewhere to put the feelings.',tags:['Health']}],
- [44,12,'q','kw','Your portfolio made me want to hire you, and I’m not even hiring.',{from:'A recruiter on LinkedIn',tags:['Work']}],
- [46,22,'n','little','We made a list called “Things we want our kid to know.” Number one: you can always come home.',{tags:['Baby plans'],fav:1}],
- [48,17,'p','little','Long walk after a rejection email. The trees didn’t care, which helped.',{img:'p14',tags:['Outdoors']}],
- [50,10,'q','kw','Rejection is just redirection, beta.',{from:'Appa'}],
- [53,15,'w','wins','Pitched the bakery and got it',{body:'My first freelance client. I said my rate without apologising.',tags:['Freelance','Courage']}],
- [56,8,'n','little','Amma’s HbA1c is down to 7.1. She called me before she called anyone else.',{tags:['Amma’s health'],fav:1}],
- [59,19,'pe','people','Kavya',{met:'my sister, my loudest fan',body:'Made a “Hire Ananya” poster and stuck it on our fridge with a magnet shaped like a mango.'}],
- [62,14,'q','kw','You don’t have to be productive to be worth something.',{from:'Dr. Mehta, my therapist'}],
- [65,20,'n','little','Rainy evening, dal chawal, old songs. Arjun knows every word to the ones Appa loves.',{tags:['Home','Food']}],
- [68,18,'p','little','Rain stopped just as we reached the terrace.',{img:'p6',tags:['Home']}],
- [71,12,'w','wins','Updated my CV, finally',{body:'Six years of work on one page. It looks better than it felt.',tags:['Work']}],
- [74,21,'q','kw','I married you, not your job title.',{from:'Arjun',fav:1}],
- [77,9,'n','little','Taught Amma to video-call her sister in Chennai. Forty minutes of both talking at once.',{tags:['Home']}],
- [80,16,'n','little','Filled in the severance forms, then bought jalebis. Balance.',{tags:['Food']}],
- [84,11,'pe','people','Meenakshi aunty',{met:'Amma’s neighbour, my second mum',body:'Brought dosa batter “by accident, made too much”. Third time this month.'}],
- [88,19,'q','kw','That company just lost a good one.',{from:'Shreya, from the design team',tags:['Work']}],
- [92,2,'n','little','Couldn’t sleep. Arjun made tea at 2 AM and we sat on the balcony not saying much. It was enough.',{tags:['Home'],fav:1}],
- [96,20,'q','kw','Come home for dinner. Don’t bring anything except yourself.',{from:'Amma, the day I told them',fav:1}],
- [99,18,'n',null,'Laid off today, with 40 others, in a 12-minute call. Walked to my parents’ without thinking. Appa opened the door before I knocked.',{quiet:1}],
- [101,21,'w','wins','Launched the Monsoon campaign',{body:'Three weeks of late nights and it’s live. Whatever happens next, I made this.',tags:['Work']}],
- [105,8,'n',null,'My manager cc’d the whole team on a “mistake” that wasn’t mine. Writing it here so I remember I know the truth.',{quiet:1}],
- [110,19,'p','little','Our first flat. Two blocks from Amma and Appa. Everything is in boxes except the kettle.',{img:'p11',tags:['Home','Firsts'],fav:1}],
- [113,9,'n','little','Found Amma’s handwriting on the spice jars she packed for us.',{tags:['Home'],fav:1}],
- [116,22,'q','kw','Home is wherever you leave your chappals at the door.',{from:'Arjun, carrying the last box'}],
- [120,17,'w','wins','Presented to the client’s CEO',{body:'My voice shook for the first minute. Then it didn’t.',tags:['Work','Courage']}],
- [124,20,'n','little','First dinner we hosted. Appa brought his own chair “for comfort”.',{tags:['Home','Firsts']}],
- [127,12,'pe','people','Ravi uncle',{met:'Arjun’s dad',body:'Taught me his trick for crispy bhindi. Said I’m the daughter he gets to keep.'}],
- [131,10,'q','kw','You’re good at this. Don’t let one loud person tell you otherwise.',{from:'Neha, a senior designer, in the lift',tags:['Work']}],
- [135,7,'n','little','Morning walk with Appa. He timed my pace and pretended not to.',{tags:['Outdoors']}],
- [140,18,'p','little','One last postcard before the train home from the honeymoon.',{img:'p17',tags:['Travel']}],
- [145,7,'p','little','Honeymoon, day four. We stayed until the lake went quiet.',{img:'p2',tags:['Travel'],fav:1}],
- [148,13,'p','little','A map, a ferry and an afternoon with no plans.',{img:'p1',tags:['Travel']}],
- [152,21,'q','kw','Mrs. Ananya, I’m going to annoy you for the next sixty years.',{from:'Arjun, on the ferry'}],
- [158,16,'n','little','Amma’s first check-up since the wedding. Numbers stable. She credits the sangeet dancing.',{tags:['Amma’s health']}],
- [163,19,'p','little','Last evening on the beach. Neither of us wanted to be the first to leave.',{img:'p15',tags:['Travel']}],
- [170,11,'q','kw','I’ve never seen your father cry like that. Happy tears, finally.',{from:'Amma, the morning after',fav:1}],
- [176,23,'n','little','Unpacking gifts at 11 PM. Kavya wrote “for your first fight” on a box of chocolates.',{tags:['Wedding']}],
- [186,21,'pe','people','Arjun',{met:'married today',body:'He forgot his line in the vows and said “I just really like you” instead. Everyone laughed. I never want to forget it.',fav:1,ev:'e5'}],
- [186,23,'q','kw','Look after each other the way you looked after us.',{from:'Appa, in his wedding speech',fav:1,ev:'e5'}],
- [188,10,'n','little','Haldi stains still on my hands. Not washing them on purpose.',{tags:['Wedding','Firsts']}],
- [193,20,'q','kw','You’ve been a bride for months and a daughter the whole time. Rest tonight.',{from:'Meenakshi aunty'}],
- [203,19,'w','wins','Planned the whole sangeet in one spreadsheet',{body:'Forty-two performers, zero meltdowns. Mine included.',tags:['Wedding']}],
- [208,21,'n','little','Final fitting. Amma held the dupatta and didn’t say anything for a long time.',{tags:['Wedding'],fav:1}],
- [214,14,'q','kw','Take the leave. The deck can wait, your wedding can’t.',{from:'Rohan, covering for me',tags:['Work']}],
- [221,8,'n','little','Amma walked 4,000 steps today, the most since February. We celebrated with papaya.',{tags:['Amma’s health']}],
- [232,17,'p','little','Road trip to see Arjun’s grandparents. Sang every wrong word to every song.',{img:'p4',tags:['Travel']}],
- [240,16,'w','wins','Asked for a raise, and got it',{body:'Went in with numbers, not apologies. Twelve percent.',tags:['Work','Courage'],fav:1}],
- [247,20,'q','kw','Your mother is stronger than her sugar levels.',{from:'Dr. Iyer, Amma’s doctor',tags:['Amma’s health']}],
- [254,10,'n','little','Wedding cards arrived. Our names side by side in gold, spelled right on the third try.',{tags:['Wedding']}],
- [262,22,'n','little','Practised the first dance in my parents’ living room. Appa took the lead and wouldn’t give it back.',{tags:['Wedding','Home']}],
- [270,12,'q','kw','You make the hard days lighter for everyone around you.',{from:'Shreya, in a card on my desk',tags:['Work']}],
- [280,18,'pe','people','Dadi',{met:'Arjun’s grandmother',body:'Held my hand and said she’d been praying for “a girl who laughs loudly”. She says that’s me.',fav:1}],
- [298,9,'q','kw','Stop worrying, beta. I’m too stubborn to leave you all.',{from:'Amma, from the hospital bed',fav:1}],
- [300,3,'n',null,'Hospital night. Amma’s sugar dropped too low. Appa didn’t let go of her hand once. She’s okay.',{quiet:1}],
- [306,17,'w','wins','Learned to check Amma’s sugar and read the numbers',{body:'Felt like a nurse. Felt like a daughter.',tags:['Learning','Health']}],
- [351,23,'n','little','New Year’s Eve on my parents’ terrace. Arjun asked Appa to dance. Appa said yes.',{on:'2025-12-31',tags:['Home'],fav:1}],
- [340,11,'w','wins','Led my first client workshop',{body:'Twelve people, two hours, one whiteboard. I was ready.',tags:['Work']}],
- [365,8,'p','little','First morning at the beach house. Everyone else was still asleep.',{img:'p8',tags:['Travel']}],
- [368,21,'q','kw','You’re going to be the best thing that ever happened to this family. You already are.',{from:'Ravi uncle, at the engagement dinner'}],
- [374,18,'p','people','That walk with Appa on the beach. We stopped for every single shell.',{img:'p7',fav:1}],
- [380,22,'n','little','Arjun and I made our “someday” list. Kids came up. We both went quiet, then both smiled.',{tags:['Baby plans']}],
- [400,10,'q','kw','You notice the things other people miss.',{from:'Anjali, my manager, on her last day',tags:['Work']}],
- [410,19,'n','little','Diwali. Amma made sugar-free laddoos and nobody could tell. She told everyone anyway.',{on:'2025-10-20',tags:['Food','Amma’s health']}],
- [425,18,'w','wins','Promoted to Senior Associate',{body:'Two years of showing up. Someone noticed.',tags:['Work'],fav:1}],
- [440,7,'p','little','Caught the last bit of sunlight on the drive back from Pune.',{img:'p12',tags:['Travel']}],
- [460,20,'pe','people','Priya and Neel',{met:'my college people',body:'Ten years since we met in the canteen. We still fight over the last samosa.'}],
- [480,15,'q','kw','Your mum told everyone at the temple about your promotion. Twice.',{from:'Meenakshi aunty'}],
- [500,21,'n','little','Six months since Amma’s diagnosis. She’s teaching me her recipes “just in case”. I’m learning them because I want to.',{tags:['Amma’s health','Food']}],
- [540,9,'w','wins','Finished my first 10K training plan',{body:'Didn’t run the race. Ran the plan. Counts.',tags:['Health']}],
- [570,22,'q','kw','I’d choose you in every version of my life.',{from:'Arjun, the night he proposed',fav:1}],
- [590,18,'n','little','The ring is too big. Wearing it with tape anyway.',{tags:['Firsts']}],
- [610,14,'pe','people','Appa',{met:'who taught me to ride a bike',body:'Ran beside me down the lane again today, this time teaching me to drive. Same face.'}],
- [630,11,'q','kw','You don’t need to be perfect. You just need to be here.',{from:'Amma'}],
- [0,12,'n','little','The day Appa let go of the bicycle seat and didn’t tell me. I found the photo in Amma’s cupboard. He’d written the date on the back, not the time.',{on:'2004-06-12',noTime:1,tags:['Firsts']}],
- [650,20,'n','little','Started keeping things here. First one: Amma laughing at Appa’s joke for the hundredth time.',{tags:['Home','Firsts'],fav:1}],
+ // [daysAgo, hour, type, space, text, extra]   q=quote n=note p=photo w=win pe=person; on = a fixed day, min = its minute
+ [0,7,'p','kids','Isha wore her rain boots to school. It was hot and sunny. She says they make her run faster. I love this girl.',{on:'2026-11-19',min:40,img:'n13'}],
+ [0,10,'n','kids','Kabir said “Mama” and “cookie” in one breath. I came first, so I win.',{on:'2026-11-21',min:15}],
+ [0,19,'p','kids','Bath time turned into a bubble beard contest. Kabir won. Isha says he cheated. I laughed until I cried.',{on:'2026-11-23',min:30,img:'n12'}],
+ [0,16,'n','kids','Isha told her teacher she wants to be “a doctor who bakes.” My heart is so full.',{on:'2026-11-25',min:50,fav:1}],
+ [0,9,'n','kids','I made pancakes in the shape of their first letters. Isha’s “I” was just a line. She clapped anyway.',{on:'2026-11-28',min:10,tags:['Weekend']}],
+ [0,13,'p','kids','Rohan ran down our street behind Isha on her bike. She rode the last part all alone. We both cheered so loud.',{on:'2026-11-30',min:0,img:'n1',fav:1}],
+ [0,9,'n','kids','Kabir climbed into my lap during my work call and waved at everyone. Lauren turned on her mic just to wave back.',{on:'2026-12-01',min:40}],
+ [0,20,'p','kids','I found this on my laptop after a long day. I read it ten times.',{on:'2026-12-03',min:45,img:'n3',fav:1}],
+ [0,11,'p','kids','Kabir went down the big slide all by himself for the first time. Then he did it eleven more times. I was so proud.',{on:'2026-12-05',min:0,img:'n6'}],
+ [0,21,'n','kids','Both kids were asleep by 8:30. Rohan and I watched a whole show without stopping once. It felt like a vacation.',{on:'2026-12-08',min:10}],
+ [0,7,'n','kids','Isha counted to 20 in the car and skipped 17. Kabir yelled “TWENTY!” at the end like he did it all.',{on:'2026-12-10',min:5}],
+ [0,15,'p','kids','We put up the tree. Almost every ornament is on the bottom three branches. I wouldn’t change a thing.',{on:'2026-12-13',min:30,tags:['Christmas'],img:'n16',fav:1}],
+ [0,8,'n','kids','Kabir hugged Isha goodbye at daycare all on his own. She acted like she didn’t care. Then she told everyone at pickup.',{on:'2026-12-15',min:5}],
+ [0,19,'n','kids','Isha made up a story for Kabir about a dragon who is scared of the vacuum. He fell asleep in four minutes. I want to remember her little voice.',{on:'2026-12-17',min:45}],
+ [0,21,'p','kitchen','I finally got the brown butter cookies right. Crispy on the edges, soft in the middle. I did a little dance in the kitchen.',{on:'2026-11-20',min:30,tags:['Baking'],img:'n11',fav:1}],
+ [0,12,'n','kitchen','I made dal and rice on Sunday. The whole house smelled like Mom’s kitchen. I missed her a little.',{on:'2026-11-22',min:30,tags:['Cooking']}],
+ [0,20,'n','kitchen','I baked two loaves of pumpkin bread. One for us, and one for Mrs. Alvarez next door.',{on:'2026-11-24',min:0,tags:['Baking']}],
+ [0,14,'p','kitchen','The pie table had pecan, pumpkin and Mom’s chai apple. Dad ate a slice of each “to be fair.”',{on:'2026-11-26',min:0,tags:['Baking'],img:'n9',ev:'thanksgiving'}],
+ [0,10,'n','kitchen','Isha cracked her first egg into the bowl. Only a little shell got in. We kept going.',{on:'2026-11-29',min:30}],
+ [0,22,'n','kitchen','I made bread after a long day. Pushing my fingers into the soft dough made me feel calm again.',{on:'2026-12-04',min:10,tags:['Baking']}],
+ [0,16,'p','kitchen','We made a gingerbread house. Kabir ate the roof, so now it has a skylight.',{on:'2026-12-06',min:0,img:'n2'}],
+ [0,20,'n','kitchen','I baked six dozen sugar cookies for the bake sale. Rohan did all the sprinkles without me asking. That meant a lot.',{on:'2026-12-11',min:30,tags:['Baking']}],
+ [0,18,'n','kitchen','I tried Lauren’s grandma’s tamale recipe. Mine came out lumpy. They were still gone in ten minutes.',{on:'2026-12-14',min:30,tags:['Cooking']}],
+ [0,8,'p','kitchen','Cinnamon rolls on a Friday, just because. The kids licked off the icing first, of course.',{on:'2026-12-18',min:0,tags:['Baking'],img:'n7'}],
+ [0,17,'q','kw','You led that hard meeting today. You stayed calm and kind the whole time. I’m so proud of you.',{on:'2026-11-20',min:10,from:'Lauren',tags:['Shout-outs'],img:'n14',fav:1}],
+ [0,9,'q','kw','Mija, your pumpkin bread tasted just like my mother’s. Thank you.',{on:'2026-11-25',min:0,from:'Mrs. Alvarez',tags:['Thank you']}],
+ [0,20,'q','kw','You are so patient with them. I see how hard you work. I am proud of you.',{on:'2026-11-27',min:0,from:'Mom',tags:['Proud of you'],ev:'thanksgiving',fav:1}],
+ [0,9,'q','kw','The team trusts you because you listen first.',{on:'2026-12-02',min:30,from:'Mike',tags:['Nice words'],img:'n10'}],
+ [0,14,'q','kw','We could not run Saturdays without you. I mean that.',{on:'2026-12-05',min:0,from:'Denise',tags:['Thank you']}],
+ [0,19,'q','kw','Your mom tells everyone about you. So do I, just more quietly.',{on:'2026-12-06',min:0,from:'Dad',tags:['Proud of you']}],
+ [0,23,'q','kw','You’re my sister now. That’s just how it is.',{on:'2026-12-09',min:0,from:'Lauren',tags:['Nice words'],ev:'release',fav:1}],
+ [0,13,'q','kw','Your sugar cookies sold out first. The kids keep asking for the recipe.',{on:'2026-12-12',min:0,from:'Ms. Carter',tags:['Shout-outs'],ev:'bakesale'}],
+ [0,21,'q','kw','I know I’ve been short with you lately. You’re holding all of us together, and I see it.',{on:'2026-12-14',min:30,from:'Rohan',tags:['Nice words'],fav:1}],
+ [0,15,'q','kw','Thank you for the warm food and the cookies for my boys.',{on:'2026-12-16',min:20,from:'A family from the pantry',tags:['Cards & notes'],img:'n8'}],
+ [0,20,'n','giving','I taught a free coding class at the library. One girl stayed after to ask how I became an engineer. I saw myself in her.',{on:'2026-11-19',min:15,tags:['Teaching'],fav:1}],
+ [0,9,'p','giving','We sorted food at the Cedar Hollow food pantry. Kabir “helped” by stacking potatoes.',{on:'2026-11-21',min:0,tags:['Food pantry'],img:'n4'}],
+ [0,18,'n','giving','I packed 60 Thanksgiving boxes with the pantry team after work. My back hurts. It was worth it.',{on:'2026-11-24',min:0,tags:['Food pantry']}],
+ [0,19,'n','giving','I started a meal sign-up for the Nguyens after their new baby came. Fourteen neighbors signed up in one day.',{on:'2026-12-02',min:30,tags:['Neighbours']}],
+ [0,12,'p','giving','Our pantry served 312 meals in November. I was there every Saturday.',{on:'2026-12-05',min:30,tags:['Food pantry'],img:'n15'}],
+ [0,11,'p','giving','The Little Oaks bake sale raised $640 for the class reading corner. Some of that was my cookies.',{on:'2026-12-12',min:0,tags:['School'],img:'n5',ev:'bakesale'}],
+ [0,17,'n','giving','I took soup and bread to Mrs. Alvarez. She has the flu. She asked me to stay and watch her show for a bit.',{on:'2026-12-15',min:30,tags:['Neighbours']}],
+ [0,18,'n','giving','The coat drive boxes are full. Isha gave her old pink jacket “for a girl who is cold.” I had to look away so she wouldn’t see me cry.',{on:'2026-12-16',min:30,tags:['Neighbours']}],
+ [0,22,'n','through','Rohan and I fought about whose turn it was for bedtime. Again. I took a walk around the block so I wouldn’t say something mean.',{on:'2026-11-23',min:40,tags:['Marriage']}],
+ [0,22,'n','through','Vik and I spent six hours in the same house and didn’t fight. We didn’t really talk either. That still counts.',{on:'2026-11-27',min:0,tags:['Family'],ev:'thanksgiving'}],
+ [0,15,'n','through','Our website broke right before my meeting with my boss. I fixed it, wrote down what happened, and still picked up the kids on time.',{on:'2026-12-04',min:0,tags:['Work']}],
+ [0,23,'n','through','Release week. My laptop was open on the kitchen counter at midnight. My tea went cold. I finished anyway.',{on:'2026-12-08',min:30,night:1,tags:['Work'],ev:'release'}],
+ [0,21,'n','through','Rohan and I had a big fight about money and the holidays. We both said sorry before bed. It’s not fixed, but it’s not broken.',{on:'2026-12-10',min:45,tags:['Marriage']}],
+ [0,17,'n','through','Our big update went out with no problems. I cried a little in the car. Then I played the kids’ songs all the way home.',{on:'2026-12-11',min:30,tags:['Work'],ev:'release',fav:1}],
+ [0,20,'n','through','Vik never called back about Christmas. I decided that is his to carry, not mine.',{on:'2026-12-13',min:0,tags:['Family']}],
+ [0,22,'n','through','Rohan and I sat on the back porch after the kids fell asleep. We really talked, for the first time in weeks. Now we have date night every other Friday.',{on:'2026-12-17',min:30,tags:['Marriage']}],
 ];
-const DIM = {p0:[1200,777],p1:[1200,1800],p2:[1200,800],p4:[1200,1800],p6:[1200,800],p7:[1200,800],p8:[1200,800],p9:[1200,800],p11:[1200,900],p12:[1200,715],p14:[1200,799],p15:[1200,798],p16:[1200,800],p17:[1200,801],p18:[1200,1671]};
+const DIM = {n1:[1200,880],n2:[1200,880],n3:[880,500],n4:[1200,880],n5:[1200,880],n6:[1200,880],n7:[1200,880],n8:[880,580],n9:[1200,880],n10:[1120,564],n11:[1200,880],n12:[1200,880],n13:[1200,880],n14:[880,552],n15:[840,840],n16:[1200,880]};
 const TYPE = {q:'quote',n:'note',p:'photo',w:'win',pe:'person'};
 let serial = 0;
 // festivals keep their real dates (x.on); everything else is days ago
-const onDay = (iso, h) => { const t = new Date(iso + 'T00:00'); t.setHours(h, 24); return t; };
+const onDay = (iso, h, mi = 24) => { const t = new Date(iso + 'T00:00'); t.setHours(h, mi); return t; };
 let items = RAW.map(([d,h,t,s,text,x]) => {
-  const m = {id:++serial, when:x.on ? onDay(x.on,h) : ago(d,h), noTime:!!(x.noTime || x.night), night:!!x.night, type:TYPE[t], s, fav:!!x.fav, quiet:!!x.quiet, tags:x.tags||[], img:x.img, from:x.from, met:x.met};
+  const m = {id:++serial, when:x.on ? onDay(x.on,h,x.min) : ago(d,h), noTime:!!(x.noTime || x.night), night:!!x.night, type:TYPE[t], s, fav:!!x.fav, quiet:!!x.quiet, tags:x.tags||[], img:x.img, from:x.from, met:x.met};
   m.ev = x.ev || null;
   if (t==='w' || t==='pe'){ m.title = text; m.text = x.body; } else m.text = text;
   m.people = PEOPLE.filter(n => named(m, n)); // the sample, as if she had used @ each time
   return m;
 });
-const JOINED = ago(650, 20);
+const JOINED = onDay('2026-11-19', 7, 0);
 /* Events: a day or a stretch of time she has named. Picked with @ while writing; the same ones are her Journey's chapters. to:null = still going */
 const EVENTS = [
-  {id:'e1', name:'Getting engaged', from:ago(650,0), to:ago(366,0), c:'var(--people)'},
-  {id:'e2', name:'Planning the wedding', from:ago(365,0), to:ago(187,0), c:'var(--kw)'},
-  {id:'e5', name:'Our wedding', from:ago(186,0), to:ago(186,0), c:'var(--plum)'},
-  {id:'e3', name:'Newly married', from:ago(185,0), to:ago(100,0), c:'var(--wins)'},
-  {id:'e4', name:'Between jobs', from:ago(99,0), to:null, c:'var(--little)'},
+  {id:'thanksgiving', name:'Thanksgiving at Mom & Dad’s', from:onDay('2026-11-26',0,0), to:onDay('2026-11-27',0,0), c:'var(--kw)'},
+  {id:'release', name:'Release week', from:onDay('2026-12-07',0,0), to:onDay('2026-12-11',0,0), c:'var(--sky)'},
+  {id:'bakesale', name:'Little Oaks bake sale', from:onDay('2026-12-12',0,0), to:onDay('2026-12-12',0,0), c:'var(--wins)'},
 ];
 const evOf = id => EVENTS.find(e => e.id === id);
 const evEnd = e => e.to || new Date();
@@ -1012,7 +985,7 @@ const evDates = e => oneDay(e) ? dateOf(e.from) : e.to && my(e.from) === my(e.to
 const inDays = (d, e) => isoDay(d) >= isoDay(e.from) && isoDay(d) <= isoDay(evEnd(e));
 const inEvent = (m, e) => m.ev === e.id || inDays(m.when, e);
 const newF = () => ({fav:false, kind:null, spaces:[], evs:[], people:[], tags:[]});
-const state = { view:'home', sy:{}, fs:{}, recent:[], spaceMode:{}, q:'', theme:'light', notThis:new Set(), rem:null, ri:0, rpaused:false, moments:true, week:null, chapter:null, year:now.getFullYear(), pip:0, showPip:true, spacesFolded:false, sideHidden:false };
+const state = { view:'home', sy:{}, fs:{}, recent:[], spaceMode:{}, q:'', theme:'light', notThis:new Set(), rem:null, ri:0, rpaused:false, moments:!matchMedia('(max-width:900px)').matches, week:null, chapter:null, year:now.getFullYear(), pip:0, showPip:true, spacesFolded:false, sideHidden:false };
 
 /* ---------- Dates: the full date, always. The 12-hour time too, unless she doesn't know it: a made-up time would be false evidence ---------- */
 const fDate = d => d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
@@ -1064,7 +1037,7 @@ const favBtn = m => `<button class="act fav ${m.fav?'on':''}" type="button" data
 const dotsBtn = m => `<button class="act dots" type="button" data-a="pmenu:${m.id}" aria-haspopup="dialog" aria-label="More for this memory">${I('more','stroke-width="3"')}</button>`;
 const dateEl = m => `<time datetime="${isoDay(m.when)}" title="${E(fullStamp(m))}">${E(dateOf(m.when))}</time>`;
 const personPill = n => `<button type="button" class="tg person" data-a="who:${E(n)}">${I('person')}${E(n)}</button>`;
-const evPill = e => `<button type="button" class="tg person" data-a="ev:${e.id}" title="${E(evDates(e))}">${I('flag')}${E(e.name)}</button>`;
+const evPill = e => `<button type="button" class="tg person" data-a="ev:${e.id}" title="${E(evDates(e))}">${I('chapter')}${E(e.name)}</button>`;
 // an event or a person already named in the words is a link there, so only the others need a label
 const labels = m => { const e = evOf(m.ev); return [...(e && !named(m, e.name) ? [evPill(e)] : []), ...m.people.filter(n => !named(m, n)).map(personPill), ...m.tags.map(pillBtn)]; };
 function tagLine(m){
@@ -1094,7 +1067,30 @@ function words(m){
   }
 }const gist = m => { const t = m.title || m.text || 'A photo'; return t.length > 70 ? t.slice(0,70).replace(/\s\S*$/,'') + '…' : t; };
 const photos = m => hasImg(m) ? `<div class="photo">${imgEl(m, m.text || m.title || 'Photo')}</div>${m.imgs?.length > 1 ? `<div class="more-photos">${m.imgs.slice(1).map((u,i) => `<img src="${u}" alt="Photo ${i+2}">`).join('')}</div>` : ''}` : '';
-const body = m => m.type === 'photo' ? photos(m) + words(m) : words(m) + photos(m);
+/* ---------- Voice (Voice.tsx). The preview pretends to record: no microphone is used. ---------- */
+const vlen = ms => { const t = Math.round(ms / 1000); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
+const vplay = (id, ms) => `<span class="vplay"><button type="button" data-a="vplay:${id}" aria-label="Play the voice note">${I('play')}</button><i class="vbar" aria-hidden="true"></i><span class="vlen">${vlen(ms)}</span></span>`;
+let vrec = null;
+function micStart(b){
+  const tools = b.closest('.ctools'); if (!tools || vrec) return;
+  vrec = {t0: Date.now(), mode: 'text', tools, phoneBox: !b.closest('#composer')};
+  tools.insertAdjacentHTML('beforeend', `<div class="vstrip" role="group" aria-label="Recording"><span class="vdot" aria-hidden="true"></span><span class="vtime">0:00</span><span class="vlevel" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><div class="seg" role="group" aria-label="Save as"><button type="button" data-a="vmode:text" aria-pressed="true">Text</button><button type="button" data-a="vmode:voice" aria-pressed="false">Voice</button></div><span class="grow"></span><button class="act" type="button" data-a="vcancel" aria-label="Cancel recording">${I('close')}</button><button class="btn primary vdone" type="button" data-a="vdone">${I('check2')}Done</button></div>`);
+  vrec.tick = setInterval(() => { const st = tools.querySelector('.vstrip'); if (!st) return; st.querySelector('.vtime').textContent = vlen(Date.now() - vrec.t0); st.querySelector('.vlevel').style.setProperty('--lv', (0.25 + Math.random() * 0.7).toFixed(2)); }, 140);
+}
+function micEnd(save){
+  if (!vrec) return; clearInterval(vrec.tick); const r = vrec; vrec = null; r.tools.querySelector('.vstrip')?.remove();
+  if (!save) return;
+  const ms = Math.max(1000, Date.now() - r.t0);
+  if (r.mode === 'voice'){ draft.voice = ms; saveDraft(); toast('Your voice note is ready to post.'); }
+  else { const said = 'We walked to the park after dinner. Isha raced Kabir to the swings, and Rohan let them both win.'; draft.text = draft.text.trim() ? draft.text.trim() + ' ' + said : said; saveDraft(); }
+  if (r.phoneBox) write(); else { rerenderComposer(); }
+}
+function vToggle(b){
+  const bar = b.parentElement.querySelector('.vbar'); if (b._t){ clearInterval(b._t); b._t = null; b.innerHTML = I('play'); return; }
+  const ms = +b.closest('.vplay').querySelector('.vlen').textContent.split(':').reduce((a, x) => a * 60 + +x, 0) * 1000; let p = +(bar.style.getPropertyValue('--p') || 0); if (p >= 1) p = 0;
+  b.innerHTML = I('pause'); b._t = setInterval(() => { p = Math.min(1, p + 100 / ms); bar.style.setProperty('--p', p); if (p >= 1){ clearInterval(b._t); b._t = null; b.innerHTML = I('play'); } }, 100);
+}
+const body = m => (m.voice ? vplay(m.id, m.voice) : '') + (m.type === 'photo' ? photos(m) + words(m) : words(m) + photos(m));
 const openBtn = m => `<button class="open" type="button" data-a="read:${m.id}" aria-label="Open: ${E(gist(m))}"></button>`;
 const quietMark = m => m.quiet ? `<span class="quiet">${I('eyeoff','style="width:14px;height:14px"')}Kept out of Moments</span>` : '';
 // a card shows only the opening of a long memory, so blank lines between its paragraphs close up there
@@ -1147,9 +1143,9 @@ const PIP = `<svg viewBox="0 0 120 120" aria-hidden="true"><g class="whole">
 </g></svg>`;
 function pipLines(){
   const h = new Date().getHours(), part = h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening';
-  return [`Good ${part}, Ananya. Anything worth keeping today?`, `I’ve tucked away ${visible().length} memories for you. I know where every one is.`, 'Type @ while writing to add a person, or # to add a tag.', 'Drag any memory onto a space in the sidebar to move it there.', 'Come back whenever you like. Nothing here runs out.', 'Someone knitted me this scarf. I keep everything people give me.', 'Ducks stay close to the ones they love. Your people are here too.'];
+  return [`Good ${part}, Nisha. Anything worth keeping today?`, `I’ve tucked away ${visible().length} memories for you. I know where every one is.`, 'Type @ while writing to add a person, or # to add a tag.', 'Drag any memory onto a space in the sidebar to move it there.', 'Come back whenever you like. Nothing here runs out.', 'Someone knitted me this scarf. I keep everything people give me.', 'Ducks stay close to the ones they love. Your people are here too.'];
 }
-const pal = () => { const l = pipLines(); return `<section class="pal" aria-label="Pip, who looks after your memories"><button class="pipbtn" id="pip" type="button" data-a="pip" aria-label="Pip. Tap for another note.">${PIP}</button><p id="pipline" aria-live="polite">${E(l[state.pip % l.length])}</p><button class="proof" type="button" data-a="proof">${I('quote')}<span>Hard day? Ask for proof</span>${I('next')}</button></section>`; };
+const pal = () => { const l = pipLines(); return `<section class="pal" aria-label="Pip, who looks after your memories"><button class="pipbtn" id="pip" type="button" data-a="pip" aria-label="Pip. Tap for another note.">${PIP}</button><p id="pipline" aria-live="polite">${E(l[state.pip % l.length])}</p>${state.moments ? `<button class="proof" type="button" data-a="proof">${I('quote')}<span>Hard day? Ask for proof</span>${I('next')}</button>` : ''}</section>`; };
 
 /* ---------- Popover: one Notion-style list for tags, spaces and / commands ---------- */
 let popOff = null;
@@ -1219,7 +1215,7 @@ function openWhoPop(anchor, target, src){
     rows: v => peopleRows(v, n => target.people().includes(n)), pick: r => target.toggle(addPerson(r.n)),
     backspace: () => { const a = target.people(); if (a.length) target.toggle(a[a.length-1]); }, after: target.after });
 }
-const evRow = (e, sel) => ({ev:e.id, sel, html:`${I('flag','style="width:16px;height:16px"')}<span class="sname">${E(e.name)}</span><small style="margin-left:auto;white-space:nowrap">${E(evDates(e))}</small>`});
+const evRow = (e, sel) => ({ev:e.id, sel, html:`${I('chapter','style="width:16px;height:16px"')}<span class="sname">${E(e.name)}</span><small style="margin-left:auto;white-space:nowrap">${E(evDates(e))}</small>`});
 const eventRows = (v, cur) => { v = cleanName(v); const lv = v.toLowerCase(), out = [...EVENTS].sort((a,b) => b.from - a.from).filter(e => e.name.toLowerCase().includes(lv)).map(e => evRow(e, cur === e.id));
   if (!EVENTS.some(e => e.name.toLowerCase() === lv)) out.push({newEv:v, html:`${I('plus','style="width:16px;height:16px"')}${v ? `<span class="popc">Name a chapter</span>${E(v)}` : 'Name a chapter'}`});
   return out; };
@@ -1237,7 +1233,7 @@ const KINDS = {
 const SLASH = [
   {k:'photo', label:'Photo', hint:'Add a picture', icon:'image'},
   {k:'who', label:'Person', hint:'Or type @ and their name', icon:'person'},
-  {k:'event', label:'Chapter', hint:'A day or a stretch you’ve named', icon:'flag'},
+  {k:'event', label:'Chapter', hint:'A day or a stretch you’ve named', icon:'chapter'},
   {k:'tag', label:'Tag', hint:'What it’s about. Or type #', icon:'tag'},
   {k:'space', label:'Space', hint:'Choose where it lives', icon:'folder'},
   {k:'quote', label:'Kind words', hint:'Something someone said to you', icon:'quote'},
@@ -1320,7 +1316,7 @@ function composer(){
   const s = sp(draft.space), k = KINDS[draft.kind], page = state.view === 'post', empty = draftEmpty(draft);
   const ask = k.ph || (page && !phone.matches ? 'Start anywhere. One line is enough.' : s ? s.prompt : 'What’s worth keeping today?');
   // on a phone the box is a way in: writing opens on its own full screen
-  if (phone.matches && !page) return `<div class="composer" role="group" aria-label="Post a memory"><button class="restask ${draft.text.trim() ? 'has' : ''}" type="button" data-a="write">${E(draft.text.trim().slice(0,200) || ask)}</button><div class="ctools"><button class="tool" type="button" data-a="attach">${I('image')}<span>Photo</span></button><span class="grow"></span><button class="btn primary" type="button" data-a="write">${empty ? 'Post' : 'Continue'}</button></div></div>`;
+  if (phone.matches && !page) return `<div class="composer" role="group" aria-label="Post a memory"><button class="restask ${draft.text.trim() ? 'has' : ''}" type="button" data-a="write">${E(draft.text.trim().slice(0,200) || ask)}</button><div class="ctools"><button class="tool" type="button" data-a="attach">${I('image')}<span>Photo</span></button><span class="grow"></span><button class="tool mic" type="button" data-a="mic" aria-label="Record your voice" title="Record your voice">${I('mic')}</button><button class="btn primary" type="button" data-a="write">${empty ? 'Post' : 'Continue'}</button></div></div>`;
   return `<form class="composer ${page || !empty ? 'live' : ''}" id="composer" aria-label="Post a memory">
     <button class="act shut" type="button" data-a="shut" aria-label="Close. Your words are kept.">${I('close')}</button>
     <div class="whenrow" id="when"></div>
@@ -1338,6 +1334,7 @@ function composer(){
       <button class="tool more" type="button" data-a="spacepop" aria-haspopup="listbox">${s ? `<span class="dot" style="--c:${s.c}"></span><span class="sname">${E(s.name)}</span>` : I('folder') + '<span>Space</span>'}</button>
       <button class="tool more" type="button" data-a="slashbtn" aria-haspopup="listbox" aria-label="More to add" title="More to add">${I('more','stroke-width="3"')}</button>
       <span class="grow"></span><span class="left" id="left" aria-hidden="true"></span><span class="sr" id="leftsr" role="status"></span>
+      <button class="tool mic" type="button" data-a="mic" aria-label="Record your voice" title="Record your voice">${I('mic')}</button>
       <button class="btn primary" id="keep" type="submit" disabled>Post</button>
     </div></form>`;
 }
@@ -1368,7 +1365,7 @@ function paintProps(){
   const el = $('#props'); if (!el) return;
   const x = (a, l) => `<button class="tgx" type="button" data-a="${E(a)}" aria-label="Remove ${E(l)}">${I('close')}</button>`;
   const ev = evOf(draft.ev);
-  el.innerHTML = (ev ? `<span class="tg person" title="${E(evDates(ev))}">${I('flag')}${E(ev.name)}${x('dev', ev.name)}</span>` : '') + draft.people.map(n => `<span class="tg person">${I('person')}${E(n)}${x('dwho:' + n, n)}</span>`).join('')
+  el.innerHTML = (ev ? `<span class="tg person" title="${E(evDates(ev))}">${I('chapter')}${E(ev.name)}${x('dev', ev.name)}</span>` : '') + draft.people.map(n => `<span class="tg person">${I('person')}${E(n)}${x('dwho:' + n, n)}</span>`).join('')
     + draft.tags.map(t => `<span class="tg h${tagHue(t)}" draggable="true" data-dtag="${E(t)}">${E(t)}${x('dtag:' + t, 'tag ' + t)}</span>`).join('')
     + `<button class="addtag" type="button" data-a="tagpop" aria-haspopup="listbox">${I('tag')}Tag</button>`
     + (draft.quiet ? `<span class="quiet">${I('eyeoff','style="width:14px;height:14px"')}Kept out of Moments${x('dquiet', '“Kept out of Moments”')}</span>` : '');
@@ -1378,14 +1375,14 @@ function paintProps(){
 function updKeep(){
   const k = $('#keep'), w = $('#words'); saveDraft(); if (!k || !w) return;
   const r = LIMIT - w.value.trim().length, n = v => v.toLocaleString('en-US'), l = $('#left');
-  k.disabled = r < 0 || (!w.value.trim() && !draft.imgs.length);
+  k.disabled = r < 0 || (!w.value.trim() && !draft.imgs.length && !draft.voice);
   const msg = r < 0 ? `Shorten by ${n(-r)} to post` : r > 1000 ? '' : `${n(r > 100 ? Math.ceil(r/100)*100 : r)} ${r === 1 ? 'character' : 'characters'} left`;
   l.textContent = msg; l.classList.toggle('over', r < 0);
   const say = r < 0 ? 'Too long to post. Nothing has been cut.' : r > 100 ? msg : 'Fewer than 100 characters left'; if ($('#leftsr').textContent !== say) $('#leftsr').textContent = say;
   if (!CSS.supports('field-sizing','content')){ w.style.height = 'auto'; w.style.height = w.scrollHeight + 'px'; }
   const f = $('#full'); if (f) f.hidden = w.scrollHeight <= w.clientHeight + 4;
 }
-function paintThumbs(){ document.querySelectorAll('.thumbs').forEach(t => t.innerHTML = draft.imgs.map((u,i) => `<span class="thumb"><img src="${u.url}" alt="Photo ${i+1} to post"><button type="button" data-a="dimg:${i}" aria-label="Remove photo ${i+1}">${I('close')}</button></span>`).join('')); }
+function paintThumbs(){ document.querySelectorAll('.thumbs').forEach(t => t.innerHTML = (draft.voice ? `<span class="dvoice">${vplay('draft', draft.voice)}<button class="tgx" type="button" data-a="vdrop" aria-label="Remove the voice note">${I('close')}</button></span>` : '') + draft.imgs.map((u,i) => `<span class="thumb"><img src="${u.url}" alt="Photo ${i+1} to post"><button type="button" data-a="dimg:${i}" aria-label="Remove photo ${i+1}">${I('close')}</button></span>`).join('')); }
 function wireComposer(){
   const f = $('#composer'); if (!f) return;
   const w = $('#words');
@@ -1404,7 +1401,7 @@ const write = () => go('post', true, true);
 phone.addEventListener('change', () => rerenderKeepScroll());
 const kbUp = () => document.documentElement.style.setProperty('--kb', Math.max(0, innerHeight - visualViewport.height - visualViewport.offsetTop) + 'px');
 for (const ev of ['resize','scroll']) window.visualViewport?.addEventListener(ev, kbUp);function setDraftSpace(id){ draft.space = id; draft.picked = true; rerenderComposer(); }
-function setKind(k){ draft.kind = k; if (!draft.space && KINDS[k].space) draft.space = KINDS[k].space; rerenderComposer(); }
+function setKind(k){ draft.kind = k; if (!draft.space && sp(KINDS[k].space)) draft.space = KINDS[k].space; rerenderComposer(); }
 // one older memory it now sits beside. Only when she asks: a hard day should never bring up a cheerful one uninvited
 function besideIt(m){
   if (!state.moments) return null;
@@ -1419,10 +1416,11 @@ function spacesFor(m){
 const NOT_YET = 'Not posted yet. Your words are safe here.';
 // true once it is posted; nothing is cleared until then
 function keep(text){
-  if ((!text && !draft.imgs.length) || text.length > LIMIT) return false;
+  if ((!text && !draft.imgs.length && !draft.voice) || text.length > LIMIT) return false;
   if (!navigator.onLine){ const p = $('#postmsg'); if (p) p.innerHTML = NOT_YET + ' <button class="link" type="submit">Try again</button>'; return false; }
   const k = draft.kind, extra = ($('#extra')?.value || '').trim(), w = draft.when;
   const m = {id:++serial, when:w ? dayAt(w.d, w.t, w.night) : new Date(), noTime:!!w && !w.t, night:!!w?.night, s:draft.space, fav:false, quiet:draft.quiet, tags:[...draft.tags], people:[...draft.people], ev:draft.ev};
+  if (draft.voice) m.voice = draft.voice;
   if (draft.imgs.length){ m.imgs = draft.imgs.map(x => x.url); m.imgUrl = m.imgs[0]; m.dim = draft.imgs[0].dim; }
   if (k === 'quote' && text){ m.type = 'quote'; m.text = text; m.from = extra; }
   else if ((k === 'win' || k === 'person') && text){ const [first, ...rest] = text.split('\n'); m.type = k; m.title = first.trim(); m.text = rest.join('\n').trim(); if (k === 'person') m.met = extra; }
@@ -1507,16 +1505,17 @@ function openFilter(anchor){
 function postMenu(m, anchor, src){
   const row = (k, icon, label, cls='') => ({k, html:`${I(icon,'style="width:16px;height:16px"')}<span class="${cls}">${label}</span>`});
   listPop(anchor, {src, label:'Memory actions', header:'This memory', rows:() => [
-    ...($('#dlg').open ? [] : [row('open','eye','Open')]), row('fav','heart', m.fav ? 'Remove from favourites' : 'Add to favourites'), row('tag','tag','Add a tag'),
+    ...($('#dlg').open ? [] : [row('open','eye','Open')]), row('fav','heart', m.fav ? 'Remove from favourites' : 'Add to favourites'), row('share','share','Share'), row('tag','tag','Add a tag'),
     row('move','wall','Move to a space'), row('quiet', m.quiet ? 'eye' : 'eyeoff', m.quiet ? 'Let it come back in Moments' : 'Keep out of Moments'),
     row('delete','trash','Delete','danger')],
     pick:r => {
       if (r.k === 'open') read(m.id);
       else if (r.k === 'fav'){ m.fav = !m.fav; refreshAll(m); toast(m.fav ? 'Added to favourites.' : 'Removed from favourites.'); }
+      else if (r.k === 'share') shareSheet(m);
       else if (r.k === 'tag'){ read(m.id); $('[data-a^="rtag:"]')?.click(); }
       else if (r.k === 'move'){ listPop(anchor, {src:'move', label:'Move to a space', header:'Move to', rows:() => spaceRows(m.s), pick:x => { moveMem(m.id, x.id); refreshAll(m); }}); }
       else if (r.k === 'quiet'){ if (m.quiet) unquiet(m); else quietly(m); refreshAll(m); }
-      else if (r.k === 'delete'){ m.hidden = true; if ($('#dlg').open) $('#dlg').close(); rerenderKeepScroll(); toast('Deleted.', `<button class="chip" type="button" data-a="undo:${m.id}">Undo</button>`); }
+      else if (r.k === 'delete'){ m.hidden = true; if ($('#dlg').open) $('#dlg').close(); rerenderKeepScroll(); toast('Deleted.', `<button class="chip" type="button" data-a="undo:${m.id}">Undo</button>`, 1000); }
     }});
 }
 
@@ -1600,12 +1599,13 @@ function startRem(){
 
 // phone: the slideshow becomes one real memory you can open, with the way in for hard days under it
 function doors(){
-  const m = state.moments && remPicks()[0];
-  return `<div class="doors">${m ? `<button class="door" type="button" data-a="lookback" style="--c:${cOf(m)}"><span class="th">${hasImg(m) ? `<img src="${imgSrc(m)}" alt="">` : '<span aria-hidden="true">“</span>'}</span><span><small>${E(whyOf(m) || dateOf(m.when))}</small><b>${E(gist(m))}</b></span>${I('next')}</button>` : ''}<button class="door quietdoor" type="button" data-a="proof">${I('quote')}<span>Hard day? Ask for proof</span>${I('next')}</button></div>`;
+  const l = state.moments ? remPicks() : [], m = l[(state.remAt || 0) % (l.length || 1)];
+  if (!m) return '';
+  return `<div class="doors"><div class="door" style="--c:${cOf(m)}"><button class="dopen" type="button" data-a="lookback"><span class="th">${hasImg(m) ? `<img src="${imgSrc(m)}" alt="">` : '<span aria-hidden="true">“</span>'}</span><span><small>${E(whyOf(m) || my(m.when))}</small><b>${E(gist(m))}</b></span></button>${l.length > 1 ? `<button class="dnext" type="button" data-a="remnext" aria-label="Next memory">${I('next')}</button>` : ''}</div><button class="door quietdoor" type="button" data-a="proof">${I('quote')}<span>Hard day? Ask for proof</span>${I('next')}</button></div>`;
 }
 function vHome(freshId){
   return `<div class="page"><div class="grid-home"><div class="feed"><h1 class="sr">Home</h1><div class="postbar">${composer()}</div>${doors()}<div class="tbar">${fbtn()}</div>${fbar()}<div id="feed">${groupedFeed(applyF(visible()), freshId)}</div></div>
-  <aside class="rail" aria-label="Look back">${rememberCard()}${state.showPip ? pal() : `<button class="door quietdoor" type="button" data-a="proof">${I('quote')}<span>Hard day? Ask for proof</span>${I('next')}</button>`}</aside></div></div>`;
+  <aside class="rail" aria-label="Look back">${rememberCard()}${state.showPip ? pal() : !state.moments ? '' : `<button class="door quietdoor" type="button" data-a="proof">${I('quote')}<span>Hard day? Ask for proof</span>${I('next')}</button>`}</aside></div></div>`;
 }
 function vPost(freshId){
   const done = state.done && visible().find(m => m.id === state.done); if (done) return receipt(done, done.id === freshId);
@@ -1747,9 +1747,9 @@ function vSettings(){
     <div class="row"><div class="grow"><b>Lock with a passcode</b><small>Ask for a passcode when Mira opens.</small></div>${sw('lock',false,'Lock with a passcode')}</div>
     <div class="row"><div class="grow"><b>Hidden memories</b><small>They never appear in Home, search or Moments.</small></div><button class="link" type="button" data-a="soon:hidden">Manage</button></div></div></section>
   <section class="sgroup"><h2>What can come back</h2><p>Memories only return when you allow it. Nothing is sent as a notification.</p><div class="rows">
-    <div class="row"><div class="grow"><b>“Remember this?” on Home</b><small>Ten older memories that slide by slowly. Pauses when you hover or press pause.</small></div>${sw('moments',state.moments,'Remember this on Home')}</div>
+    <div class="row"><div class="grow"><b>“Remember this?” on Home</b><small>Ten older memories that slide by slowly, and “Hard day? Ask for proof”. Pauses whenever you press pause.</small></div>${sw('moments',state.moments,'Remember this on Home')}</div>
     <div class="row"><div class="grow"><b>Kept out of Moments</b><small>These stay in your collection but never come back on their own.</small>${heldList()}</div></div></div></section>
-  <section class="sgroup"><h2>Spaces & tags</h2><div class="rows">${SPACES.map(s => `<div class="row"><div class="grow"><b style="display:flex;align-items:center;gap:8px"><span class="dot" style="--c:${s.c}"></span>${E(s.name)}</b><div class="tokens">${[...s.tags,...s.mine].map(pill).join('')}</div></div><button class="link" type="button" data-a="smenu:${s.id}">Edit</button></div>`).join('')}</div></section>
+  ${matchMedia('(max-width:900px)').matches ? '' : `<section class="sgroup"><h2>Spaces & tags</h2><div class="rows">${SPACES.map(s => `<div class="row"><div class="grow"><b style="display:flex;align-items:center;gap:8px"><span class="dot" style="--c:${s.c}"></span>${E(s.name)}</b><div class="tokens">${[...s.tags,...s.mine].map(pill).join('')}</div></div><button class="link" type="button" data-a="smenu:${s.id}">Edit</button></div>`).join('')}</div></section>`}
   <section class="sgroup"><h2>Appearance</h2><div class="rows">
     <div class="row"><div class="grow"><b>Theme</b><small>Day is warm paper. Night is a calm midnight blue. Auto follows your device.</small></div><div class="seg" role="group" aria-label="Theme">${[['light','Day'],['night','Night'],['auto','Auto']].map(([k,t]) => `<button type="button" data-a="settheme:${k}" aria-pressed="${state.theme===k}">${t}</button>`).join('')}</div></div>
     <div class="row"><div class="grow"><b>Pip on Home</b><small>The duck beside your memories, with a tip now and then.</small></div>${sw('showPip',state.showPip,'Pip on Home')}</div></div></section>
@@ -1782,7 +1782,7 @@ function navHtml(){
 const navsHtml = () => `<div class="sidehead"><button type="button" class="label" data-a="spacesfold" aria-expanded="${state.sideHidden ? false : !state.spacesFolded}" ${state.sideHidden ? 'title="Spaces"' : ''}>${I('spaces')}<span>Spaces</span>${I('chev')}</button><button type="button" class="sadd" data-a="newspace" aria-label="New space" title="New space">${I('plus')}</button></div>` + spacesHtml(state.spacesFolded, false);
 function tabsHtml(){
   const t = (v, icon, label) => `<button type="button" data-a="go:${v}" ${state.view===v?'aria-current="page"':''}>${icon}${label}</button>`;
-  return t('home', I('home'), 'Home') + t('search', I('search'), 'Search') + `<button class="keep" type="button" data-a="go:post" ${state.view==='post'?'aria-current="page"':''}><span class="k">${I('plus')}</span>Post</button>` + t('moments', I('moments'), 'Moments') + t('journey', I('journey'), 'Journey');
+  return t('home', I('home'), 'Home') + `<button type="button" data-a="places" aria-haspopup="dialog" ${state.view.startsWith('space:')?'aria-current="page"':''}>${I('folder')}Spaces</button>` + `<button class="keep" type="button" data-a="go:post" ${state.view==='post'?'aria-current="page"':''}><span class="k">${I('plus')}</span>Post</button>` + t('moments', I('moments'), 'Moments') + t('journey', I('journey'), 'Journey');
 }
 function viewHtml(freshId){ const v = state.view; return v==='home' ? vHome(freshId) : v==='post' ? vPost(freshId) : v==='moments' ? vMoments() : v==='journey' ? vJourney() : v==='chapters' ? vChapters() : v==='search' ? vSearch() : v==='settings' ? vSettings() : v==='fav' ? vFav() : vSpace(v.split(':')[1]); }
 const VIEW_NAME = {home:'Home', post:'Post', moments:'Moments', journey:'Your journey', chapters:'Chapters', search:'Search', settings:'Settings', fav:'Favourites'};
@@ -1798,7 +1798,7 @@ function render(freshId){
   if ($('.sheet .nav')) $('.sheet .nav').innerHTML = placesHtml();
   document.body.classList.toggle('writing', v === 'post' && !!$('#composer'));
   foldLong(); layoutWalls(); startRem();
-  $('#nav').innerHTML = navHtml(); $('#navs').innerHTML = navsHtml(); $('.me').classList.toggle('here', v === 'journey' || v === 'chapters' || v === 'settings'); if (state.sideHidden) thinLabels(); $('#tabs').innerHTML = tabsHtml();
+  $('#nav').innerHTML = navHtml(); $('#navs').innerHTML = navsHtml(); $('.me').classList.toggle('here', v === 'journey' || v === 'chapters' || v === 'settings'); if (state.sideHidden) thinLabels(); $('#tabs').innerHTML = tabsHtml(); const ms = $('.mtop [data-a="go:search"]'); if (v === 'search') ms.setAttribute('aria-current', 'page'); else ms.removeAttribute('aria-current'); const av = $('.mtop .avatar'); av.setAttribute('aria-pressed', v === 'settings'); av.setAttribute('aria-label', v === 'settings' ? 'Close settings' : 'Settings');
   wireComposer();
   if (v === 'post' && !$('.cinema,.first')) $('#words')?.focus();
   else if (v === 'search' && finePointer.matches && key === 'go:search'){ const q = $('#q'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
@@ -1808,6 +1808,7 @@ function render(freshId){
 // every page has its own address, so Back, Forward and refresh work, and Back returns to where you were
 function go(v, push = true, carry = false){
   if (!VIEW_NAME[v] && !(v.startsWith('space:') && sp(v.slice(6)))) v = 'home';
+  if (v === 'settings' && state.view !== 'settings') state.before = state.view; // where a second tap on the avatar goes back to
   state.sy[state.view] = scrollY; const moved = v !== state.view; state.view = v;
   if (push || moved) state.done = null;
   if (!draft.picked && !carry) draft.space = pageSpace();
@@ -1822,14 +1823,82 @@ addEventListener('popstate', () => { if ($('.cinema')) exitCinema(); if ($('.fir
 const rerenderKeepScroll = () => { const y = scrollY; render(); scrollTo(0, y); };
 
 let toastTimer, toastMs = 0;
-const toastGo = () => { clearTimeout(toastTimer); toastTimer = setTimeout(() => $('#toast').innerHTML = '', toastMs); };
-function toast(msg, extra=''){
-  ($('#dlg').open ? $('#dlg') : document.body).append($('#toast')); // a modal dialog would otherwise cover it
-  $('#toast').innerHTML = `<div class="toast">${I('check')}<span>${E(msg)}</span>${extra}</div>`; toastMs = extra ? 9000 : 3500; toastGo();
+/* ---------- Share: one memory as a keepsake postcard (lib/shareCard.ts, ShareSheet.tsx) ---------- */
+function wrapLines(measure, text, width){ const lines = []; let line = ''; for (const w of text.split(/\s+/).filter(Boolean)){ const next = line ? line + ' ' + w : w; if (line && measure(next) > width){ lines.push(line); line = w; } else line = next; } if (line) lines.push(line); return lines; }
+function fitWords(measure, text, width, maxLines, sizes){
+  for (const px of sizes){ const lines = wrapLines(s => measure(s, px), text, width); if (lines.length <= maxLines(px)) return {px, lines}; }
+  const px = sizes[sizes.length-1], lines = wrapLines(s => measure(s, px), text, width).slice(0, Math.max(1, maxLines(px))), words = lines.pop().split(' ');
+  while (words.length > 1 && measure(words.join(' ') + '…', px) > width) words.pop();
+  lines.push(words.join(' ') + '…'); return {px, lines};
 }
-// Undo waits for as long as you're pointing at it
-for (const ev of ['mouseover','focusin']) $('#toast').addEventListener(ev, () => clearTimeout(toastTimer));
-for (const ev of ['mouseout','focusout']) $('#toast').addEventListener(ev, toastGo);
+const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+async function drawCard(m, shape, showWho){
+  const SERIF = 'Gambetta, Georgia, serif', SANS = '"Figtree", system-ui, sans-serif';
+  await Promise.all([document.fonts.load('500 40px ' + SERIF), document.fonts.load('400 20px ' + SANS), document.fonts.load('600 20px ' + SANS)]).catch(() => {});
+  const photo = hasImg(m) ? await loadImg(imgSrc(m)).catch(() => null) : null;
+  const story = shape === 'story', W = 1080, H = story ? 1920 : 1080, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const g = cv.getContext('2d'), rr = (x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
+  g.fillStyle = '#efeee9'; g.fillRect(0, 0, W, H);
+  const stamp_ = (cx, cy, k) => { g.save(); g.translate(cx, cy); g.scale(k, k); g.rotate(6 * Math.PI / 180); g.fillStyle = '#fff0e0'; g.strokeStyle = '#c99a24'; g.lineWidth = 4; g.setLineDash([10, 7]); rr(-56, -68, 112, 136, 8); g.fill(); g.stroke(); g.setLineDash([]); g.fillStyle = '#ff9933'; g.beginPath(); g.moveTo(0, 26); g.bezierCurveTo(-46, -4, -30, -46, 0, -22); g.bezierCurveTo(30, -46, 46, -4, 0, 26); g.fill(); g.restore(); };
+  story ? stamp_(W - 150, 150, 1) : stamp_(W - 84, 78, 0.7);
+  const cw = story ? 880 : 860, pad = story ? 64 : 52, inner = cw - pad * 2, photoH = photo ? Math.round(inner * 3 / 4 * (story ? 1 : 0.62)) : 0;
+  const said = (m.title || m.text || '').trim(), words = said && m.type === 'quote' ? '“' + said + '”' : said, who = showWho ? (m.from || '').trim() : '';
+  const measure = (t, px) => { g.font = '500 ' + px + 'px ' + SERIF; return g.measureText(t).width; };
+  const sizes = story ? [64, 56, 48, 42, 36] : photo ? [44, 38, 34, 30] : [56, 48, 42, 36, 32], room = story ? (photo ? 560 : 1100) : photo ? 300 : 620;
+  const fit = words ? fitWords(measure, words, inner, px => Math.max(1, Math.floor(room / (px * 1.32))), sizes) : {px: sizes[0], lines: []};
+  const lh = Math.round(fit.px * 1.32), gap = 40, footH = 60, ch = pad + (photo ? photoH + gap : 0) + fit.lines.length * lh + (who ? 64 : 0) + gap + footH + pad;
+  g.save(); g.translate(W / 2, H / 2); g.rotate(-1.5 * Math.PI / 180); g.translate(-cw / 2, -ch / 2);
+  g.shadowColor = 'rgba(39,38,38,0.16)'; g.shadowBlur = 48; g.shadowOffsetY = 18; g.fillStyle = '#fffefb'; rr(0, 0, cw, ch, 28); g.fill(); g.shadowColor = 'transparent';
+  let y = pad;
+  if (photo){ g.save(); rr(pad, y, inner, photoH, 16); g.clip(); const k = Math.max(inner / photo.width, photoH / photo.height), dw = photo.width * k, dh = photo.height * k; g.drawImage(photo, pad + (inner - dw) / 2, y + (photoH - dh) / 2, dw, dh); g.restore(); y += photoH + gap; }
+  g.fillStyle = '#272626'; g.font = '500 ' + fit.px + 'px ' + SERIF; for (const l of fit.lines){ y += lh; g.fillText(l, pad, y - lh * 0.24); }
+  if (who){ g.fillStyle = '#4c5150'; g.font = '400 ' + (story ? 32 : 28) + 'px ' + SANS; y += 52; g.fillText('— ' + who, pad, y - 6); y += 12; }
+  y += gap; g.strokeStyle = '#cfcec7'; g.lineWidth = 2; g.setLineDash([8, 8]); g.beginPath(); g.moveTo(pad, y); g.lineTo(pad + inner, y); g.stroke(); g.setLineDash([]);
+  const fy = y + footH / 2 + 10; g.textBaseline = 'middle'; g.fillStyle = '#5f6766'; g.font = '400 ' + (story ? 30 : 26) + 'px ' + SANS; g.fillText(stamp(m), pad, fy);
+  g.textAlign = 'right'; g.fillStyle = '#2a4954'; g.font = '600 ' + (story ? 34 : 30) + 'px ' + SANS; g.fillText('Mira', pad + inner, fy);
+  const mw = g.measureText('Mira').width, sq = story ? 30 : 26; rr(pad + inner - mw - 12 - sq, fy - sq / 2, sq, sq, 7); g.fill(); g.restore();
+  return new Promise((ok, no) => { try { cv.toBlob(b => b ? ok(b) : no(new Error('no image')), 'image/jpeg', 0.92); } catch (e){ no(e); } });
+}
+function shareSheet(m){
+  if (!m) return;
+  closePop?.();
+  const phone = matchMedia('(max-width:900px)').matches, name = 'Mira ' + dateOf(m.when) + '.jpg';
+  let canShare = false; try { canShare = !!navigator.canShare?.({files:[new File([new Blob()], 'x.jpg', {type:'image/jpeg'})]}); } catch {}
+  const st = {shape:'story', who:true, blob:null, url:'', err:''}, d = document.createElement('dialog'), from = document.activeElement;
+  d.className = 'sharesheet'; d.setAttribute('aria-label', 'Share this memory'); document.body.append(d);
+  const close = () => { d.close(); d.remove(); if (st.url) URL.revokeObjectURL(st.url); from?.focus?.({preventScroll:true}); };
+  const first = phone && canShare;
+  const paint = () => {
+    d.innerHTML = `<div class="sharebox ${st.shape}"><div class="sharehead"><h2>Share this memory</h2><button class="act" type="button" data-s="x" aria-label="Close">${I('close')}</button></div>
+      <div class="sharepic">${st.url ? `<img src="${st.url}" alt="The picture you are about to share">` : '<span class="sharewait" aria-hidden="true"></span>'}</div>
+      <div class="shareside"><div class="seg" role="group" aria-label="Shape"><button type="button" data-s="story" aria-pressed="${st.shape === 'story'}">Story</button><button type="button" data-s="square" aria-pressed="${st.shape === 'square'}">Square</button></div>
+      ${m.from ? `<div class="shareopt"><span>Show who said it</span><button class="switch" type="button" role="switch" data-s="who" aria-checked="${st.who}" aria-label="Show who said it"></button></div>` : ''}
+      ${phone ? '' : `<p class="sharenote">${canShare ? 'Download saves a picture you can post anywhere. Share opens your computer’s share menu.' : 'Download saves a picture you can post anywhere.'}</p>`}
+      ${st.err ? `<p class="sharenote shareerr" role="alert">${st.err}</p>` : ''}
+      <div class="sharebtns"><button class="btn ${first ? 'ghost' : 'primary'}" type="button" data-s="save" ${st.blob ? '' : 'disabled'}>${I('download')}Download</button>${canShare ? `<button class="btn ${first ? 'primary' : 'ghost'}" type="button" data-s="share" ${st.blob ? '' : 'disabled'}>${I('share')}Share</button>` : ''}</div></div></div>`;
+  };
+  const make = () => { st.err = ''; drawCard(m, st.shape, st.who && !!m.from).then(b => { if (st.url) URL.revokeObjectURL(st.url); st.blob = b; st.url = URL.createObjectURL(b); paint(); }).catch(() => { st.err = 'Couldn’t make the picture. Try again.'; paint(); }); };
+  d.addEventListener('cancel', e => { e.preventDefault(); close(); });
+  d.addEventListener('click', async e => {
+    if (e.target === d) return close();
+    const k = e.target.closest('[data-s]')?.dataset.s; if (!k) return;
+    e.stopPropagation();
+    if (k === 'x') close();
+    else if (k === 'story' || k === 'square'){ st.shape = k; paint(); make(); }
+    else if (k === 'who'){ st.who = !st.who; paint(); make(); }
+    else if (k === 'save' && st.blob){ const a = Object.assign(document.createElement('a'), {href:st.url, download:name}); document.body.append(a); a.click(); a.remove(); }
+    else if (k === 'share' && st.blob){ try { await navigator.share({files:[new File([st.blob], name, {type:'image/jpeg'})]}); } catch (x){ if (x?.name !== 'AbortError'){ st.err = 'Couldn’t share just now. You can download it instead.'; paint(); } } }
+  });
+  paint(); d.showModal(); make();
+}
+const toastGo = () => { clearTimeout(toastTimer); toastTimer = setTimeout(() => $('#toast').innerHTML = '', toastMs); };
+function toast(msg, extra='', ms){
+  ($('#dlg').open ? $('#dlg') : document.body).append($('#toast')); // a modal dialog would otherwise cover it
+  $('#toast').innerHTML = `<div class="toast">${I('check')}<span>${E(msg)}</span>${extra}</div>`; toastMs = ms ?? (extra ? 9000 : 3500); toastGo();
+}
+// Undo waits for as long as you're pointing at it (a mouse: a tap never leaves)
+for (const ev of ['pointerover','focusin']) $('#toast').addEventListener(ev, e => { if (e.pointerType !== 'touch' && e.pointerType !== 'pen') clearTimeout(toastTimer); });
+for (const ev of ['pointerout','focusout']) $('#toast').addEventListener(ev, e => { if (e.pointerType !== 'touch' && e.pointerType !== 'pen') toastGo(); });
 function moveMem(id, sid){
   const m = items.find(x => x.id === id); if (!m || m.s === (sid || null)) return;
   const prev = m.s; m.s = sid || null; rerenderKeepScroll();
@@ -1838,7 +1907,7 @@ function moveMem(id, sid){
 function tagMem(id, t){ const m = items.find(x => x.id === id); if (!m || m.tags.includes(t)) return; m.tags.push(t); rerenderKeepScroll(); toast(`Tagged “${t}”.`); }
 
 /* ---------- Reader ---------- */
-const readerTags = m => `${labels(m).join('')}<button class="addtag" type="button" data-a="rtag:${m.id}" aria-haspopup="listbox">${I('tag')}Tag</button><button class="addtag" type="button" data-a="rwho:${m.id}" aria-haspopup="listbox">${I('person')}Person</button><button class="addtag" type="button" data-a="revent:${m.id}" aria-haspopup="listbox">${I('flag')}Chapter</button>`;
+const readerTags = m => `${labels(m).join('')}<button class="addtag" type="button" data-a="rtag:${m.id}" aria-haspopup="listbox" aria-label="Tag" title="Tag">${I('tag')}<span class="lbl">Tag</span></button><button class="addtag" type="button" data-a="rwho:${m.id}" aria-haspopup="listbox" aria-label="Person" title="Person">${I('person')}<span class="lbl">Person</span></button><button class="addtag" type="button" data-a="revent:${m.id}" aria-haspopup="listbox" aria-label="Chapter" title="Chapter">${I('chapter')}<span class="lbl">Chapter</span></button>`;
 /* ---------- Name a chapter: one day, or a stretch of time ---------- */
 function eventForm(ev, name = '', done){
   const d = $('#dlg'), today = isoDay(new Date()), one = ev ? oneDay(ev) : true, back = d.open && $('#rtags') ? $('#rtags').dataset.m : null;
@@ -1875,7 +1944,7 @@ function read(id){
   if (!d.open) readerFrom = lastA;
   $('#dlgc').innerHTML = `<div class="reader k-${m.type}" style="--c:${cOf(m)}"><div class="top"><div class="meta"><time>${E(dayStamp(m))}</time>${spaceTag(m)}${quietMark(m)}</div><button class="act" type="button" data-a="close" aria-label="Close">${I('close')}</button></div>
     <div class="readbody">${body(m)}</div><div class="taglist" id="rtags" data-m="${m.id}">${readerTags(m)}</div>
-    <div class="bar"><button class="btn ghost" type="button" data-a="fav:${m.id}" aria-pressed="${m.fav}">${I('heart', m.fav ? 'style="fill:var(--accent);stroke:var(--accent)"' : '')}${m.fav?'Favourite':'Add to favourites'}</button><button class="btn ghost" type="button" data-a="edit:${m.id}">${I('edit')}Edit</button><button class="btn ghost" type="button" data-a="rmove:${m.id}" aria-haspopup="listbox">${I('wall')}Move to a space</button><button class="btn ghost" type="button" data-a="rquiet:${m.id}">${I(m.quiet ? 'eye' : 'eyeoff')}${m.quiet ? 'Let it back in Moments' : 'Keep out of Moments'}</button><span style="flex:1"></span><button class="btn ghost danger" type="button" data-a="rdel:${m.id}">${I('trash')}Delete</button></div>${around(m)}</div>`;
+    ${(() => { const fl = m.fav ? 'Favourite' : 'Add to favourites', ql = m.quiet ? 'Let it back in Moments' : 'Keep out of Moments', L = t => `aria-label="${t}" title="${t}"`, W = t => `<span class="lbl">${t}</span>`; return `<div class="bar"><button class="btn ghost" type="button" data-a="fav:${m.id}" aria-pressed="${m.fav}" ${L(fl)}>${I('heart', m.fav ? 'style="fill:var(--accent);stroke:var(--accent)"' : '')}${W(fl)}</button><button class="btn ghost" type="button" data-a="share:${m.id}" aria-haspopup="dialog" ${L('Share')}>${I('share')}${W('Share')}</button><button class="btn ghost" type="button" data-a="edit:${m.id}" ${L('Edit')}>${I('edit')}${W('Edit')}</button><button class="btn ghost" type="button" data-a="rmove:${m.id}" aria-haspopup="listbox" ${L('Move to a space')}>${I('move')}${W('Move to a space')}</button><button class="btn ghost" type="button" data-a="rquiet:${m.id}" ${L(ql)}>${I(m.quiet ? 'eye' : 'eyeoff')}${W(ql)}</button><span style="flex:1"></span><button class="btn ghost danger" type="button" data-a="rdel:${m.id}" ${L('Delete')}>${I('trash')}${W('Delete')}</button></div>`; })()}${around(m)}</div>`;
   if (!d.open) d.showModal(); else focusKey(held);
 }
 // Around this time: only at the end of the memory, so it's there when she looks and never pushed at her
@@ -1937,7 +2006,7 @@ function drawCinema(fresh){
     : c.calm ? prev + `<button class="cbtn main" type="button" data-a="cnext">Next${I('next')}</button>`
     : prev + `<button class="cbtn main" type="button" data-a="cpause">${c.paused?I('play')+'Play':I('pause')+'Pause'}</button><button class="cbtn" type="button" data-a="cnext" aria-label="Next">${I('next')}</button>`;
   $('#overlay').innerHTML = `${c.calm ? '' : '<div class="cinescrim" data-a="cinscrim">'}<div class="cinema ${c.calm ? 'paper' : ''}" style="--c:${done ? 'var(--kw)' : cOf(m)}" role="dialog" aria-modal="true" aria-label="${c.calm ? 'Your proof' : 'Moments'}">
-    <div class="ctop"><div class="progress" aria-hidden="true">${c.list.map((_,i) => `<i class="${i<c.at?'done':i===c.at?'at':''}">${i===c.at?'<b id="bar"></b>':''}</i>`).join('')}</div>${done ? '' : '<button class="ghostbtn" type="button" data-a="cnot">Not this one</button>'}<button class="cbtn" type="button" data-a="cexit" aria-label="Close">${I('close')}</button></div>
+    <div class="ctop"><div class="progress" aria-hidden="true">${c.list.map((_,i) => `<i class="${i<c.at?'done':i===c.at?'at':''}">${i===c.at?'<b id="bar"></b>':''}</i>`).join('')}</div>${done ? '' : '<button class="ghostbtn" type="button" data-a="cnot">Not this one</button><button class="cbtn" type="button" data-a="cshare" aria-label="Share" title="Share">' + I('share') + '</button>'}<button class="cbtn" type="button" data-a="cexit" aria-label="Close">${I('close')}</button></div>
     <div class="slide ${fresh ? 'in' : ''}" aria-live="polite">${slide}</div><div class="cctrl">${ctrl}</div></div>${c.calm ? '' : '</div>'}`;
   ((key && $(`.cinema [data-a="${key}"]:not(:disabled)`)) || $('.cinema .cbtn.main')).focus({preventScroll:true});
 }
@@ -1953,9 +2022,10 @@ function exitCinema(){ cancelAnimationFrame(cin?.raf); cin = null; $('#overlay')
 /* ---------- Proof: for a hard day. She says what she needs to hear and her own words answer. It waits to be asked. ---------- */
 const has = (m, ...t) => t.some(x => m.tags.includes(x));
 const NEEDS = [
-  {t:'That I’m good at what I do', end:'You did all of this.', pick:m => (m.type === 'win' && has(m,'Work','Freelance','Learning')) || (m.type === 'quote' && has(m,'Work'))},
-  {t:'That I’m loved', end:'They meant every word.', pick:m => m.type === 'quote' && !has(m,'Work','Amma’s health')},
-  {t:'That I’ve been brave before', end:'You’ve done hard things before.', pick:m => has(m,'Courage','Health') || (m.type === 'quote' && /brave|proud|strong|handling/i.test(m.text))},  {t:'Something small and good', end:'Small, and real.', pick:m => m.s === 'little' && !has(m,'Amma’s health','Baby plans')},
+  {t:'That I’m good at what I do', end:'You did all of this.', pick:m => has(m,'Work','Teaching') || (m.type === 'quote' && /team|meeting|cookies|Saturdays/i.test(m.text))},
+  {t:'That I’m loved', end:'They meant every word.', pick:m => m.type === 'quote' && !/team|meeting/i.test(m.text)},
+  {t:'That I’ve been brave before', end:'You’ve done hard things before.', pick:m => m.s === 'through' || (m.type === 'quote' && /proud|holding|patient/i.test(m.text))},
+  {t:'Something small and good', end:'Small, and real.', pick:m => m.s === 'kids' || m.s === 'kitchen'},
 ];
 function askProof(){
   cinFrom ||= lastA; behind(true);
@@ -2006,7 +2076,7 @@ function firstKept(){
 function openMenu(){
   closeMenu(); const m = document.createElement('div'); m.className = 'menu'; m.id = 'menu'; m.setAttribute('role','menu'); m.setAttribute('aria-label','You');
   m.innerHTML = `<div class="mrow" role="group" aria-label="Appearance"><span>Appearance</span><div class="seg">${[['light','Day'],['night','Night'],['auto','Auto']].map(([k,t]) => `<button role="menuitemradio" type="button" data-a="mtheme:${k}" aria-checked="${state.theme===k}">${t}</button>`).join('')}</div></div>`
-    + `<button role="menuitem" type="button" data-a="go:journey" ${state.view==='journey'?'aria-current="page"':''}>${I('journey')}Your journey</button><button role="menuitem" type="button" data-a="go:chapters" ${state.view==='chapters'?'aria-current="page"':''}>${I('flag')}Chapters</button><button role="menuitem" type="button" data-a="go:settings" ${state.view==='settings'?'aria-current="page"':''}>${I('settings')}Settings</button><hr><button role="menuitem" type="button" data-a="soon:signout">${I('out')}Sign out</button>`;
+    + `<button role="menuitem" type="button" data-a="go:journey" ${state.view==='journey'?'aria-current="page"':''}>${I('journey')}Your journey</button><button role="menuitem" type="button" data-a="go:chapters" ${state.view==='chapters'?'aria-current="page"':''}>${I('chapter')}Chapters</button><button role="menuitem" type="button" data-a="go:settings" ${state.view==='settings'?'aria-current="page"':''}>${I('settings')}Settings</button><hr><button role="menuitem" type="button" data-a="soon:signout">${I('out')}Sign out</button>`;
   $('.mewrap').appendChild(m); $('.me').setAttribute('aria-expanded', 'true'); m.querySelector('button').focus();
 }
 const delBtn = id => `<button class="mdelete" type="button" data-a="sdelete:${id}" ${SPACES.length === 1 ? 'disabled title="Keep at least one space."' : ''}>${I('trash')}Delete space</button>`;
@@ -2017,7 +2087,7 @@ function deleteSpace(id){
   SPACES.splice(at, 1); closeMenu();
   state.undoSpace = {it, at, held};
   if (state.view === 'space:' + id) go('home'); else rerenderKeepScroll();
-  toast(held.length ? `Deleted “${E(it.name)}”. Its memories are still here.` : `Deleted “${E(it.name)}”.`, '<button class="chip" type="button" data-a="undospace">Undo</button>');
+  toast(held.length ? `Deleted “${E(it.name)}”. Its memories are still here.` : `Deleted “${E(it.name)}”.`, '<button class="chip" type="button" data-a="undospace">Undo</button>', 1000);
 }
 function openSpaceMenu(id, anchor){
   closeMenu(); const s = sp(id); if (!s) return;
@@ -2035,7 +2105,7 @@ function openSpaceMenu(id, anchor){
 }
 // thin: a rail of icons; each one says its name as a tooltip
 const thinLabels = () => document.querySelectorAll('#nav button').forEach(b => { if (!b.classList.contains('postnav')) b.title = b.querySelector('span')?.textContent || ''; });
-function setSide(thin){ state.sideHidden = thin; $('.app').classList.toggle('noside', thin); const t = $('.sidetoggle'); t.setAttribute('aria-expanded', !thin); t.setAttribute('aria-label', thin ? 'Open the sidebar' : 'Make the sidebar thin'); $('.me').setAttribute('aria-label', thin ? 'Ananya: appearance, your journey, settings' : ''); if (!thin) $('.me').removeAttribute('aria-label'); render(); }
+function setSide(thin){ state.sideHidden = thin; $('.app').classList.toggle('noside', thin); const t = $('.sidetoggle'); t.setAttribute('aria-expanded', !thin); t.setAttribute('aria-label', thin ? 'Open the sidebar' : 'Make the sidebar thin'); $('.me').setAttribute('aria-label', thin ? 'Nisha: appearance, your journey, settings' : ''); if (!thin) $('.me').removeAttribute('aria-label'); render(); }
 function moveSpace(id, before){ const it = SPACES.find(s => s.id === id); if (!it || id === before) return; SPACES.splice(SPACES.indexOf(it), 1); const at = before ? SPACES.findIndex(s => s.id === before) : -1; SPACES.splice(at < 0 ? SPACES.length : at, 0, it); rerenderKeepScroll(); }
 function closeMenu(){ $('#menu')?.remove(); $('.me')?.setAttribute('aria-expanded', 'false'); }
 
@@ -2060,7 +2130,7 @@ document.addEventListener('click', e => {
     case 'edit': editMem(find(rest)); break;
     case 'rmove': { const m = find(rest); listPop(b, {src:'move', label:'Move to a space', header:'Move to', rows:() => spaceRows(m.s), pick:x => { moveMem(m.id, x.id); refreshAll(m); }}); break; }
     case 'rquiet': { const m = find(rest); if (m.quiet) unquiet(m); else quietly(m); refreshAll(m); break; }
-    case 'rdel': { const m = find(rest); m.hidden = true; $('#dlg').close(); rerenderKeepScroll(); toast('Deleted.', `<button class="chip" type="button" data-a="undo:${m.id}">Undo</button>`); break; }
+    case 'rdel': { const m = find(rest); m.hidden = true; $('#dlg').close(); rerenderKeepScroll(); toast('Deleted.', `<button class="chip" type="button" data-a="undo:${m.id}">Undo</button>`, 1000); break; }
     case 'aroundtgl': { state.aroundOpen = !state.aroundOpen; const id = $('#dlg [data-a^="rdel:"]')?.dataset.a.slice(5); if (id) read(id); break; }
     case 'playch': playList(chapterBest(rest, 12), {end:`That was “${evOf(rest).name}”.`}); break;
     case 'evnew': eventForm(null, '', e => { state.chapter = e.id; state.week = null; state.year = e.from.getFullYear(); rerenderKeepScroll(); toast(`“${e.name}” is on your journey now.`); }); break;
@@ -2096,9 +2166,12 @@ document.addEventListener('click', e => {
     case 'rnotwho': { const p = state.rem?.[state.ri]?.people[0]; if (p) quietAll(visible().filter(x => x.people.includes(p)), `with ${p}`); rerenderKeepScroll(); break; }
     case 'rnotev': { const e = evOf(state.rem?.[state.ri]?.ev); if (e) quietAll(visible().filter(x => inEvent(x, e)), `from ${e.name}`); rerenderKeepScroll(); break; }
     case 'unquietall': (state.lastQuiet || []).forEach(x => { x.quiet = false; }); state.lastQuiet = null; toast('They can come back again.'); rerenderKeepScroll(); break;
-    case 'rmenu': if (hadPop !== 'rmenu') listPop(b, {src:'rmenu', label:'Remember this', header:'This slideshow', rows:() => { const m = state.rem?.[state.ri], p = m?.people[0], e = evOf(m?.ev); return [{k:'rnot', html:`${I('eyeoff','style="width:16px;height:16px"')}Not this one`}, ...(p ? [{k:'rnotwho', html:`${I('person','style="width:16px;height:16px"')}Not memories with ${E(p)}`}] : []), ...(e ? [{k:'rnotev', html:`${I('flag','style="width:16px;height:16px"')}Not from ${E(e.name)}`}] : []), {k:'rshuffle', html:`${I('shuffle','style="width:16px;height:16px"')}Pick ten others`}, {k:'full', html:`${I('play','style="width:16px;height:16px"')}Play them all`}]; },
+    case 'rmenu': if (hadPop !== 'rmenu') listPop(b, {src:'rmenu', label:'Remember this', header:'This slideshow', rows:() => { const m = state.rem?.[state.ri], p = m?.people[0], e = evOf(m?.ev); return [{k:'rnot', html:`${I('eyeoff','style="width:16px;height:16px"')}Not this one`}, ...(p ? [{k:'rnotwho', html:`${I('person','style="width:16px;height:16px"')}Not memories with ${E(p)}`}] : []), ...(e ? [{k:'rnotev', html:`${I('chapter','style="width:16px;height:16px"')}Not from ${E(e.name)}`}] : []), {k:'rshuffle', html:`${I('shuffle','style="width:16px;height:16px"')}Pick ten others`}, {k:'full', html:`${I('play','style="width:16px;height:16px"')}Play them all`}]; },
       pick:r => r.k === 'full' ? playList(state.rem.slice(state.ri).concat(state.rem.slice(0, state.ri))) : document.dispatchEvent(Object.assign(new Event('remact'), {k:r.k})) }); break;
-    case 'lookback': playList(remPicks()); break;
+    case 'lookback': { const l = remPicks(), at = (state.remAt || 0) % l.length; playList([...l.slice(at), ...l.slice(0, at)]); break; }
+    case 'remnext': state.remAt = ((state.remAt || 0) + 1) % remPicks().length; render(); focusKey('remnext'); break;
+    case 'mhome': if (state.view === 'home') location.reload(); else go('home'); break;
+    case 'mset': go(state.view === 'settings' ? (state.before || 'home') : 'settings'); break;
     case 'fav': { const m = find(rest); m.fav = !m.fav; refreshAll(m); break; }
     case 'read': read(rest); break;
     case 'close': $('#dlg').close(); break;
@@ -2111,6 +2184,14 @@ document.addEventListener('click', e => {
     case 'week': state.week = state.week === rest ? null : rest; rerenderKeepScroll(); { const p = $('#weekpanel'); if (p.getBoundingClientRect().top > innerHeight - 240) p.scrollIntoView({behavior:reduceMotion.matches ? 'auto' : 'smooth', block:'start'}); } break;
     case 'chapter': { state.chapter = state.chapter === rest ? null : rest; state.week = null; if (state.chapter) state.year = evEnd(evOf(rest)).getFullYear(); rerenderKeepScroll(); break; }
     case 'cpause': cin.paused = !cin.paused; drawCinema(); break;
+    case 'cshare': cin.paused = true; drawCinema(); shareSheet(cin.list[cin.at]); break;
+    case 'share': shareSheet(find(rest)); break;
+    case 'mic': micStart(b); break;
+    case 'vmode': if (vrec){ vrec.mode = rest; vrec.tools.querySelectorAll('.vstrip .seg button').forEach(x => x.setAttribute('aria-pressed', x.dataset.a === 'vmode:' + rest)); } break;
+    case 'vcancel': micEnd(false); break;
+    case 'vdone': micEnd(true); break;
+    case 'vdrop': draft.voice = 0; saveDraft(); paintThumbs(); updKeep(); break;
+    case 'vplay': e.stopPropagation(); vToggle(b); break;
     case 'cnext': cinMove(1); break;
     case 'cprev': cinMove(-1); break;
     case 'cexit': exitCinema(); break;

@@ -57,7 +57,7 @@ interface StoreApi {
   /** `tooBig`: photos over the upload limit that couldn't be made smaller, left out. */
   importAll(found: ImportParsed): Promise<{ added: number; tooBig: number }>;
   eraseAll(): Promise<void>;
-  /** Take the examples away, with their events. */
+  /** Take the examples away, with their spaces and events. */
   removeSamples(): Promise<void>;
   /** Re-read from the server (e.g. after the native app saved something). */
   refresh(): Promise<void>;
@@ -411,10 +411,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }
       for (const e of eventRef.current.filter((x) => x.id.startsWith(EXAMPLE_EVENT)))
         unwrap(await api.events.remove(e.id));
+      // The examples' own spaces go too; left with only Kind Words, she gets the starting four.
+      await setSpaces((list) => {
+        const mine = list.filter((x) => !x.id.startsWith(EXAMPLE_EVENT));
+        return mine.length === 1 && mine[0]?.id === 'kind' && mine.length < list.length
+          ? [...DEFAULT_SPACES]
+          : mine;
+      });
     } finally {
       await refresh();
     }
-  }, [refresh, setMems]);
+  }, [refresh, setMems, setSpaces]);
 
   const eraseAll = useCallback(async () => {
     unwrap(await api.account.eraseData());

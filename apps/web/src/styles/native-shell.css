@@ -1,14 +1,10 @@
 /*
- * Inside the Expo app's WebView (<html data-shell="native">). The native shell supplies the tab
- * bar and safe areas, so the page drops its own.
+ * Inside the Expo app's WebView (<html data-shell="native">). The page keeps its own tab bar,
+ * as designed; the native shell only adds the top safe area.
  */
 
 :root[data-shell='native'] {
   -webkit-tap-highlight-color: transparent;
   -webkit-touch-callout: none;
   overscroll-behavior: none;
-}
-
-:root[data-shell='native'] .tabs {
-  display: none;
 }

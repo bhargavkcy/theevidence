@@ -13,24 +13,9 @@ function fromPage(message: OutgoingToNative) {
 describe('actionFor', () => {
   it('maps every web request to a native action', () => {
     expect(actionFor(fromPage({ type: 'READY', payload: {} }))).toEqual({ kind: 'webReady' });
-    expect(actionFor(fromPage({ type: 'OPEN_SETTINGS', payload: {} }))).toEqual({
-      kind: 'openTab',
-      tab: 'settings',
-    });
-    expect(actionFor(fromPage({ type: 'OPEN_PROFILE', payload: {} }))).toEqual({
-      kind: 'openTab',
-      tab: 'settings',
-    });
     expect(
-      actionFor(fromPage({ type: 'OPEN_NATIVE_SCREEN', payload: { screen: 'post' } })),
-    ).toEqual({
-      kind: 'openTab',
-      tab: 'post',
-    });
-    expect(actionFor(fromPage({ type: 'NAVIGATE_TO_TAB', payload: { tab: 'search' } }))).toEqual({
-      kind: 'openTab',
-      tab: 'search',
-    });
+      actionFor(fromPage({ type: 'APPEARANCE_CHANGED', payload: { appearance: 'dark' } })),
+    ).toEqual({ kind: 'appearance', appearance: 'dark' });
     expect(actionFor(fromPage({ type: 'REQUEST_NOTIFICATION_PERMISSION', payload: {} }))).toEqual({
       kind: 'requestNotifications',
     });

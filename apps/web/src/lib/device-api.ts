@@ -229,6 +229,9 @@ async function answer(url: URL, init: RequestInit): Promise<Response> {
     return Response.json({ user });
   }
 
+  // No server here: voice notes take their words from the browser instead.
+  if (area === 'voice')
+    return fail(503, API_ERROR.unavailable, 'Voice notes are written on this device.');
   if (area === 'memories' && id === 'deleted' && method === 'GET') {
     await purge();
     const deleted = await all<DeletedMemory>('deleted');

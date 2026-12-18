@@ -10,6 +10,7 @@
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run dev",
+    "devices": "node tools/devices/serve.mjs",
     "lint": "eslint .",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",

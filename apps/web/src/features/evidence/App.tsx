@@ -15,6 +15,7 @@ import { LockScreen } from './components/LockScreen';
 import { Favourites, Moments, PostPage, Search, SpaceChips, SpacePage } from './components/Pages';
 import { Pop } from './components/Pop';
 import { Modal } from './components/Reader';
+import { ShareSheet } from './components/ShareSheet';
 import { SettingsPage } from './components/SettingsPage';
 import { PhoneHeader, PlacesSheet, Sidebar, Tabs } from './components/Shell';
 import { Welcome } from './components/Welcome';
@@ -40,6 +41,7 @@ import {
   type PostDraft,
 } from './lib/draft';
 import { uid } from './lib/format';
+import { putPhoto } from './lib/db';
 import { exifDate, fitUpload } from './lib/images';
 import {
   cleanName,
@@ -57,6 +59,7 @@ import {
   type Filter,
   type Mem,
 } from './lib/memory';
+import { SAMPLES_SET } from './lib/sections';
 import { getSettings, resetSettings, setSettings, useSettings } from './lib/settings';
 import { useStore } from './lib/store';
 
@@ -86,8 +89,12 @@ interface Said {
   text: string;
   actions: ReactNode;
   key: number;
+  /** How long it stays when no one is pointing at it. */
+  ms?: number | undefined;
 }
 
+/** A delete's Undo leaves after a second, unless she is pointing at it. */
+const GONE = 1000;
 const FAILED = 'Couldn’t save just now. Nothing changed.';
 const types = (e: DragEvent) => [...(e.dataTransfer?.types ?? [])];
 const at = (e: Event, sel: string) =>
@@ -95,7 +102,7 @@ const at = (e: Event, sel: string) =>
 
 function Toast({ said, hush }: { said: Said; hush: () => void }) {
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const ms = said.actions ? 9000 : 3500;
+  const ms = said.ms ?? (said.actions ? 9000 : 3500);
   const start = useCallback(() => {
     clearTimeout(timer.current);
     timer.current = setTimeout(hush, ms);
@@ -106,8 +113,14 @@ function Toast({ said, hush }: { said: Said; hush: () => void }) {
   }, [start, said.key]);
   const hold = () => clearTimeout(timer.current);
   return (
-    // Undo waits for as long as she is pointing at it.
-    <div className="toast" onMouseEnter={hold} onFocus={hold} onMouseLeave={start} onBlur={start}>
+    // Undo waits for as long as she is pointing at it (a mouse: a tap never leaves).
+    <div
+      className="toast"
+      onPointerEnter={(e) => e.pointerType === 'mouse' && hold()}
+      onPointerLeave={(e) => e.pointerType === 'mouse' && start()}
+      onFocus={hold}
+      onBlur={start}
+    >
       <Icon name="check" />
       <span>{said.text}</span>
       {said.actions}
@@ -145,6 +158,7 @@ export default function App({ initialOverlay = null }: AppProps) {
     initialOverlay === 'help' ? { kind: 'talk' } : null,
   );
   const [places, setPlaces] = useState(false);
+  const [sharing, setSharing] = useState<string | null>(null);
   const [said, setSaid] = useState<Said | null>(null);
   const picker = useRef<HTMLInputElement>(null);
   const scrolls = useRef(new Map<View, number>());
@@ -169,7 +183,9 @@ export default function App({ initialOverlay = null }: AppProps) {
 
   const loaded = ready && !loadError;
   // With no backend the site is a showcase: the first visit opens with the examples in it.
-  const showExamples = DEVICE_ONLY && !settings.examples;
+  const showExamples =
+    DEVICE_ONLY &&
+    (!settings.examples || (settings.examplesSet < SAMPLES_SET && memories.some((m) => m.isExample)));
   useEffect(() => {
     if (!loaded || welcome !== null) return;
     const samples = new URL(location.href).searchParams.get('samples') === '1';
@@ -190,7 +206,8 @@ export default function App({ initialOverlay = null }: AppProps) {
   }, [mems]);
 
   const say = useCallback(
-    (text: string, actions: ReactNode = null) => setSaid({ text, actions, key: Date.now() }),
+    (text: string, actions: ReactNode = null, ms?: number) =>
+      setSaid({ text, actions, key: Date.now(), ms }),
     [],
   );
   const hush = useCallback(() => setSaid(null), []);
@@ -291,7 +308,7 @@ export default function App({ initialOverlay = null }: AppProps) {
     const d = { ...asked, photos: getDraft().photos };
     const id = uid();
     const text = d.text.trim();
-    if ((!text && !d.photos.length) || text.length > LIMIT)
+    if ((!text && !d.photos.length && !d.voice) || text.length > LIMIT)
       return { ok: false, error: 'It’s a little too long. Nothing has been cut.' };
     const extra = d.extra.trim();
     const [first = '', ...rest] = text.split('\n');
@@ -309,6 +326,17 @@ export default function App({ initialOverlay = null }: AppProps) {
           : undefined;
     const now = new Date();
     postingNow.current = true;
+    // The voice note goes first: a memory that points at a missing recording is worse.
+    let voice: { id: string; ms: number } | undefined;
+    if (d.voice) {
+      voice = { id: uid(), ms: d.voice.ms };
+      try {
+        await putPhoto(voice.id, 'original', d.voice.blob);
+      } catch {
+        postingNow.current = false;
+        return { ok: false, error: 'Couldn’t keep the voice note. Try again.' };
+      }
+    }
     setPosting(id);
     const kept = await create(
       {
@@ -328,6 +356,7 @@ export default function App({ initialOverlay = null }: AppProps) {
         isFavorite: false,
         isQuiet: d.quiet,
         isExample: false,
+        voice,
       },
       d.photos.map((p) => p.file),
     ).finally(() => {
@@ -424,6 +453,7 @@ export default function App({ initialOverlay = null }: AppProps) {
         chip('Undo', () => {
           undo().catch(() => say('Couldn’t undo just now. Check your connection, then try again.'));
         }),
+        GONE,
       );
     } catch {
       say('Couldn’t delete just now. Nothing changed.');
@@ -553,6 +583,7 @@ export default function App({ initialOverlay = null }: AppProps) {
             else held.forEach((m) => void live.current?.change(m, { space: id }));
           });
         }),
+        GONE,
       );
     },
     moveSpace: (id, before) =>
@@ -600,12 +631,17 @@ export default function App({ initialOverlay = null }: AppProps) {
       setDialog(d);
     },
     play: (list) => setFull({ kind: 'play', show: list, key: Date.now() }),
+    share: (id) => {
+      setPopSpec(null);
+      setSharing(id);
+    },
     ask: () => setFull({ kind: 'ask' }),
     talk: () => setFull({ kind: 'talk' }),
     addFiles,
     pickFiles: () => picker.current?.click(),
   };
-  const busy = !!(dialog || full || places || locked || welcome !== false);
+  const shared = sharing ? byId.get(sharing) : undefined;
+  const busy = !!(dialog || full || places || sharing || locked || welcome !== false);
   const state = useRef({ busy, welcome });
   useLayoutEffect(() => {
     live.current = ev;
@@ -810,13 +846,13 @@ export default function App({ initialOverlay = null }: AppProps) {
       // Loaded only when asked for, so the examples stay out of everyone else's download.
       const { loadSamples } = await import('./lib/samples');
       await removeSamples(); // an older set, or one cut short by a reload
-      await loadSamples(create, keepEvent);
-      setSettings({ examples: true });
+      await loadSamples(create, keepEvent, store.setSpaces);
+      setSettings({ examples: true, examplesSet: SAMPLES_SET });
       say('Examples added. You can remove them in Settings.');
     } finally {
       samplesBusy.current = false;
     }
-  }, [create, keepEvent, removeSamples, say]);
+  }, [create, keepEvent, removeSamples, say, store.setSpaces]);
 
   useEffect(() => {
     if (welcome !== false) return;
@@ -887,7 +923,9 @@ export default function App({ initialOverlay = null }: AppProps) {
       return;
     }
     forgetThisPerson();
-    location.assign(ROUTES.login);
+    // In the phone app, its own sign-in screen takes over.
+    if (isInNativeApp()) sendToNative({ type: 'AUTH_REQUIRED', payload: {} });
+    else location.assign(ROUTES.login);
   };
 
   /* ---------- On screen ---------- */
@@ -937,7 +975,7 @@ export default function App({ initialOverlay = null }: AppProps) {
       <div className={`app${sideHidden ? ' noside' : ''}`} inert={covered}>
         <Sidebar signOut={signOut} />
         <main className={here ? 'tinted' : ''} style={here ? tint(here.color) : {}}>
-          <PhoneHeader openPlaces={() => setPlaces(true)} />
+          <PhoneHeader />
           <div id="view" tabIndex={-1} style={{ outline: 0 }}>
             {page === 'home' && <Home />}
             {page === 'post' && <PostPage done={done} setDone={setDone} />}
@@ -952,7 +990,7 @@ export default function App({ initialOverlay = null }: AppProps) {
         </main>
       </div>
       <div inert={covered}>
-        <Tabs />
+        <Tabs openPlaces={() => setPlaces(true)} />
       </div>
       {places && <PlacesSheet close={() => setPlaces(false)} />}
       {full?.kind === 'play' && (
@@ -982,6 +1020,7 @@ export default function App({ initialOverlay = null }: AppProps) {
       ) : (
         layers
       )}
+      {shared && <ShareSheet m={shared} close={() => setSharing(null)} />}
       <input
         ref={picker}
         type="file"

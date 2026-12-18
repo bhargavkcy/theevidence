@@ -16,6 +16,8 @@ export const ApiErrorSchema = z.object({
 
 export const OkResponseSchema = z.object({ ok: z.literal(true) });
 export const UserResponseSchema = z.object({ user: UserSchema });
+/** Words from a voice note: transcribed, then tidied. */
+export const VoiceTextResponseSchema = z.object({ text: z.string().max(20_000) });
 
 /** GET /memories. Items are checked one by one by the client, so one bad record can't hide the rest. */
 export const MemoryPageResponseSchema = z.object({

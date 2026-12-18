@@ -25,6 +25,13 @@ export interface Photo {
   hasPreview: boolean;
 }
 
+/** A kept recording, stored with the photos under its own id. */
+export interface VoiceNote {
+  id: string;
+  /** Length in milliseconds. */
+  ms: number;
+}
+
 export interface Memory {
   id: string;
   kind: MemoryKind;
@@ -32,6 +39,7 @@ export interface Memory {
   title: string;
   text: string;
   photos: Photo[];
+  voice?: VoiceNote | undefined;
   tags: string[];
   /** People added with @. */
   people: string[];

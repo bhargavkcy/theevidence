@@ -45,7 +45,7 @@ export function photosRoutes(deps: AppDeps): Router {
         throw new HttpError(
           415,
           API_ERROR.unsupportedMedia,
-          'That file is not a photo Mira can keep. Try a JPEG, PNG, HEIC or WebP.',
+          'That file is not a photo or voice note Mira can keep. Try a JPEG, PNG, HEIC or WebP.',
         );
       }
       const [photoId = '', variant = ''] = key.split(':');
@@ -59,8 +59,8 @@ export function photosRoutes(deps: AppDeps): Router {
     const file = await photos.open(userIdOf(req), photoId, variant);
     if (!file) throw notFound('Photo');
     res.set({
-      // Files from before the upload check may be anything; only an image type is passed on.
-      'Content-Type': file.type.startsWith('image/') ? file.type : 'application/octet-stream',
+      // Files from before the upload check may be anything; only an image or audio type is passed on.
+      'Content-Type': /^(image|audio)\//.test(file.type) ? file.type : 'application/octet-stream',
       'Content-Length': String(file.length),
       'Cache-Control': 'private, max-age=86400',
       'X-Content-Type-Options': 'nosniff',

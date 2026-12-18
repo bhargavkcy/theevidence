@@ -56,6 +56,14 @@ describe('photoTypeOf', () => {
     expect(photoTypeOf(Buffer.from('<svg onload=alert(1)>'))).toBeNull();
     expect(photoTypeOf(Buffer.alloc(0))).toBeNull();
   });
+
+  it('knows a kept voice note too', () => {
+    expect(photoTypeOf(Buffer.from('1a45dfa3', 'hex'))).toBe('audio/webm');
+    expect(photoTypeOf(Buffer.from('OggS\0', 'latin1'))).toBe('audio/ogg');
+    expect(photoTypeOf(isoBox('M4A ', 'M4A ', 'mp42'))).toBe('audio/mp4');
+    expect(photoTypeOf(Buffer.from('RIFF\0\0\0\0WAVEfmt ', 'latin1'))).toBe('audio/wav');
+    expect(photoTypeOf(Buffer.from('ID3\x04', 'latin1'))).toBe('audio/mpeg');
+  });
 });
 
 describe('photos', () => {

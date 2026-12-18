@@ -23,7 +23,19 @@ export function photoTypeOf(b: Buffer): string | null {
     if (brands.some((x) => x === 'avif' || x === 'avis')) return 'image/avif';
     if (brands.some((x) => HEIC_BRANDS.has(x))) return 'image/heic';
     if (brands.some((x) => x === 'mif1' || x === 'msf1')) return 'image/heif';
+    // A voice note recorded by Safari.
+    if (brands.some((x) => x === 'M4A ' || x === 'mp42' || x === 'isom')) return 'audio/mp4';
   }
+  return audioTypeOf(b);
+}
+
+/** A kept voice note's real type from its first bytes (Chrome and Firefox record WebM or Ogg). */
+function audioTypeOf(b: Buffer): string | null {
+  const ascii = (from: number, to: number): string => b.toString('latin1', from, to);
+  if (b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3) return 'audio/webm';
+  if (ascii(0, 4) === 'OggS') return 'audio/ogg';
+  if (ascii(0, 4) === 'RIFF' && ascii(8, 12) === 'WAVE') return 'audio/wav';
+  if (ascii(0, 3) === 'ID3' || (b[0] === 0xff && ((b[1] ?? 0) & 0xe0) === 0xe0)) return 'audio/mpeg';
   return null;
 }
 

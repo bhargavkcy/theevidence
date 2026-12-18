@@ -6,8 +6,8 @@ export { API_CONFIG } from './api/api-config';
 export { API_ENDPOINTS } from './api/api-endpoints';
 export type { PhotoVariant } from './api/api-endpoints';
 
-export { ROUTES, PUBLIC_ROUTES, MOBILE_TABS } from './navigation/navigation-config';
-export type { RoutePath, ShellOverlay, TabKey } from './navigation/navigation-config';
+export { ROUTES, PUBLIC_ROUTES } from './navigation/navigation-config';
+export type { RoutePath, ShellOverlay } from './navigation/navigation-config';
 
 export { COLORS } from './theme/colors';
 export type { ColorScheme, Palette } from './theme/colors';
