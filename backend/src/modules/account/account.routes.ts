@@ -1,24 +1,18 @@
 /**
- * "Erase everything" (PRD P5): removes every post, undo copy, meta record and image the user
- * has stored. The account itself stays so they are not signed out mid-flow.
+ * "Erase everything" (PRD P5). The account itself stays so she is not signed out mid-flow.
  */
 
 import { Router } from 'express';
 import { userIdOf } from '../../middleware/auth';
 import type { AppDeps } from '../../types/deps';
-import { createMediaRepository } from '../media/media.repository';
-import { createPostsRepository } from '../posts/posts.repository';
+import { createAccountService } from './account.service';
 
-export function accountRoutes({ db }: AppDeps): Router {
-  const posts = createPostsRepository(db);
-  const media = createMediaRepository(db);
+export function accountRoutes(deps: AppDeps): Router {
+  const service = createAccountService(deps);
   const router = Router();
 
   router.delete('/data', async (req, res) => {
-    const userId = userIdOf(req);
-    await posts.removeAllForUser(userId);
-    await db.meta.deleteMany({ userId });
-    await media.deleteAllForUser(userId);
+    await service.eraseData(userIdOf(req));
     res.json({ ok: true });
   });
 

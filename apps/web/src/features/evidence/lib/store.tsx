@@ -8,73 +8,67 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import type { ApiResult } from '@evidence/api-client';
+import { APP_CONFIG } from '@evidence/config';
+import { API_ERROR } from '@evidence/constants';
 import {
-  deletePost,
-  eraseEverything,
-  getAllPosts,
-  putBlob,
-  putPost,
-  restoreTombstone,
-  SCHEMA,
-  StorageError,
-} from './db';
+  DEFAULT_SPACES,
+  type Memory,
+  type MemoryEvent,
+  type Photo,
+  type Space,
+} from '@evidence/core';
+import { api } from '@/lib/api';
 import { forgetAllUrls, forgetUrls, seedUrl } from './blobUrl';
-import { processImage } from './images';
-import { toISODate, todayISO, uid } from './format';
-import type { ImageRef, Post, SectionId } from './types';
+import { putPhoto, StorageError, unwrap } from './db';
+import { restoreStopped, type ImportParsed } from './exportZip';
+import { fitUpload, processImage } from './images';
+import { EXAMPLE_EVENT } from './sections';
+import { uid } from './format';
 
-export interface Draft {
-  /** Chosen by the caller when it saves details about the post alongside it. */
-  id?: string | undefined;
-  section: SectionId;
-  flair: string | null;
-  flairs?: string[] | undefined;
-  title: string;
-  body: string;
-  files: File[];
-  people: string[];
-  metAt?: string | undefined;
-  occurredAt?: string | undefined;
-  favorite?: boolean | undefined;
-  /** Kept, but never brought back on its own. */
-  resting?: boolean | undefined;
-  sample?: boolean | undefined;
-}
-
+/** Everything about a new memory except what saving it fills in. */
+export type NewMemory = Omit<Memory, 'photos' | 'createdAt' | 'updatedAt'>;
 export type SaveResult =
-  { ok: true; post: Post; warning?: string | undefined } | { ok: false; error: string };
+  | { ok: true; memory: Memory; warning?: string | undefined }
+  | { ok: false; error: string };
+/** `conflict`: another device saved a newer copy, which is now on screen instead. */
+export type Saved = 'ok' | 'failed' | 'conflict';
 
 interface StoreApi {
-  posts: Post[];
+  memories: Memory[];
+  /** As stored. Empty means she still has the starting four (DEFAULT_SPACES). */
+  spaces: Space[];
+  events: MemoryEvent[];
+  /** The newest copy, even before the next render. */
+  findEvent(id: string | null): MemoryEvent | undefined;
   ready: boolean;
   /** Boot read failed — data may exist but can't be shown. */
   loadError: string | null;
-  create(d: Draft): Promise<SaveResult>;
-  update(id: string, patch: Partial<Post>): Promise<boolean>;
+  create(m: NewMemory, files: File[]): Promise<SaveResult>;
+  update(id: string, patch: Partial<Memory>): Promise<Saved>;
   /** Delete; returns an undo() that restores it. */
   remove(id: string): Promise<(() => Promise<void>) | null>;
-  importPosts(posts: Post[], blobs: Map<string, Blob>): Promise<number>;
+  /** Bring one back from the 30-day bin. False when it is no longer there. */
+  restore(id: string): Promise<boolean>;
+  /** Change her spaces. The starting four are written down the first time. */
+  setSpaces(change: (list: Space[]) => Space[]): Promise<boolean>;
+  saveEvent(e: MemoryEvent): Promise<boolean>;
+  removeEvent(id: string): Promise<boolean>;
+  /** `tooBig`: photos over the upload limit that couldn't be made smaller, left out. */
+  importAll(found: ImportParsed): Promise<{ added: number; tooBig: number }>;
   eraseAll(): Promise<void>;
-  /** Resolves with the ids that went. */
-  removeSamples(): Promise<string[]>;
+  /** Take the examples away, with their spaces and events. */
+  removeSamples(): Promise<void>;
   /** Re-read from the server (e.g. after the native app saved something). */
   refresh(): Promise<void>;
 }
 
 const Ctx = createContext<StoreApi | null>(null);
 
-const sortPosts = (list: Post[]) =>
+const sorted = (list: Memory[]) =>
   [...list].sort((a, b) =>
-    a.occurredAt === b.occurredAt
-      ? b.createdAt.localeCompare(a.createdAt)
-      : b.occurredAt.localeCompare(a.occurredAt),
+    a.date === b.date ? b.createdAt.localeCompare(a.createdAt) : b.date.localeCompare(a.date),
   );
-
-/** Keep `flair` and `flairs` in sync whenever either changes. */
-function normalizeFlairs(p: Post): Post {
-  const flairs = p.flairs && p.flairs.length ? p.flairs : p.flair ? [p.flair] : [];
-  return { ...p, flairs, flair: flairs[0] ?? null };
-}
 
 /** The server's message when there is one; a calm generic one otherwise. Never a stack trace. */
 function friendlyError(e: unknown): string {
@@ -82,218 +76,400 @@ function friendlyError(e: unknown): string {
   return 'Couldn’t save just now. Check your connection, then try again — nothing was lost.';
 }
 
+const plainSpace = ({ id, name, color }: Space, order: number): Space => ({
+  id,
+  name,
+  color,
+  order,
+});
+const sameSpace = (a: Space | undefined, b: Space) =>
+  !!a && a.name === b.name && a.color === b.color && a.order === b.order;
+
+/**
+ * Saves of one memory wait for the one before, so they land in the order she made them. A failed
+ * save goes back only to the last copy the server confirmed, and only if nothing newer is on its
+ * way. After a CONFLICT, saves already queued on the old copy are dropped, not sent.
+ */
+export function makeSaver(put: (m: Memory) => Promise<ApiResult<Memory>>) {
+  const saved = new Map<string, Memory>();
+  const queues = new Map<string, Promise<unknown>>();
+  const seq = new Map<string, number>();
+  const stale = new Map<string, number>();
+  function save(
+    next: Memory,
+    show: (m: Memory) => void,
+    reload: () => Promise<Memory | undefined>,
+  ): Promise<Saved> {
+    const { id } = next;
+    const n = (seq.get(id) ?? 0) + 1;
+    seq.set(id, n);
+    const latest = () => seq.get(id) === n;
+    const job = (queues.get(id) ?? Promise.resolve()).then(async (): Promise<Saved> => {
+      if (n <= (stale.get(id) ?? 0)) return 'conflict';
+      const r = await put(next);
+      if (r.ok) {
+        saved.set(id, r.data);
+        if (latest()) show(r.data);
+        return 'ok';
+      }
+      if (r.code === API_ERROR.conflict) {
+        stale.set(id, seq.get(id) ?? n);
+        const fresh = await reload();
+        if (fresh) {
+          saved.set(id, fresh);
+          show(fresh);
+        }
+        return 'conflict';
+      }
+      const back = saved.get(id);
+      if (latest() && back) show(back);
+      return 'failed';
+    });
+    const settled = job.catch((): Saved => 'failed');
+    queues.set(id, settled);
+    return settled;
+  }
+  return { saved, save };
+}
+
+async function readAll() {
+  const [m, s, e] = await Promise.all([api.memories.list(), api.spaces.list(), api.events.list()]);
+  // A record that fails its check is skipped by the client; the rest still show.
+  return { memories: sorted(unwrap(m).memories), spaces: unwrap(s), events: unwrap(e) };
+}
+
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const [posts, setPosts] = useState<Post[]>([]);
+  const [memories, setMemories] = useState<Memory[]>([]);
+  const [spaces, setSpaceList] = useState<Space[]>([]);
+  const [events, setEvents] = useState<MemoryEvent[]>([]);
   const [ready, setReady] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const postsRef = useRef<Post[]>([]);
-  postsRef.current = posts;
+  // Changed at once, not at the next render, so two quick changes both see each other.
+  const mems = useRef<Memory[]>([]);
+  const spaceRef = useRef<Space[]>([]);
+  const eventRef = useRef<MemoryEvent[]>([]);
+  const [saver] = useState(() => makeSaver((m) => api.memories.put(m)));
+  const saved = saver.saved;
+  const savedSpaces = useRef<Space[]>([]);
+  const spaceJobs = useRef<Promise<unknown>>(Promise.resolve());
 
-  useEffect(() => {
-    getAllPosts()
-      .then((all) => {
-        // Normalise flairs on older records. (Old v0.2 spaces are migrated when a backup is
-        // imported; the server rejects anything else.)
-        const toRewrite: Post[] = [];
-        const fixed = all.map((raw) => {
-          const norm = normalizeFlairs(raw);
-          if (!raw.flairs || raw.v !== SCHEMA) toRewrite.push({ ...norm, v: SCHEMA });
-          return norm;
-        });
-        setPosts(sortPosts(fixed));
-        // Persist migrations in the background; failure here is non-fatal (we re-run next boot).
-        toRewrite.forEach((p) => putPost(p).catch(() => {}));
-      })
-      .catch((e) => setLoadError(friendlyError(e)))
-      .finally(() => setReady(true));
+  const setMems = useCallback((f: (list: Memory[]) => Memory[]) => {
+    mems.current = f(mems.current);
+    setMemories(mems.current);
   }, []);
-
-  const create = useCallback(async (d: Draft): Promise<SaveResult> => {
-    const images: ImageRef[] = [];
-    const blobs: { id: string; original: Blob; thumb: Blob | null }[] = [];
-    let undecodedCount = 0;
-    for (const f of d.files) {
-      const { thumb, width, height, undecoded } = await processImage(f);
-      const id = uid();
-      images.push({
-        id,
-        width,
-        height,
-        mime: f.type,
-        name: f.name,
-        size: f.size,
-        ...(undecoded ? { undecoded: true } : {}),
-      });
-      blobs.push({ id, original: f, thumb });
-      if (thumb) seedUrl(id, 'thumb', thumb);
-      seedUrl(id, 'original', f);
-      if (undecoded) undecodedCount++;
-    }
-    const firstFileDate = d.files.find((f) => f.lastModified)?.lastModified;
-    const now = new Date().toISOString();
-    const flairs = d.flairs && d.flairs.length ? d.flairs : d.flair ? [d.flair] : [];
-    const post: Post = {
-      id: d.id ?? uid(),
-      section: d.section,
-      flair: flairs[0] ?? null,
-      flairs,
-      title: d.title.trim(),
-      body: d.body.trim(),
-      images,
-      people: d.people,
-      metAt: d.metAt?.trim() || undefined,
-      occurredAt:
-        d.occurredAt ||
-        (firstFileDate && d.files.length ? toISODate(new Date(firstFileDate)) : todayISO()),
-      createdAt: now,
-      updatedAt: now,
-      favorite: !!d.favorite,
-      resting: !!d.resting,
-      v: SCHEMA,
-      ...(d.sample ? { sample: true } : {}),
-    };
-    // Optimistic: show it, then persist. If the write fails, roll back and tell the truth.
-    setPosts((prev) => sortPosts([post, ...prev]));
-    try {
-      // Originals of undecodable images (no thumb) go first too: the post is saved last, so it
-      // never points at a file the server does not have.
-      for (const b of blobs.filter((b) => !b.thumb)) await putBlob(`${b.id}:original`, b.original);
-      await putPost(
-        post,
-        blobs.flatMap((b) => (b.thumb ? [{ id: b.id, original: b.original, thumb: b.thumb }] : [])),
-      );
-      const warning =
-        undecodedCount > 0
-          ? `Kept, but ${undecodedCount === 1 ? 'one image' : `${undecodedCount} images`} can’t preview here (iPhone HEIC). The original is safe.`
-          : undefined;
-      return { ok: true, post, warning };
-    } catch (e) {
-      setPosts((prev) => prev.filter((p) => p.id !== post.id));
-      images.forEach((im) => forgetUrls(im.id));
-      return { ok: false, error: friendlyError(e) };
-    }
+  const setSpacesNow = useCallback((list: Space[]) => {
+    spaceRef.current = list;
+    setSpaceList(list);
   }, []);
-
-  const update = useCallback(async (id: string, patch: Partial<Post>): Promise<boolean> => {
-    const current = postsRef.current.find((p) => p.id === id);
-    if (!current) return false;
-    const next = normalizeFlairs({
-      ...current,
-      ...patch,
-      updatedAt: new Date().toISOString(),
-      v: SCHEMA,
-    });
-    setPosts((prev) => {
-      const list = prev.map((p) => (p.id === id ? next : p));
-      return 'occurredAt' in patch ? sortPosts(list) : list;
-    });
-    try {
-      await putPost(next);
-      return true;
-    } catch {
-      setPosts((prev) => prev.map((p) => (p.id === id ? current : p))); // roll back
-      return false;
-    }
+  const setEventsNow = useCallback((list: MemoryEvent[]) => {
+    eventRef.current = list;
+    setEvents(list);
   }, []);
-
-  const remove = useCallback(async (id: string) => {
-    const victim = postsRef.current.find((p) => p.id === id);
-    if (!victim) return null;
-    setPosts((prev) => prev.filter((p) => p.id !== id));
-    try {
-      await deletePost(victim, true);
-    } catch (e) {
-      // Still stored: show it again rather than let the person believe it is gone.
-      setPosts((prev) => sortPosts([victim, ...prev.filter((p) => p.id !== id)]));
-      throw new StorageError(friendlyError(e), 'delete');
-    }
-    victim.images.forEach((im) => forgetUrls(im.id));
-    return async () => {
-      const restored = await restoreTombstone(id);
-      if (restored) setPosts((prev) => sortPosts([restored, ...prev.filter((p) => p.id !== id)]));
-    };
-  }, []);
-
-  const importPosts = useCallback(
-    async (incoming: Post[], blobs: Map<string, Blob>): Promise<number> => {
-      const have = new Set(postsRef.current.map((p) => p.id));
-      let added = 0;
-      for (const raw of incoming) {
-        if (have.has(raw.id)) continue; // merge: skip duplicates by id
-        const p = normalizeFlairs({ ...raw, v: SCHEMA });
-        const postBlobs: { id: string; original: Blob; thumb: Blob }[] = [];
-        for (const im of p.images) {
-          const o = blobs.get(`${im.id}:original`) ?? blobs.get(im.id);
-          const t = blobs.get(`${im.id}:thumb`);
-          if (o && t) postBlobs.push({ id: im.id, original: o, thumb: t });
-          else if (o) {
-            const { thumb } = await processImage(o);
-            if (thumb) postBlobs.push({ id: im.id, original: o, thumb });
-            else await putBlob(`${im.id}:original`, o);
-          }
-        }
-        await putPost(p, postBlobs);
-        added++;
-      }
-      const all = await getAllPosts();
-      setPosts(sortPosts(all.map(normalizeFlairs)));
-      return added;
-    },
-    [],
+  const replace = useCallback(
+    (m: Memory) => setMems((list) => sorted([m, ...list.filter((x) => x.id !== m.id)])),
+    [setMems],
   );
 
-  const removeSamples = useCallback(async () => {
-    const victims = postsRef.current.filter((p) => p.sample);
-    setPosts((prev) => prev.filter((p) => !p.sample));
-    for (const v of victims) {
-      await deletePost(v, false);
-      v.images.forEach((im) => forgetUrls(im.id));
-    }
-    return victims.map((v) => v.id);
-  }, []);
+  const show = useCallback(
+    (all: Awaited<ReturnType<typeof readAll>>) => {
+      saved.clear();
+      all.memories.forEach((m) => saved.set(m.id, m));
+      savedSpaces.current = all.spaces;
+      setMems(() => all.memories);
+      setSpacesNow(all.spaces);
+      setEventsNow(all.events);
+    },
+    [setMems, saved, setSpacesNow, setEventsNow],
+  );
 
-  const eraseAll = useCallback(async () => {
-    await eraseEverything();
-    forgetAllUrls();
-    setPosts([]);
-  }, []);
+  useEffect(() => {
+    readAll()
+      .then(show)
+      .catch((e: unknown) => setLoadError(friendlyError(e)))
+      .finally(() => setReady(true));
+  }, [show]);
 
   const refresh = useCallback(async () => {
     try {
-      const all = await getAllPosts();
-      setPosts(sortPosts(all.map(normalizeFlairs)));
+      show(await readAll());
     } catch {
       /* keep what is on screen; the next action will surface any real problem */
     }
-  }, []);
+  }, [show]);
 
-  const api = useMemo(
+  const create = useCallback(
+    async (base: NewMemory, files: File[]): Promise<SaveResult> => {
+      const photos: Photo[] = [];
+      const blobs: { id: string; original: Blob; thumb: Blob | null }[] = [];
+      for (const f of files) {
+        const { thumb, width, height, undecoded } = await processImage(f);
+        const id = uid();
+        photos.push({
+          id,
+          width,
+          height,
+          type: f.type,
+          fileName: f.name || null,
+          sizeBytes: f.size,
+          hasPreview: !undecoded,
+        });
+        blobs.push({ id, original: f, thumb });
+        if (thumb) seedUrl(id, 'thumb', thumb);
+        seedUrl(id, 'original', f);
+      }
+      const now = new Date().toISOString();
+      const memory: Memory = { ...base, photos, createdAt: now, updatedAt: now };
+      // Optimistic: show it, then save. If the save fails, take it away and tell the truth.
+      replace(memory);
+      try {
+        // Photos go first: a memory pointing at a missing photo is worse than the other way.
+        for (const b of blobs) {
+          await putPhoto(b.id, 'original', b.original);
+          if (b.thumb) await putPhoto(b.id, 'thumb', b.thumb);
+        }
+        const kept = unwrap(await api.memories.put(memory));
+        saved.set(kept.id, kept);
+        const undecoded = photos.filter((p) => !p.hasPreview).length;
+        const warning = undecoded
+          ? `Kept, but ${undecoded === 1 ? 'one photo' : `${undecoded} photos`} can’t preview here (iPhone HEIC). The original is safe.`
+          : undefined;
+        return { ok: true, memory: kept, warning };
+      } catch (e) {
+        setMems((list) => list.filter((m) => m.id !== memory.id));
+        photos.forEach((p) => forgetUrls(p.id));
+        return { ok: false, error: friendlyError(e) };
+      }
+    },
+    [replace, setMems, saved],
+  );
+
+  const update = useCallback(
+    (id: string, patch: Partial<Memory>): Promise<Saved> => {
+      const current = mems.current.find((m) => m.id === id);
+      if (!current) return Promise.resolve('failed');
+      const next: Memory = { ...current, ...patch, id, updatedAt: new Date().toISOString() };
+      replace(next);
+      return saver.save(next, replace, async () => {
+        const r = await api.memories.list();
+        return r.ok ? r.data.memories.find((m) => m.id === id) : undefined;
+      });
+    },
+    [replace, saver],
+  );
+
+  const remove = useCallback(
+    async (id: string) => {
+      const victim = mems.current.find((m) => m.id === id);
+      if (!victim) return null;
+      setMems((list) => list.filter((m) => m.id !== id));
+      try {
+        unwrap(await api.memories.remove(id, !victim.isExample));
+      } catch (e) {
+        // Still stored: show it again rather than let the person believe it is gone.
+        replace(victim);
+        throw new StorageError(friendlyError(e), 'delete');
+      }
+      saved.delete(id);
+      victim.photos.forEach((p) => forgetUrls(p.id));
+      return async () => {
+        const back = unwrap(await api.memories.restore(id));
+        if (back) {
+          saved.set(id, back);
+          replace(back);
+        }
+      };
+    },
+    [replace, setMems, saved],
+  );
+
+  const restore = useCallback(
+    async (id: string) => {
+      const back = unwrap(await api.memories.restore(id));
+      if (!back) return false;
+      saved.set(id, back);
+      replace(back);
+      return true;
+    },
+    [replace, saved],
+  );
+
+  const setSpaces = useCallback(
+    (change: (list: Space[]) => Space[]): Promise<boolean> => {
+      const was = spaceRef.current.length ? spaceRef.current : DEFAULT_SPACES;
+      const next = change([...was]).map(plainSpace);
+      const gone = was.filter((s) => !next.some((x) => x.id === s.id)).map((s) => s.id);
+      setSpacesNow(next);
+      // The server takes deleted spaces off their memories; show that at once.
+      if (gone.length)
+        setMems((list) =>
+          list.map((m) => (m.spaceId && gone.includes(m.spaceId) ? { ...m, spaceId: null } : m)),
+        );
+      const job = spaceJobs.current.then(async () => {
+        try {
+          const before = savedSpaces.current;
+          for (const s of next)
+            if (!sameSpace(before.find((x) => x.id === s.id), s)) unwrap(await api.spaces.put(s));
+          for (const s of before)
+            if (!next.some((x) => x.id === s.id)) unwrap(await api.spaces.remove(s.id));
+          savedSpaces.current = next;
+          return true;
+        } catch {
+          // Part may have gone through: show what is really saved.
+          const r = await api.spaces.list();
+          savedSpaces.current = r.ok ? r.data : savedSpaces.current;
+          setSpacesNow(savedSpaces.current);
+          return false;
+        }
+      });
+      spaceJobs.current = job;
+      return job;
+    },
+    [setMems, setSpacesNow],
+  );
+
+  const findEvent = useCallback(
+    (id: string | null) => eventRef.current.find((e) => e.id === id),
+    [],
+  );
+
+  const saveEvent = useCallback(async (e: MemoryEvent) => {
+    const old = eventRef.current.find((x) => x.id === e.id);
+    const swap = (to: MemoryEvent | undefined) =>
+      setEventsNow([...eventRef.current.filter((x) => x.id !== e.id), ...(to ? [to] : [])]);
+    swap(e);
+    const r = await api.events.put(e);
+    if (!r.ok) swap(old);
+    return r.ok;
+  }, [setEventsNow]);
+
+  const removeEvent = useCallback(async (id: string) => {
+    const it = eventRef.current.find((e) => e.id === id);
+    if (!it) return true;
+    setEventsNow(eventRef.current.filter((e) => e.id !== id));
+    const r = await api.events.remove(id);
+    if (!r.ok) setEventsNow([...eventRef.current, it]);
+    return r.ok;
+  }, [setEventsNow]);
+
+  const importAll = useCallback(
+    async (found: ImportParsed) => {
+      // Spaces and events first, so a memory never arrives before the place it lives in.
+      const here = spaceRef.current.length ? spaceRef.current : DEFAULT_SPACES;
+      const newSpaces = found.spaces.filter((s) => !here.some((x) => x.id === s.id));
+      if (newSpaces.length && !(await setSpaces((list) => [...list, ...newSpaces])))
+        throw new Error('Couldn’t restore just now. Nothing changed.');
+      const have = new Set(mems.current.map((m) => m.id));
+      let added = 0;
+      let tooBig = 0;
+      // A big restore can meet the server's upload cap partway. What was saved is shown, and
+      // skipped next time, so running Restore again carries on where this one stopped.
+      try {
+        for (const e of found.events)
+          if (!eventRef.current.some((x) => x.id === e.id)) unwrap(await api.events.put(e));
+        for (const m of found.memories) {
+          if (have.has(m.id)) continue; // what is here wins
+          const photos: Photo[] = [];
+          for (let p of m.photos) {
+            let original = found.blobs.get(`${p.id}:original`);
+            let thumb = found.blobs.get(`${p.id}:thumb`);
+            if (original && original.size > APP_CONFIG.maxUploadBytes) {
+              const small = await fitUpload(
+                new File([original], p.fileName ?? 'photo', { type: p.type }),
+              );
+              if (!small) {
+                tooBig++;
+                continue;
+              }
+              original = small;
+              p = { ...p, type: small.type, fileName: small.name };
+            }
+            if (original && !thumb) thumb = (await processImage(original)).thumb ?? undefined;
+            if (original) await putPhoto(p.id, 'original', original);
+            if (thumb) await putPhoto(p.id, 'thumb', thumb);
+            photos.push(original && !thumb ? { ...p, hasPreview: false } : p);
+          }
+          unwrap(await api.memories.put({ ...m, photos }));
+          added++;
+        }
+      } catch {
+        throw new Error(restoreStopped(added));
+      } finally {
+        await refresh();
+      }
+      return { added, tooBig };
+    },
+    [refresh, setSpaces],
+  );
+
+  const removeSamples = useCallback(async () => {
+    const victims = mems.current.filter((m) => m.isExample);
+    setMems((list) => list.filter((m) => !m.isExample));
+    try {
+      for (const v of victims) {
+        unwrap(await api.memories.remove(v.id, false));
+        v.photos.forEach((p) => forgetUrls(p.id));
+      }
+      for (const e of eventRef.current.filter((x) => x.id.startsWith(EXAMPLE_EVENT)))
+        unwrap(await api.events.remove(e.id));
+      // The examples' own spaces go too; left with only Kind Words, she gets the starting four.
+      await setSpaces((list) => {
+        const mine = list.filter((x) => !x.id.startsWith(EXAMPLE_EVENT));
+        return mine.length === 1 && mine[0]?.id === 'kind' && mine.length < list.length
+          ? [...DEFAULT_SPACES]
+          : mine;
+      });
+    } finally {
+      await refresh();
+    }
+  }, [refresh, setMems, setSpaces]);
+
+  const eraseAll = useCallback(async () => {
+    unwrap(await api.account.eraseData());
+    forgetAllUrls();
+    show({ memories: [], spaces: [], events: [] });
+  }, [show]);
+
+  const value = useMemo(
     () => ({
-      posts,
+      memories,
+      spaces,
+      events,
+      findEvent,
       ready,
       loadError,
       create,
       update,
       remove,
-      importPosts,
+      restore,
+      setSpaces,
+      saveEvent,
+      removeEvent,
+      importAll,
       eraseAll,
       removeSamples,
       refresh,
     }),
     [
-      posts,
+      memories,
+      spaces,
+      events,
+      findEvent,
       ready,
       loadError,
       create,
       update,
       remove,
-      importPosts,
+      restore,
+      setSpaces,
+      saveEvent,
+      removeEvent,
+      importAll,
       eraseAll,
       removeSamples,
       refresh,
     ],
   );
-  return <Ctx.Provider value={api}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
 export function useStore(): StoreApi {

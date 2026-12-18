@@ -10,12 +10,9 @@ export const APP_CONFIG = {
   tagline: 'A private place to keep meaningful moments and find them again when you need them.',
   /** Closing line shown on the first-visit and empty states. */
   reassurance: 'All of this was you. It still is.',
-  /** Max items a single Replay run will play (PRD R1: "first 20 of N"). */
-  replayMaxItems: 20,
-  /** Days a deleted post stays restorable before it and its media are purged. */
+  /** Days a deleted memory stays restorable before it and its media are purged. */
   undoRetentionDays: 30,
-  /** Largest single image the server accepts, in bytes. */
-  maxUploadBytes: 25 * 1024 * 1024,
+  /** Largest single image the server accepts, in bytes. Vercel refuses request bodies over
+   *  4.5 MB, and the multipart form around the file needs some of that. */
+  maxUploadBytes: 4 * 1024 * 1024,
 } as const;
-
-export type AppConfig = typeof APP_CONFIG;

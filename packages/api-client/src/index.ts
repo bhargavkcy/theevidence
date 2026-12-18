@@ -1,2 +1,3 @@
 export { createApiClient } from './client';
-export type { ApiClient, ApiClientOptions, ApiResult, ApiFailure } from './client';
+export type { ApiResult, ApiFailure } from './client';
+export { plainMessage } from './plain-message';

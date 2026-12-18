@@ -1,8 +1,8 @@
 'use client';
 
 /**
- * Client root of the Evidence experience (formerly web/src/main.tsx). Loaded only in the
- * browser — see ShellLoader — because its modules read localStorage and window on import.
+ * Client root of the app. Loaded only in the browser (see ShellLoader), because its modules
+ * read localStorage and window on import.
  */
 
 import { useEffect } from 'react';

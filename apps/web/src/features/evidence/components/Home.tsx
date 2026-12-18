@@ -5,7 +5,7 @@ import {
   gist,
   heldWeeks,
   inEvent,
-  monthYear,
+  dateOf,
   newestFirst,
   sizeOf,
   stamp,
@@ -180,7 +180,7 @@ function Remember({ list, again }: { list: Mem[]; again: () => void }) {
           <div
             key={x.id}
             className={`rslide${photo ? '' : ' textonly'}${j === n ? ' on' : j === out ? ' out' : ''}`}
-            style={tint(space(x.space)?.c)}
+            style={tint(space(x.space)?.color)}
             aria-hidden={j !== n}
           >
             {photo && (
@@ -265,7 +265,7 @@ function Doors({ list }: { list: Mem[] }) {
   const photo = m.images[0];
   return (
     <div className="doors">
-      <div className="door" style={tint(space(m.space)?.c)}>
+      <div className="door" style={tint(space(m.space)?.color)}>
         <button
           className="dopen"
           type="button"
@@ -280,7 +280,7 @@ function Doors({ list }: { list: Mem[] }) {
             {photo ? <Photo im={photo} alt="" /> : <span aria-hidden="true">“</span>}
           </span>
           <span>
-            <small>{whyNow(m) || monthYear(m.when)}</small>
+            <small>{whyNow(m) || dateOf(m.when)}</small>
             <b>{gist(m)}</b>
           </span>
         </button>

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { useEvidence } from '../lib/context';
 import {
   addDays,
@@ -8,6 +8,7 @@ import {
   monthLong,
   monthYear,
   newestFirst,
+  plainQuery,
   range,
   sizeOf,
   stamp,
@@ -43,19 +44,27 @@ export function PostPage({
       <p className="sub">Say it before it fades. Only you will ever see it.</p>
       <Composer onPosted={setDone} />
       <p className="starters">
+        {/* each choice keeps its comma or full stop, so a wrap never strands one on its own line */}
         Or start with{' '}
-        <button type="button" onClick={() => start('quote')}>
-          something someone said
-        </button>
-        ,{' '}
-        <button type="button" onClick={() => start('win')}>
-          something you did
-        </button>
-        , or{' '}
-        <button type="button" onClick={() => start('person')}>
-          someone who matters
-        </button>
-        .
+        <span>
+          <button type="button" onClick={() => start('quote')}>
+            something someone said
+          </button>
+          ,
+        </span>{' '}
+        <span>
+          <button type="button" onClick={() => start('win')}>
+            something you did
+          </button>
+          ,
+        </span>{' '}
+        or{' '}
+        <span>
+          <button type="button" onClick={() => start('person')}>
+            someone who matters
+          </button>
+          .
+        </span>
       </p>
     </div>
   );
@@ -87,7 +96,7 @@ export function SpaceChips({ m }: { m: Mem }) {
     .sort((a, b) => score(b) - score(a))
     .map((s) => (
       <button key={s.id} className="chip" type="button" onClick={() => move(m.id, s.id)}>
-        <Dot c={s.c} />
+        <Dot c={s.color} />
         {s.name}
       </button>
     ));
@@ -162,7 +171,7 @@ export function SpacePage({ s }: { s: Space }) {
     <div className={`page${mode === 'list' ? ' listmode' : ''}`}>
       <div className="shead">
         <h1 className="title">
-          <Dot c={s.c} />
+          <Dot c={s.color} />
           {s.name}
         </h1>
         <div className="seg" role="group" aria-label="Layout">
@@ -315,7 +324,7 @@ function Pin({ start, items }: { start: Date; items: Mem[] }) {
           <Photo im={photo} alt="" />
         </span>
       ) : (
-        <span className="ptext" style={tint(space(lead.space)?.c)}>
+        <span className="ptext" style={tint(space(lead.space)?.color)}>
           <span className={`pq ${sizeOf(words)}`}>{words}</span>
           {by && <span className="pwho">{by}</span>}
         </span>
@@ -345,8 +354,12 @@ export function Search() {
     setQ(v);
     remember(v);
   };
-  const asked = q.trim();
-  const list = asked ? mems.filter((m) => matches(m, asked, spaces, events)).sort(newestFirst) : [];
+  // Typing stays quick: the list catches up when React has a moment.
+  const asked = useDeferredValue(q.trim());
+  const list = useMemo(() => {
+    const want = plainQuery(asked);
+    return want ? mems.filter((m) => matches(m, want, spaces, events)).sort(newestFirst) : [];
+  }, [asked, mems, spaces, events]);
 
   favourites ??= mems
     .filter((m) => m.fav && m.back)

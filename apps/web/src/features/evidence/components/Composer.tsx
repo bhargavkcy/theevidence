@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { now, useEvidence, type PopRow } from '../lib/context';
 import { getDraft, isEmpty, LIMIT, setDraft, useDraft, type Kind } from '../lib/draft';
-import type { EventRecord } from '../lib/library-schema';
+import type { MemoryEvent } from '@evidence/core';
 import {
   addDays,
   clock,
@@ -75,7 +75,7 @@ function caretRect(box: HTMLTextAreaElement, at: number): DOMRect {
 }
 
 /* ---------- When it happened. It starts at now; an older day has no time until she gives one. ---------- */
-type Asking = { what: 'day'; within?: EventRecord | undefined } | { what: 'time' } | null;
+type Asking = { what: 'day'; within?: MemoryEvent | undefined } | { what: 'time' } | null;
 
 function WhenRow({
   asking,
@@ -177,7 +177,7 @@ function WhenRow({
             ref={input}
             className="whenin"
             type="date"
-            min={within?.from ?? '1900-01-01'}
+            min={within?.startDate ?? '1900-01-01'}
             max={within ? eventEnd(within) : isoDay(today)}
             defaultValue={w?.day ?? (within ? '' : isoDay(today))}
             onChange={(e) => dayOk(e.target.value) && set(e.target.value)}
@@ -239,7 +239,6 @@ export function Composer({ onPosted }: { onPosted?: (id: string) => void }) {
   const empty = isEmpty(d);
   const [open, setOpen] = useState(false);
   const [asking, setAsking] = useState<Asking>(null);
-  const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
   const [tall, setTall] = useState(false);
   const form = useRef<HTMLFormElement>(null);
@@ -249,6 +248,8 @@ export function Composer({ onPosted }: { onPosted?: (id: string) => void }) {
   const s = space(d.space);
   const k = KINDS[d.kind];
   const toWords = () => requestAnimationFrame(() => box.current?.focus({ preventScroll: true }));
+  // Shared by every post box: the draft is one, so the wait is too.
+  const busy = ev.posting;
 
   useEffect(() => {
     const el = box.current;
@@ -290,7 +291,7 @@ export function Composer({ onPosted }: { onPosted?: (id: string) => void }) {
     const fill = e && oneDay(e) && !kept;
     setDraft({
       ev: id,
-      when: fill ? { day: e.from, time: '', night: false, by: e.id } : kept,
+      when: fill ? { day: e.startDate, time: '', night: false, by: e.id } : kept,
     });
     setOpen(true);
     if (e && !oneDay(e) && !kept && !inDays(isoDay(new Date()), e))
@@ -544,9 +545,7 @@ export function Composer({ onPosted }: { onPosted?: (id: string) => void }) {
     e.preventDefault();
     if (!ready) return;
     setProblem('');
-    setBusy(true);
     const r = await ev.post(getDraft());
-    setBusy(false);
     if (!r.ok) {
       setProblem(r.error);
       return;
@@ -622,6 +621,7 @@ export function Composer({ onPosted }: { onPosted?: (id: string) => void }) {
           aria-label={k.extra}
           placeholder={k.extra}
           value={d.extra}
+          readOnly={busy}
           autoComplete="off"
           maxLength={80}
           onChange={(e) => setDraft({ extra: e.target.value })}
@@ -718,7 +718,7 @@ export function Composer({ onPosted }: { onPosted?: (id: string) => void }) {
         >
           {s ? (
             <>
-              <Dot c={s.c} />
+              <Dot c={s.color} />
               <span className="sname">{s.name}</span>
             </>
           ) : (

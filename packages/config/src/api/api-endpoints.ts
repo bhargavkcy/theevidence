@@ -5,7 +5,7 @@
 
 const enc = encodeURIComponent;
 
-export type MediaVariant = 'thumb' | 'original';
+export type PhotoVariant = 'thumb' | 'original';
 
 export const API_ENDPOINTS = {
   auth: {
@@ -14,18 +14,29 @@ export const API_ENDPOINTS = {
     logout: '/auth/logout',
     me: '/auth/me',
   },
-  posts: {
-    list: '/posts',
-    one: (id: string): string => `/posts/${enc(id)}`,
-    restore: (id: string): string => `/posts/${enc(id)}/restore`,
+  users: {
+    me: '/users/me',
+    password: '/users/me/password',
   },
-  media: {
-    upload: '/media',
-    one: (imageId: string, variant: MediaVariant): string => `/media/${enc(imageId)}/${variant}`,
+  memories: {
+    list: '/memories',
+    one: (id: string): string => `/memories/${enc(id)}`,
+    deleted: '/memories/deleted',
+    restore: (id: string): string => `/memories/${enc(id)}/restore`,
   },
-  meta: {
-    one: (key: string): string => `/meta/${enc(key)}`,
+  spaces: {
+    list: '/spaces',
+    one: (id: string): string => `/spaces/${enc(id)}`,
   },
+  events: {
+    list: '/events',
+    one: (id: string): string => `/events/${enc(id)}`,
+  },
+  photos: {
+    upload: '/photos',
+    one: (photoId: string, variant: PhotoVariant): string => `/photos/${enc(photoId)}/${variant}`,
+  },
+  settings: '/settings',
   voice: {
     text: '/voice/text',
   },

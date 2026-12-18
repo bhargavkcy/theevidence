@@ -1,10 +1,10 @@
 /**
- * Response envelopes for every endpoint. Clients validate responses at runtime with these,
- * so a backend change can never flow into the UI as an unchecked shape.
+ * Request and response shapes for every endpoint. Clients validate replies at runtime with these,
+ * so a backend change can never reach the UI as an unchecked shape.
  */
 
 import { z } from 'zod';
-import { PostSchema } from './post.schema';
+import { EventSchema, MemorySchema, SettingsSchema, SpaceSchema } from './memory.schema';
 import { UserSchema } from './auth.schema';
 
 export const ApiErrorSchema = z.object({
@@ -13,22 +13,36 @@ export const ApiErrorSchema = z.object({
     message: z.string(),
   }),
 });
-export type ApiErrorBody = z.infer<typeof ApiErrorSchema>;
 
-export const UserResponseSchema = z.object({ user: UserSchema });
-export const PostListResponseSchema = z.object({ posts: z.array(PostSchema) });
-export const PostResponseSchema = z.object({ post: PostSchema });
-export const RestoreResponseSchema = z.object({ post: PostSchema.nullable() });
 export const OkResponseSchema = z.object({ ok: z.literal(true) });
-export const MetaResponseSchema = z.object({ value: z.unknown() });
-export const MediaUploadResponseSchema = z.object({ key: z.string() });
+export const UserResponseSchema = z.object({ user: UserSchema });
 /** Words from a voice note: transcribed, then tidied. */
 export const VoiceTextResponseSchema = z.object({ text: z.string().max(20_000) });
 
-/** Body of PUT /meta/:key. The server caps its serialized size. */
-export const MetaPutSchema = z.object({ value: z.unknown() });
+/** GET /memories. Items are checked one by one by the client, so one bad record can't hide the rest. */
+export const MemoryPageResponseSchema = z.object({
+  memories: z.array(z.unknown()),
+  /** Pass back as `cursor` for the next page; null on the last page. */
+  nextCursor: z.string().nullable(),
+});
+export const MemoryResponseSchema = z.object({ memory: MemorySchema });
+export const RestoreResponseSchema = z.object({ memory: MemorySchema.nullable() });
+export const DeletedMemorySchema = z.object({ memory: MemorySchema, deletedAt: z.iso.datetime() });
+export type DeletedMemory = z.infer<typeof DeletedMemorySchema>;
+export const DeletedListResponseSchema = z.object({ deleted: z.array(DeletedMemorySchema) });
 
-/** A media key is `<imageId>:<variant>`, the scheme the client has always used. */
-export const MediaKeySchema = z
+export const SpaceListResponseSchema = z.object({ spaces: z.array(SpaceSchema) });
+export const EventListResponseSchema = z.object({ events: z.array(EventSchema) });
+export const SettingsResponseSchema = z.object({ settings: SettingsSchema });
+
+/** A photo key is `<photoId>:<thumb|original>`. */
+export const PhotoKeySchema = z
   .string()
-  .regex(/^[A-Za-z0-9_-]{1,100}:(thumb|original)$/, 'Expected <imageId>:<thumb|original>');
+  .regex(/^[A-Za-z0-9_-]{1,100}:(thumb|original)$/, 'Expected <photoId>:<thumb|original>');
+export const PhotoUploadResponseSchema = z.object({ key: z.string() });
+
+/** Query of GET /memories. Pages stay small to keep each reply under Vercel's 4.5 MB cap. */
+export const MemoryPageQuerySchema = z.object({
+  cursor: z.string().max(200).optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(100),
+});

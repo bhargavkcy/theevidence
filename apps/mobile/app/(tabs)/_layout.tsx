@@ -1,7 +1,7 @@
 /**
  * Mira's own tab bar (Home, Spaces, Post, Moments, Journey) lives in the web page, exactly as
  * designed, so the native tab bar is hidden. Home holds the one web view; the search route only
- * exists for deep links like evidence://search.
+ * exists for deep links like mira://search.
  */
 
 import { Tabs } from 'expo-router';

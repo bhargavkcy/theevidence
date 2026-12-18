@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { useEvidence } from '../lib/context';
-import type { EventRecord } from '../lib/library-schema';
+import type { MemoryEvent } from '@evidence/core';
 import {
   addDays,
   dayAt,
@@ -67,7 +67,7 @@ export function Journey() {
   const firstWeek = weekKey(joined);
   const weeks = weeksOf(year);
 
-  const bestOf = (e: EventRecord, n: number) => {
+  const bestOf = (e: MemoryEvent, n: number) => {
     const list = filtered(mems)
       .filter((m) => m.back && inEvent(m, e))
       .sort(oldest);
@@ -82,7 +82,7 @@ export function Journey() {
         el.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
     });
   };
-  const pickChapter = (e: EventRecord) => {
+  const pickChapter = (e: MemoryEvent) => {
     const on = chapter !== e.id;
     setChapter(on ? e.id : null);
     setWeek(null);
@@ -99,7 +99,7 @@ export function Journey() {
         </span>
       );
     const label = `Week of ${dayMonth(w)} ${w.getFullYear()}`;
-    const outside = ch && (isoDay(addDays(w, 6)) < ch.from || k > eventEnd(ch));
+    const outside = ch && (isoDay(addDays(w, 6)) < ch.startDate || k > eventEnd(ch));
     const name = [
       'wk',
       !n && 'none',
@@ -128,7 +128,7 @@ export function Journey() {
       {label}
     </button>
   );
-  const chapterPanel = (e: EventRecord) => {
+  const chapterPanel = (e: MemoryEvent) => {
     const list = bestOf(e, 6);
     const what = oneDay(e) ? 'day' : 'chapter';
     return (
@@ -260,15 +260,15 @@ function ChapterList({
   named,
 }: {
   chosen: string | null;
-  pick: (e: EventRecord) => void;
-  named: (e: EventRecord) => void;
+  pick: (e: MemoryEvent) => void;
+  named: (e: MemoryEvent) => void;
 }) {
   const { events, open } = useEvidence();
   return (
     <aside className="chapters" aria-label="Chapters">
       <h2>Chapters</h2>
       {[...events]
-        .sort((a, b) => a.from.localeCompare(b.from))
+        .sort((a, b) => a.startDate.localeCompare(b.startDate))
         .map((e) => (
           <button
             key={e.id}
@@ -277,7 +277,7 @@ function ChapterList({
             aria-pressed={chosen === e.id}
             onClick={() => pick(e)}
           >
-            <Dot c={e.c} />
+            <Dot c={e.color} />
             <span>
               <b>{e.name}</b>
               <small>{eventDates(e)}</small>

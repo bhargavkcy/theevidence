@@ -68,7 +68,7 @@ function loadImage(src: string): Promise<HTMLImageElement> {
 
 async function photoOf(m: Mem): Promise<HTMLImageElement | null> {
   const im = m.images[0];
-  if (!im || im.undecoded) return null;
+  if (!im || !im.hasPreview) return null;
   try {
     const url = await loadUrl(im.id, 'original');
     return url ? await loadImage(url) : null;

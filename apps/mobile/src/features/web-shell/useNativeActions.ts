@@ -54,7 +54,7 @@ export function useNativeActions(): (action: NativeAction) => void {
           if (state.status === 'signedIn') {
             shell.send({
               type: 'USER_AUTHENTICATED',
-              payload: { displayName: state.user.displayName },
+              payload: { displayName: state.user.name },
             });
           }
           return;

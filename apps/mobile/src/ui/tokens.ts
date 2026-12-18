@@ -1,5 +1,5 @@
 /**
- * Native renderings of the shared design tokens. The web fonts (Fraunces, Figtree) are not
+ * Native renderings of the shared design tokens. The web fonts (Gambetta, Figtree) are not
  * bundled into the app yet, so native uses the closest system faces: a serif for display
  * text, the system sans for everything else.
  */

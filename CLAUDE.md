@@ -23,8 +23,9 @@ Do not deviate without the owner's explicit approval. In QA, flag any code that 
 The app follows the preview. A visual change goes into both `docs/design/preview.html` and `apps/web`, with DESIGN.md updated.
 
 - `src/features/evidence/App.tsx`: pages, addresses, saving, drag and drop, overlays. Components get it all from `useEvidence()` in `lib/context.ts`.
-- `lib/memory.ts`: turns a stored post into a memory, and holds the rules for dates, spaces, events, search and filters. Tested in `test/memory.test.ts`.
-- `lib/library.ts`: spaces, events and each memory's time, kind, space and event, saved as one `library` record in the account. Always change it with `changeLibrary`, which keeps another device's changes.
+- The stored data (memories, spaces, events, settings, users, photos) is described in [docs/SCHEMA.md](docs/SCHEMA.md); its types are in `packages/core`. Keep that page in step with any change to it.
+- `lib/memory.ts`: turns a stored memory into what the pages show, and holds the rules for dates, spaces, events, search and filters. Tested in `test/memory.test.ts`.
+- `lib/store.tsx`: memories, spaces and events, and saving them. Each change to a memory is one save, queued per memory so edits never overwrite each other.
 - `src/lib/device-api.ts`: answers the API from the browser's IndexedDB when a Vercel build has no `BACKEND_URL`. To try it locally, build with `NEXT_PUBLIC_DEVICE_ONLY=1`. A new API endpoint needs an answer here too.
 - `src/styles/index.css`: the preview's stylesheet, plus a short "Only in the app" section.
 - Run `pnpm --filter @evidence/web typecheck`, `lint` and `test` after a change.

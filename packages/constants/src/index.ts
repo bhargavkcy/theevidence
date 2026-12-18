@@ -12,6 +12,9 @@ export const API_ERROR = {
   unauthenticated: 'UNAUTHENTICATED',
   invalidCredentials: 'INVALID_CREDENTIALS',
   emailTaken: 'EMAIL_TAKEN',
+  usernameTaken: 'USERNAME_TAKEN',
+  /** A newer copy is already saved (another device changed it first). */
+  conflict: 'CONFLICT',
   forbiddenOrigin: 'FORBIDDEN_ORIGIN',
   notFound: 'NOT_FOUND',
   payloadTooLarge: 'PAYLOAD_TOO_LARGE',
@@ -30,12 +33,3 @@ export const CLIENT_ERROR = {
   badResponse: 'BAD_RESPONSE',
 } as const;
 export type ClientErrorCode = (typeof CLIENT_ERROR)[keyof typeof CLIENT_ERROR];
-
-/** The result of attempting to play a selection (PRD R1 eligible-set cases). */
-export const REPLAY_OUTCOME = {
-  nothingEligible: 'NOTHING_ELIGIBLE',
-  singleItem: 'SINGLE_ITEM',
-  playable: 'PLAYABLE',
-  cappedToMax: 'CAPPED_TO_MAX',
-} as const;
-export type ReplayOutcome = (typeof REPLAY_OUTCOME)[keyof typeof REPLAY_OUTCOME];

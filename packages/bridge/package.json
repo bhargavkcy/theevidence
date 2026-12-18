@@ -14,7 +14,6 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@evidence/config": "workspace:*",
     "zod": "^4.6.7"
   },
   "devDependencies": {

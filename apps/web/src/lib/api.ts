@@ -6,6 +6,7 @@
 
 import { createApiClient } from '@evidence/api-client';
 import { ROUTES } from '@evidence/config';
+import { forgetDraft } from '@/features/evidence/lib/draft';
 import { deviceFetch } from './device-api';
 import { DEVICE_ONLY } from './device-only';
 import { isInNativeApp, sendToNative } from '@/features/native-bridge/bridge';
@@ -15,6 +16,7 @@ let redirecting = false;
 function handleUnauthenticated(): void {
   if (redirecting || typeof window === 'undefined') return;
   redirecting = true;
+  forgetDraft(); // unsent words never outlive the session on this device
   if (isInNativeApp()) {
     sendToNative({ type: 'AUTH_REQUIRED', payload: {} });
     return;

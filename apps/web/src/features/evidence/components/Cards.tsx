@@ -1,3 +1,4 @@
+import type { Photo as PhotoRef } from '@evidence/core';
 import {
   useEffect,
   useLayoutEffect,
@@ -21,20 +22,19 @@ import {
   timeOf,
   type Mem,
 } from '../lib/memory';
-import type { ImageRef } from '../lib/types';
 import { Dot, Icon, tint } from './Icons';
 import { openMemoryMenu } from './lists';
 
 /* ---------- Photos ---------- */
-export const ratioOf = (im: ImageRef | undefined) =>
+export const ratioOf = (im: PhotoRef | undefined) =>
   im && im.width && im.height ? im.width / im.height : 1.5;
 export const altOf = (m: Mem) => m.text.slice(0, 200) || m.title || 'Photo';
 
 /** Its size is set before it arrives, so nothing jumps. On a card, very tall photos crop to 4:5. */
-export function Photo({ im, alt, full = false }: { im: ImageRef; alt: string; full?: boolean }) {
-  const thumb = useBlobUrl(im.undecoded ? undefined : im.id, 'thumb');
-  const original = useBlobUrl(full && !im.undecoded ? im.id : undefined, 'original');
-  if (im.undecoded)
+export function Photo({ im, alt, full = false }: { im: PhotoRef; alt: string; full?: boolean }) {
+  const thumb = useBlobUrl(im.hasPreview ? im.id : undefined, 'thumb');
+  const original = useBlobUrl(full && im.hasPreview ? im.id : undefined, 'original');
+  if (!im.hasPreview)
     return (
       <span className="nophoto">
         This photo can’t be shown in this browser. The original is safe.
@@ -47,6 +47,8 @@ export function Photo({ im, alt, full = false }: { im: ImageRef; alt: string; fu
       width={im.width || 3}
       height={im.height || 2}
       alt={alt}
+      loading="lazy"
+      decoding="async"
       style={{ aspectRatio: ratio.toFixed(3) }}
     />
   );
@@ -232,7 +234,7 @@ export function SpaceName({ m }: { m: Mem }) {
   const s = useEvidence().space(m.space);
   return s ? (
     <span className="space">
-      <Dot c={s.c} />
+      <Dot c={s.color} />
       {s.name}
     </span>
   ) : null;
@@ -294,7 +296,7 @@ export function Card({
     <article
       ref={ref}
       className={name.filter(Boolean).join(' ')}
-      style={tint(e.space(m.space)?.c)}
+      style={tint(e.space(m.space)?.color)}
       draggable
       data-mem={m.id}
     >

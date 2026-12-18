@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import type { MemType } from './memory';
 
-/** Same limit as the server (packages/validation, post.schema.ts). */
+/** Same limit as the server (packages/validation, memory.schema.ts). */
 export const LIMIT = 20000;
 const KEY = 'evidence.draft';
 
@@ -89,9 +89,15 @@ export function setDraft(patch: Partial<PostDraft>) {
   subs.forEach((f) => f());
 }
 
-export function clearDraft(space: string | null) {
-  draft.photos.forEach((p) => URL.revokeObjectURL(p.url));
-  setDraft(blank(space));
+/** Clear what was posted. Anything added since (words, photos) stays for the next one. */
+export function clearPosted(posted: PostDraft, space: string | null) {
+  posted.photos.forEach((p) => URL.revokeObjectURL(p.url));
+  const added = draft.photos.filter((p) => !posted.photos.includes(p));
+  setDraft({
+    ...blank(space),
+    ...(draft.text !== posted.text ? { text: draft.text } : {}),
+    photos: added,
+  });
 }
 
 /** Bring back words left on this device, only if they belong to the person signed in. */

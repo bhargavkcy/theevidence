@@ -1,17 +1,38 @@
-export { PostSchema, ImageRefSchema } from './post.schema';
-export { RegisterSchema, LoginSchema, UserSchema } from './auth.schema';
-export type { RegisterInput, LoginInput, User } from './auth.schema';
+export {
+  MemorySchema,
+  SpaceSchema,
+  EventSchema,
+  SettingsSchema,
+  IsoDay,
+} from './memory.schema';
+export {
+  RegisterSchema,
+  LoginSchema,
+  UsernameSchema,
+  ProfilePatchSchema,
+  PasswordChangeSchema,
+} from './auth.schema';
+export type {
+  RegisterInput,
+  LoginInput,
+  User,
+  ProfilePatch,
+  PasswordChange,
+} from './auth.schema';
 export {
   ApiErrorSchema,
-  UserResponseSchema,
-  PostListResponseSchema,
-  PostResponseSchema,
-  RestoreResponseSchema,
   OkResponseSchema,
-  MetaResponseSchema,
-  MetaPutSchema,
-  MediaUploadResponseSchema,
+  UserResponseSchema,
+  MemoryPageResponseSchema,
+  MemoryPageQuerySchema,
+  MemoryResponseSchema,
+  RestoreResponseSchema,
+  DeletedListResponseSchema,
+  SpaceListResponseSchema,
+  EventListResponseSchema,
+  SettingsResponseSchema,
+  PhotoKeySchema,
+  PhotoUploadResponseSchema,
   VoiceTextResponseSchema,
-  MediaKeySchema,
 } from './api.schema';
-export type { ApiErrorBody } from './api.schema';
+export type { DeletedMemory } from './api.schema';

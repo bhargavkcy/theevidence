@@ -45,6 +45,10 @@
   --wash:linear-gradient(180deg,#102026,#0b1417);
   color-scheme:dark;
 }
+/* Thin scrollbars in the palette, not the system's thick grey ones with arrows. */
+*{scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
+/* Chromium on Windows still draws arrows on a `thin` bar, so with a mouse it gets a plain thumb instead. */
+@media (pointer:fine){@supports selector(::-webkit-scrollbar){*{scrollbar-width:auto;scrollbar-color:auto}::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:var(--line-strong) padding-box;border:2px solid transparent;border-radius:10px}::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}}}
 [data-theme=night] .nav .postnav,[data-theme=night] .btn.primary,[data-theme=night] .tabs .keep span.k{background:#62a8cb;color:#0c1a20}
 [data-theme=night] .nav .postnav:hover,[data-theme=night] .nav .postnav[aria-current=page]{background:#86bdd8;color:#0c1a20}
 *{box-sizing:border-box}
@@ -243,6 +247,7 @@ h1.title.sm{font-size:32px}
 .btn.primary{background:var(--brand);color:var(--on-brand)}
 .btn.primary:hover{background:var(--brand-hover)}
 .btn.primary:disabled{background:var(--sunk);color:var(--ink-3);cursor:default}
+a.btn{color:inherit;text-decoration:none}
 .btn.ghost{border:1px solid var(--line-strong);background:var(--surface)}
 .btn.ghost:hover{background:var(--sunk)}
 .btn.ink{background:var(--ink);color:var(--paper)}
@@ -350,7 +355,7 @@ button.tg:hover{box-shadow:inset 0 0 0 1px var(--tg-fg)}
 .hand:empty{display:none}
 .photo{margin:12px -4px 0;border-radius:var(--r-md);overflow:hidden;background:var(--sunk)}
 .photo img{width:100%;height:auto;max-height:460px;object-fit:cover}
-.more-photos{display:flex;gap:6px;margin-top:6px}.more-photos img{width:84px;height:84px;object-fit:cover;border-radius:8px}
+.more-photos{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.more-photos img{width:84px;height:84px;object-fit:cover;border-radius:8px}
 .k-photo .text,.k-photo.wcard .text{font-family:var(--display);font-size:19px;line-height:1.42;margin-top:14px}
 .k-photo.wcard .text{font-size:18px;margin-top:0}
 .winmark{display:inline-flex;align-items:center;gap:6px;font:600 14px var(--body);color:color-mix(in srgb,var(--wins) 82%,var(--ink));margin-bottom:4px}
@@ -472,6 +477,7 @@ button.tg:hover{box-shadow:inset 0 0 0 1px var(--tg-fg)}
 .postpage .after{margin-top:28px;display:grid;gap:14px}
 .starters{color:var(--ink-2);margin:22px 4px 0;font-size:16px;line-height:1.9}
 .postpage:has(#words:not(:placeholder-shown)) .starters{display:none}
+.starters span{white-space:nowrap}
 .starters button{font:inherit;color:var(--ink);text-decoration:underline;text-decoration-color:var(--line-strong);text-underline-offset:5px}
 .starters button:hover{text-decoration-color:var(--brand);color:var(--brand)}
 .beside{margin:14px 0 0;color:var(--ink-2)}
@@ -563,6 +569,9 @@ button.tg:hover{box-shadow:inset 0 0 0 1px var(--tg-fg)}
 /* ---------- Search ---------- */
 .searchbox{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--r-lg);padding:4px 16px;box-shadow:var(--shadow)}
 .searchbox input{flex:1;border:0;outline:0;background:none;font:400 22px var(--display);min-height:52px}
+/* the clear ×: the system draws it bright blue, so it gets an ink-3 one, 44px on touch */
+.searchbox input::-webkit-search-cancel-button{appearance:none;width:28px;height:28px;background:var(--ink-3);mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E") center/18px no-repeat;cursor:pointer}
+@media (pointer:coarse){.searchbox input::-webkit-search-cancel-button{width:44px;height:44px}}
 .helper{color:var(--ink-3);font-size:14.5px;margin-top:12px}
 
 /* ---------- Settings ---------- */
@@ -583,6 +592,11 @@ button.tg:hover{box-shadow:inset 0 0 0 1px var(--tg-fg)}
 .link{color:var(--brand);font-weight:600;font-size:14.5px;min-height:36px;padding:0 4px}
 .danger{color:var(--danger)}
 .tokens{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.row .nameinput{width:180px;margin:0}
+.acctform{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.acctform .minput{width:200px;margin:0}
+.row .fielderr{display:block;color:var(--danger);font-size:14px;margin-top:6px}
+/* A narrow screen: a wide control (Day · Night · Auto, a name field) drops under its words instead of squeezing them. */
+@media (max-width:560px){.row{flex-wrap:wrap}.row .grow{flex:1 1 160px}}
 .held{list-style:none;margin:10px 0 0;padding:0}.held li{display:flex;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:15px}.held span{flex:1;min-width:0}.held time{display:block;font-size:13px;color:var(--ink-3)}
 
 /* ---------- Overlays ---------- */
@@ -618,7 +632,7 @@ dialog[open]{animation:rise .28s var(--ease-out)}
 .first h1{text-wrap:balance;font:500 clamp(34px,4.8vw,54px)/1.08 var(--display);letter-spacing:-.02em;margin:0}
 .first p{color:var(--ink-2);margin:0}
 .mhead{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 0 16px}.mmonth .mhead .day{margin:0}
-.mhead .link,.aroundhead .link{display:inline-flex;align-items:center;gap:6px}.mhead .link svg,.aroundhead .link svg{width:14px;height:14px}
+.mhead .link,.aroundhead .link{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.mhead .link svg,.aroundhead .link svg{width:14px;height:14px}
 .first .promise{font:500 13.5px/1.4 var(--body);color:var(--ink-3)}
 /* Around this time stays folded until she opens it */
 .aroundhead{align-items:center}
@@ -778,6 +792,8 @@ dialog.sharesheet{width:min(720px,94vw);border-radius:24px}.sharebox{display:gri
 .tool.mic{width:40px;padding:0;justify-content:center}.ctools:has(.vstrip)>:not(.vstrip){display:none}.vstrip{flex:1;display:flex;align-items:center;flex-wrap:wrap;gap:10px;min-height:40px}.vdot{width:10px;height:10px;border-radius:50%;background:var(--accent);animation:vpulse 1.4s ease-in-out infinite}@keyframes vpulse{50%{opacity:.35}}.vtime{min-width:38px;font:600 14.5px var(--body);font-variant-numeric:tabular-nums;color:var(--ink)}.vlevel{display:inline-flex;align-items:center;gap:3px;height:22px}.vlevel i{width:3px;border-radius:2px;background:var(--brand);height:calc(4px + 18px*var(--lv,0));transition:height .08s linear}.vlevel i:nth-child(2),.vlevel i:nth-child(4){height:calc(4px + 12px*var(--lv,0))}.vlevel i:first-child,.vlevel i:last-child{height:calc(4px + 7px*var(--lv,0))}.vstrip .seg button{min-height:32px}.vdone svg{width:16px;height:16px}.dvoice{display:inline-flex;align-items:center;gap:4px;margin:8px 8px 0 0;padding:4px;border-radius:var(--r-full);background:var(--sunk)}.vplay{display:flex;align-items:center;gap:10px;max-width:320px;margin:2px 0 12px;position:relative;z-index:2}.dvoice .vplay{margin:0;min-width:200px}.vplay button{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--brand);color:var(--on-brand)}.vplay button svg{width:15px;height:15px}.vbar{position:relative;flex:1;min-width:60px;height:4px;overflow:hidden;border-radius:2px;background:var(--line)}.vbar::after{content:'';position:absolute;inset:0;background:var(--accent);transform-origin:left;transform:scaleX(var(--p,0))}.vlen{font-size:13px;font-variant-numeric:tabular-nums;color:var(--ink-3)}
 @media (max-width:900px){.tool.mic,.vplay button{width:44px;height:44px}.vstrip{gap:8px}.vstrip .seg{order:5;flex-basis:100%;justify-content:center;display:flex}.vdone{min-height:44px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* Touch: every control reaches 44px, even where it looks smaller. */
+@media (pointer:coarse){button.tg::after{inset:-10px -3px}.pn::after{inset:-11px -2px}.switch::before{content:"";position:absolute;inset:-9px 0}.starters button{padding-block:7px;margin-block:-7px}.ctools .tool.more,.link{min-width:44px;justify-content:center}}
 </style>
 </head>
 <body>
@@ -805,6 +821,7 @@ dialog.sharesheet{width:min(720px,94vw);border-radius:24px}.sharebox{display:gri
 </div>
 <nav class="tabs" id="tabs" aria-label="Main"></nav>
 <dialog id="dlg" aria-label="Memory"><div id="dlgc"></div></dialog>
+<!-- App-only toast copy (no device upgrade or backup restore in this preview): "N older memories couldn’t be opened. They’re kept safely on this device." and "Restored N memories so far. It didn’t all come through this time. Run Restore again in a few minutes to finish; what’s already here won’t be added twice." See DESIGN.md, Toast. -->
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="overlay"></div>
 <input type="file" id="file" accept="image/*" multiple hidden>
@@ -1106,7 +1123,7 @@ function layoutWalls(){
   });
 }
 let rzT; addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(() => { foldLong(); layoutWalls(); }, 120); });
-/* ---------- Pip: a panda, slow and patient, who keeps things safe ---------- */
+/* ---------- Pip: a duck, slow and patient, who keeps things safe ---------- */
 // Pip, a duck in a knitted scarf
 const PIP = `<svg viewBox="0 0 120 120" aria-hidden="true"><g class="whole">
 <ellipse cx="60" cy="113" rx="30" ry="4" fill="rgba(0,0,0,.09)"/>
@@ -1592,7 +1609,7 @@ function vHome(freshId){
 }
 function vPost(freshId){
   const done = state.done && visible().find(m => m.id === state.done); if (done) return receipt(done, done.id === freshId);
-  return `<div class="postpage"><h1>What’s worth keeping today?</h1><p class="sub">Say it before it fades. Only you will ever see it.</p>${composer()}<p class="starters">Or start with <button type="button" data-a="kind:quote">something someone said</button>, <button type="button" data-a="kind:win">something you did</button>, or <button type="button" data-a="kind:person">someone who matters</button>.</p></div>`;
+  return `<div class="postpage"><h1>What’s worth keeping today?</h1><p class="sub">Say it before it fades. Only you will ever see it.</p>${composer()}<p class="starters">Or start with <span><button type="button" data-a="kind:quote">something someone said</button>,</span> <span><button type="button" data-a="kind:win">something you did</button>,</span> or <span><button type="button" data-a="kind:person">someone who matters</button>.</span></p></div>`;
 }const emptyF = msg => fcount(pageCtx()) ? `<div class="empty"><h2>No memories match</h2><p>Try removing a filter, or <button class="link" type="button" data-a="fclear">clear them all</button></p></div>` : `<div class="empty"><h2>Room for the first one</h2><p>${msg}</p></div>`;
 function vSpace(id){
   const s = sp(id), mode = state.spaceMode[id] || 'wall';
@@ -1716,6 +1733,14 @@ function heldList(){
   const l = visible().filter(m => m.quiet).sort((a,b) => b.when - a.when);
   return l.length ? `<ul class="held">${l.map(m => `<li><span>${E(gist(m))}<time>${E(stamp(m))}</time></span><button class="link" type="button" data-a="unquiet:${m.id}" aria-label="Let it back: ${E(gist(m))}">Let it back</button></li>`).join('')}</ul>` : '<small>Nothing is held back right now.</small>';
 }
+/* Recently deleted: a copy waits 30 days, then it is gone for good. */
+const DELETED = [{id:1, text:'Burnt the toast. Ate it anyway, on the balcony, in the sun.', at:new Date(now.getTime() - 2*864e5)}, {id:2, text:'Bus was late. Met a kitten at the stop.', at:new Date(now.getTime() - 9*864e5)}];
+function deletedList(){
+  return DELETED.length ? `<ul class="held">${DELETED.map(d => `<li><span>${E(gist(d))}<time>Deleted ${E(dateOf(d.at))}</time></span><button class="link" type="button" data-a="undelete:${d.id}" aria-label="Restore: ${E(gist(d))}">Restore</button></li>`).join('')}</ul>` : '<small>Nothing deleted in the last 30 days.</small>';
+}
+function pwRow(){
+  return `<div class="row"><div class="grow"><b>Password</b><small>Changing it signs you out on your other devices.</small>${state.pw ? `<form class="acctform" data-pw><input class="minput" type="password" autocomplete="current-password" aria-label="Current password" placeholder="Current password"><input class="minput" type="password" autocomplete="new-password" aria-label="New password, at least 8 characters" placeholder="New password, 8 or more"><button class="btn ghost" type="submit">Change password</button></form>` : ''}</div>${state.pw ? '' : '<button class="link" type="button" data-a="pw">Change…</button>'}</div>`;
+}
 function vSettings(){
   return `<div class="page"><div class="settings"><h1 class="title">Settings</h1><p class="sub">Only you can see what’s in here.</p>
   <section class="sgroup"><h2>Privacy</h2><div class="rows">
@@ -1727,10 +1752,19 @@ function vSettings(){
   ${matchMedia('(max-width:900px)').matches ? '' : `<section class="sgroup"><h2>Spaces & tags</h2><div class="rows">${SPACES.map(s => `<div class="row"><div class="grow"><b style="display:flex;align-items:center;gap:8px"><span class="dot" style="--c:${s.c}"></span>${E(s.name)}</b><div class="tokens">${[...s.tags,...s.mine].map(pill).join('')}</div></div><button class="link" type="button" data-a="smenu:${s.id}">Edit</button></div>`).join('')}</div></section>`}
   <section class="sgroup"><h2>Appearance</h2><div class="rows">
     <div class="row"><div class="grow"><b>Theme</b><small>Day is warm paper. Night is a calm midnight blue. Auto follows your device.</small></div><div class="seg" role="group" aria-label="Theme">${[['light','Day'],['night','Night'],['auto','Auto']].map(([k,t]) => `<button type="button" data-a="settheme:${k}" aria-pressed="${state.theme===k}">${t}</button>`).join('')}</div></div>
-    <div class="row"><div class="grow"><b>Pip on Home</b><small>The panda beside your memories, with a tip now and then.</small></div>${sw('showPip',state.showPip,'Pip on Home')}</div></div></section>
+    <div class="row"><div class="grow"><b>Pip on Home</b><small>The duck beside your memories, with a tip now and then.</small></div>${sw('showPip',state.showPip,'Pip on Home')}</div></div></section>
   <section class="sgroup"><h2>Your data</h2><div class="rows">
     <div class="row"><div class="grow"><b>Download a copy</b><small>A ZIP of every memory and original photo, including hidden ones.</small></div><button class="btn ghost" type="button" data-a="soon:download">Download</button></div>
     <div class="row"><div class="grow"><b class="danger">Delete account</b><small>Removes every memory and photo. Downloaded copies stay with you.</small></div><button class="link danger" type="button" data-a="soon:account">Delete…</button></div></div></section>
+  <section class="sgroup"><h2>Recently deleted</h2><div class="rows">
+    <div class="row"><div class="grow"><b>Deleted in the last 30 days</b><small>After 30 days they’re gone for good.</small>${deletedList()}</div></div></div></section>
+  <section class="sgroup"><h2>Your account</h2><div class="rows">
+    <div class="row"><div class="grow"><b><label for="myname">Your name</label></b><small>What Pip calls you.</small></div><input id="myname" class="minput nameinput" value="Ananya" maxlength="80" autocomplete="name"></div>
+    <div class="row"><div class="grow"><b><label for="myuser">Username</label></b><small>Letters, numbers, dots or underscores.</small>${state.userTaken ? '<small class="fielderr" id="myuser-err">That username is taken. Try another one.</small>' : ''}</div><input id="myuser" class="minput nameinput" value="ananya.k" maxlength="30" autocomplete="username" spellcheck="false" ${state.userTaken ? 'aria-invalid="true" aria-describedby="myuser-err"' : ''}></div>
+    <div class="row"><div class="grow"><b>Email</b><small>ananya@example.com</small></div></div>
+    ${pwRow()}
+    <div class="row"><div class="grow"><b>Sign out</b><small>Everything stays safe in your account.</small></div><button class="btn ghost" type="button" data-a="soon:signout">Sign out</button></div></div></section>
+  ${/iPhone|iPad|iPod/.test(navigator.userAgent) ? '<section class="sgroup"><h2>On your phone</h2><div class="rows"><div class="row"><div class="grow"><b>Get Mira on your iPhone</b><small>In Safari, tap Share, then Add to Home Screen.</small></div></div></div></section>' : `<section class="sgroup"><h2>On your phone</h2><div class="rows"><div class="row"><div class="grow"><b>Get the Android app</b><small>Android may ask you to allow installs from this browser.</small></div><a class="btn ghost" href="https://github.com/bhargavkcy/theevidence/releases/latest/download/mira.apk">Download</a></div></div></section>`}
   <section class="sgroup"><h2>Help</h2><div class="rows"><div class="row"><div class="grow"><b>Need to talk to someone?</b><small>Free, private help lines, any time. Your memories stay just as they are.</small></div><button class="btn ghost" type="button" data-a="talk">Find help</button></div></div></section></div></div>`;
 }
 
@@ -2035,7 +2069,7 @@ const updFirst = () => { $('#fkeep').disabled = !$('#fw').value.trim() && !draft
 function closeFirst(){ const w = $('#fw'); if (w?.value.trim()) draft.text = w.value.trim(); $('#overlay').innerHTML = ''; behind(false); go('home'); }
 function firstKept(){
   const t = $('#fw').value.trim(); state.view = 'home'; if (!keep(t)){ toast(t.length > LIMIT ? 'That’s a little too long to post. Nothing has been cut.' : NOT_YET); return; } $('#toast').innerHTML = ''; const m = items[0];
-  $('#fstage').innerHTML = `<span class="bigcheck">${I('check')}</span><h1 style="font-size:clamp(30px,4vw,44px)">Your first piece of evidence.</h1><div class="receipt">${body(m)}<div class="meta" style="margin-top:8px"><time>${E(stamp(m))}</time></div></div><p>It’s yours now, for the days you’ll need it.</p><button class="btn ink" type="button" data-a="fclose" style="min-height:48px;padding:0 26px">See your collection</button>`;
+  $('#fstage').innerHTML = `<span class="bigcheck">${I('check')}</span><h1 style="font-size:clamp(30px,4vw,44px)">Your first memory is kept.</h1><div class="receipt">${body(m)}<div class="meta" style="margin-top:8px"><time>${E(stamp(m))}</time></div></div><p>It’s yours now, for the days you’ll need it.</p><button class="btn ink" type="button" data-a="fclose" style="min-height:48px;padding:0 26px">See your collection</button>`;
 }
 
 /* ---------- Menus: account, and a space's rename + colour ---------- */
@@ -2106,6 +2140,8 @@ document.addEventListener('click', e => {
     case 'revent': if (hadPop !== raw) { const m = find(rest); openEventPop(b, {cur:() => m.ev, set:id => { m.ev = id; if ($('#rtags')) $('#rtags').innerHTML = readerTags(m); }}, raw); } break;
     case 'cagain': cin.at = 0; cin.t = 0; cin.paused = reduceMotion.matches; drawCinema(true); break;
     case 'unquiet': unquiet(find(rest)); rerenderKeepScroll(); break;
+    case 'undelete': { const i = DELETED.findIndex(d => d.id === +rest); if (i >= 0) DELETED.splice(i, 1); toast('It’s back where it was.'); rerenderKeepScroll(); break; }
+    case 'pw': state.pw = true; rerenderKeepScroll(); document.querySelector('[data-pw] input')?.focus(); break;
     case 'dimg': draft.imgs.splice(+rest, 1); paintThumbs(); updKeep(); if ($('.first')) updFirst(); break;
     case 'go': if ($('#dlg').open) $('#dlg').close(); go(rest); break;
     case 'menu': if (hadMenu !== 'acct') openMenu(); break;
@@ -2218,6 +2254,9 @@ document.addEventListener('keydown', e => {
   if (cin && e.key === 'ArrowRight') cinMove(1);
   if (cin && e.key === 'ArrowLeft') cinMove(-1);
 });
+// Settings → Your account. Type "taken" as the username to see its message.
+document.addEventListener('change', e => { if (e.target.id === 'myuser'){ state.userTaken = e.target.value.trim().toLowerCase() === 'taken'; if (!state.userTaken) toast('Username saved.'); rerenderKeepScroll(); } if (e.target.id === 'myname') toast('Saved.'); });
+document.addEventListener('submit', e => { if (!e.target.matches('[data-pw]')) return; e.preventDefault(); state.pw = false; toast('Password changed. Your other devices are signed out.'); rerenderKeepScroll(); });
 $('#file').addEventListener('change', e => { addFiles(e.target.files); e.target.value = ''; });
 // When a JPEG says when it was taken (EXIF DateTimeOriginal, else DateTime). Null when it doesn't, so nothing is guessed.
 function exifDate(buf){

@@ -27,6 +27,8 @@ const EnvSchema = z.object({
         .map((o) => o.trim())
         .filter(Boolean),
     ),
+  /** Vercel Cron sends it as a Bearer token; without it the daily cleanup route always says 401. */
+  CRON_SECRET: z.string().min(16, 'CRON_SECRET must be at least 16 characters').optional(),
   /** Optional. Voice notes are written by OpenAI's speech-to-text; without it, on the device. */
   OPENAI_API_KEY: z.string().min(1).optional(),
   STT_MODEL: z.string().min(1).default('gpt-4o-mini-transcribe'),

@@ -6,7 +6,7 @@ import { existsSync } from 'node:fs';
 import { createApp } from './app';
 import { loadEnv } from './config/env';
 import { connectMongo } from './database/mongo';
-import { schedulePurge } from './jobs/purge-tombstones';
+import { schedulePurge } from './jobs/purge-deleted-memories';
 
 async function main(): Promise<void> {
   if (existsSync('.env')) process.loadEnvFile('.env');

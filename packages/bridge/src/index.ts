@@ -1,11 +1,5 @@
 export {
-  BRIDGE_SOURCE,
-  BRIDGE_VERSION,
   MAX_MESSAGE_BYTES,
-  BridgeRouteSchema,
-  AppearanceSchema,
-  NativeToWebSchema,
-  WebToNativeSchema,
   parseNativeToWeb,
   parseWebToNative,
   encodeToWeb,
@@ -18,8 +12,6 @@ export type {
   BridgeRoute,
   NativeToWebMessage,
   WebToNativeMessage,
-  BridgeMessage,
   OutgoingToWeb,
   OutgoingToNative,
-  ParseResult,
 } from './protocol';

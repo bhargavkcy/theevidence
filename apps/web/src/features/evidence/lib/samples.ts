@@ -1,14 +1,14 @@
 /**
- * Example evidence so the app makes sense on day one.
+ * Example memories so the app makes sense on day one, in schema 4.
  * Written as composites in the style of public posts (r/MadeMeSmile, r/stopdrinking,
  * r/getdisciplined, r/GetMotivated, Twitter kudos threads) — no real person's post is copied.
  * Screenshot-style images are drawn on a canvas at load time, so no image files are needed.
+ * Loaded with import() only when asked for, so they stay out of everyone else's download.
  */
-import { changeLibrary } from './library';
-import { withExtra, type EventRecord, type Library, type SpaceRecord } from './library-schema';
+import type { MemoryEvent, Space } from '@evidence/core';
 import { uid } from './format';
-import type { Draft } from './store';
-import type { SectionId } from './types';
+import { EXAMPLE_EVENT } from './sections';
+import type { NewMemory, SaveResult } from './store';
 
 type Img =
   | { t: 'chat'; name: string; style?: 'green' | 'blue'; msgs: ['them' | 'me', string][] }
@@ -22,8 +22,8 @@ type Img =
   | { t: 'photo'; caption: string; emoji: string; colors: [string, string, string] };
 
 interface Def {
-  section: SectionId;
-  /** One of SAMPLE_SPACES, by the end of its id. */
+  section: 'joys' | 'kind' | 'through';
+  /** One of the example spaces, by the end of its id. */
   space?: string;
   flair?: string;
   /** Her own tags, for memories with no flair. */
@@ -36,6 +36,7 @@ interface Def {
   title?: string;
   body?: string;
   people?: string[];
+  /** Kind words: who said it. */
   metAt?: string;
   fav?: boolean;
   img?: Img;
@@ -321,20 +322,13 @@ function render(img: Img): Promise<Blob> {
  * her family, and gives her Saturdays to the neighbourhood food pantry.
  */
 
-/** Her own spaces, besides Kind Words and I Got Through It. */
+/** Her own spaces. Kind Words is one of the starting four. */
 const SPACE = 'example-';
-const KIDS = { id: SPACE + 'kids', name: 'Isha & Kabir', c: 'little' };
-const KITCHEN = { id: SPACE + 'kitchen', name: 'From my kitchen', c: 'wins' };
-const GIVING = { id: SPACE + 'giving', name: 'Giving back', c: 'sky' };
-export const SAMPLE_SPACES: SpaceRecord[] = [KIDS, KITCHEN, GIVING];
-/** The spaces a first visit shows, in order. */
-const FIRST_SPACES: SpaceRecord[] = [
-  KIDS,
-  KITCHEN,
-  { id: 'kind', name: 'Kind Words', c: 'kw' },
-  GIVING,
-  { id: 'through', name: 'I Got Through It', c: 'stone' },
-];
+const KIDS: Space = { id: SPACE + 'kids', name: 'Isha & Kabir', color: 'little', order: 0 };
+const KITCHEN: Space = { id: SPACE + 'kitchen', name: 'From my kitchen', color: 'wins', order: 1 };
+const GIVING: Space = { id: SPACE + 'giving', name: 'Giving back', color: 'sky', order: 3 };
+const THROUGH: Space = { id: SPACE + 'through', name: 'I Got Through It', color: 'stone', order: 4 };
+export const SAMPLE_SPACES: Space[] = [KIDS, KITCHEN, GIVING, THROUGH];
 
 const kids = (d: Omit<Def, 'section' | 'space'>): Def => ({ ...d, section: 'joys', space: 'kids' });
 const kitchen = (d: Omit<Def, 'section' | 'space'>): Def => ({
@@ -766,111 +760,88 @@ export const SAMPLES: Def[] = [
   }),
 ];
 
-const EVENT = 'example-';
-/** Raise when the examples change: an older set still in place is swapped once. */
-export const SAMPLES_SET = 4;
-export const SAMPLE_EVENTS: EventRecord[] = [
+export const SAMPLE_EVENTS: MemoryEvent[] = [
   {
     id: 'thanksgiving',
     name: 'Thanksgiving at Mom & Dad’s',
-    c: 'kw',
-    from: '2026-11-26',
-    to: '2026-11-27',
+    color: 'kw',
+    startDate: '2026-11-26',
+    endDate: '2026-11-27',
   },
-  { id: 'release', name: 'Release week', c: 'sky', from: '2026-12-07', to: '2026-12-11' },
+  { id: 'release', name: 'Release week', color: 'sky', startDate: '2026-12-07', endDate: '2026-12-11' },
   {
     id: 'bakesale',
     name: 'Little Oaks bake sale',
-    c: 'wins',
-    from: '2026-12-12',
-    to: '2026-12-12',
+    color: 'wins',
+    startDate: '2026-12-12',
+    endDate: '2026-12-12',
   },
-].map((e) => ({ ...e, id: EVENT + e.id }));
+].map((e) => ({ ...e, id: EXAMPLE_EVENT + e.id }));
 
-/** The library without the examples' spaces, events, times and other details. */
-export const withoutSamples = (lib: Library, ids: string[]): Library => {
-  const spaces = lib.spaces.filter((s) => !s.id.startsWith(SPACE));
-  // A first visit's spaces were put there by the examples: without them she gets the usual ones.
-  const onlyFirst =
-    spaces.length === 2 && spaces.every((s) => s.id === 'kind' || s.id === 'through');
-  return {
-    ...lib,
-    spaces: onlyFirst && lib.spaces.length !== spaces.length ? [] : spaces,
-    events: lib.events.filter((e) => !e.id.startsWith(EVENT)),
-    extras: Object.fromEntries(
-      Object.entries(lib.extras)
-        .filter(([id]) => !ids.includes(id))
-        // One of her own memories may have been put in an example event or space.
-        .map(([id, { e, s, ...x }]) => [
-          id,
-          {
-            ...x,
-            ...(e && !e.startsWith(EVENT) ? { e } : {}),
-            ...(s !== undefined && !s?.startsWith(SPACE) ? { s } : {}),
-          },
-        ]),
-    ),
-  };
+const TAG: Record<string, string> = {
+  'thank-you': 'Thank you',
+  'nice-words': 'Nice words',
+  proud: 'Proud of you',
+  'shout-out': 'Shout-outs',
+  card: 'Cards & notes',
 };
 
-/** Take the examples away, and everything saved about them. */
-export async function unloadSamples(remove: () => Promise<string[]>) {
-  const ids = await remove();
-  if (ids.length) await changeLibrary((lib) => withoutSamples(lib, ids));
+/** One example as a new memory of schema 4. */
+export function toNew(s: Def, id: string): NewMemory {
+  const quote = s.section === 'kind' && !!s.body && !s.title;
+  return {
+    id,
+    kind: quote ? 'quote' : s.img ? 'photo' : 'note',
+    title: s.title ?? '',
+    text: s.body ?? '',
+    tags: [...(s.flair ? [TAG[s.flair] ?? s.flair] : []), ...(s.tags ?? [])],
+    people: s.people ?? [],
+    spaceId: s.space ? SPACE + s.space : s.section === 'kind' ? 'kind' : THROUGH.id,
+    eventId: s.ev ? EXAMPLE_EVENT + s.ev : null,
+    date: s.date,
+    time: s.t ?? null,
+    saidBy: quote ? (s.metAt ?? null) : null,
+    howWeMet: null,
+    personStatus: null,
+    isFavorite: !!s.fav,
+    isQuiet: false,
+    isExample: true,
+  };
+}
+
+/**
+ * Her spaces with the examples' added. A first visit (only the starting four) gets the examples'
+ * five in order instead, so it reads as one person's life.
+ */
+export function withSampleSpaces(list: Space[]): Space[] {
+  const first = list.every((s) => ['kind', 'humans', 'joys', 'wins'].includes(s.id));
+  if (first) {
+    const kind = list.find((s) => s.id === 'kind') ?? { id: 'kind', name: 'Kind Words', color: 'kw', order: 2 };
+    return [KIDS, KITCHEN, { ...kind, order: 2 }, GIVING, THROUGH];
+  }
+  const mine = list.filter((s) => !s.id.startsWith(SPACE));
+  return [...mine, ...SAMPLE_SPACES.map((s, i) => ({ ...s, order: mine.length + i }))];
 }
 
 export async function loadSamples(
-  create: (d: Draft) => Promise<unknown>,
-  onProgress?: (done: number, total: number) => void,
+  create: (m: NewMemory, files: File[]) => Promise<SaveResult>,
+  saveEvent: (e: MemoryEvent) => Promise<boolean>,
+  setSpaces: (change: (list: Space[]) => Space[]) => Promise<boolean>,
 ) {
-  let done = 0;
-  const list = SAMPLES.map((s) => ({ ...s, id: uid() }));
-  // In one go and first, so each example appears with its time and event already right.
-  const detailed = await changeLibrary((lib) =>
-    list
-      .filter((s) => s.t || s.ev || s.space)
-      .reduce(
-        (l, s) =>
-          withExtra(l, s.id, {
-            t: s.t,
-            e: s.ev && EVENT + s.ev,
-            s: s.space && SPACE + s.space,
+  const stop = 'Couldn’t add the examples just now. Try again.';
+  // Spaces and events first, so each example arrives with its place and chapter already there.
+  if (!(await setSpaces(withSampleSpaces))) throw new Error(stop);
+  for (const e of SAMPLE_EVENTS) if (!(await saveEvent(e))) throw new Error(stop);
+  for (const s of SAMPLES) {
+    const files = s.img
+      ? [
+          new File([await render(s.img)], 'example.png', {
+            type: 'image/png',
+            lastModified: new Date(s.date).getTime(),
           }),
-        {
-          ...lib,
-          spaces: lib.spaces.length
-            ? [...lib.spaces.filter((s) => !s.id.startsWith(SPACE)), ...SAMPLE_SPACES]
-            : FIRST_SPACES,
-          events: [...lib.events.filter((e) => !e.id.startsWith(EVENT)), ...SAMPLE_EVENTS],
-        },
-      ),
-  );
-  if (!detailed) throw new Error('Couldn’t add the examples just now. Try again.');
-  for (const s of list) {
-    const files: File[] = [];
-    if (s.img) {
-      const blob = await render(s.img);
-      files.push(
-        new File([blob], `${s.section}-example.png`, {
-          type: 'image/png',
-          lastModified: new Date(s.date).getTime(),
-        }),
-      );
-    }
-    await create({
-      id: s.id,
-      section: s.section,
-      flair: s.flair ?? null,
-      flairs: s.tags,
-      title: s.title ?? '',
-      body: s.body ?? '',
-      files,
-      people: s.people ?? [],
-      metAt: s.metAt,
-      occurredAt: s.date,
-      favorite: !!s.fav,
-      sample: true,
-    });
-    onProgress?.(++done, list.length);
+        ]
+      : [];
+    const kept = await create(toNew(s, uid()), files);
+    if (!kept.ok) throw new Error(kept.error);
   }
 }

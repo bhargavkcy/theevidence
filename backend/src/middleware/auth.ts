@@ -5,8 +5,10 @@
  */
 
 import type { Request, RequestHandler } from 'express';
+import { ObjectId } from 'mongodb';
 import { SESSION_COOKIE } from '@evidence/constants';
 import type { Env } from '../config/env';
+import type { Database } from '../database/mongo';
 import { unauthenticated } from '../utils/http-error';
 import { verifySession } from '../utils/session';
 
@@ -19,12 +21,21 @@ function readCookie(req: Request): string | null {
   return typeof value === 'string' && value.length > 0 ? value : null;
 }
 
-export function attachSession(env: Env): RequestHandler {
+/**
+ * A valid token still fails when its account is gone or its password changed after it was
+ * issued. That costs one primary-key read per signed-in request.
+ */
+export function attachSession(env: Env, db: Database): RequestHandler {
   return async (req, _res, next) => {
     const token = readCookie(req);
-    if (token) {
-      const userId = await verifySession(env, token);
-      if (userId) sessions.set(req, userId);
+    const session = token ? await verifySession(env, token) : null;
+    if (session && ObjectId.isValid(session.userId)) {
+      const user = await db.users.findOne(
+        { _id: new ObjectId(session.userId) },
+        { projection: { _id: 0, passwordChangedAt: 1 } },
+      );
+      const changedAt = user?.passwordChangedAt?.getTime() ?? 0;
+      if (user && session.issuedAtMs >= changedAt) sessions.set(req, session.userId);
     }
     next();
   };

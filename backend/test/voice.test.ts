@@ -3,7 +3,7 @@ import request from 'supertest';
 import { API_ERROR } from '@evidence/constants';
 import { signedIn, startTestApp, type TestContext } from './helpers';
 
-const LIMITS = { perIp: 10_000, perEmail: 10_000, windowMs: 60_000 };
+const LIMITS = { perIp: 10_000, perEmail: 10_000, uploadsPerUser: 10_000, windowMs: 60_000 };
 const AUDIO = Buffer.from('1a45dfa3', 'hex'); // a WebM header is enough: the engine is fake
 
 let set: TestContext;

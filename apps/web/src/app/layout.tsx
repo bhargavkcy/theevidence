@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   title: APP_CONFIG.name,
   description: 'Proof of the good things — for the days you forget.',
   manifest: '/manifest.webmanifest',
-  icons: { icon: '/favicon.svg', apple: '/icon.svg' },
+  icons: { icon: '/favicon.svg', apple: '/apple-touch-icon.png' },
   appleWebApp: { capable: true, title: APP_CONFIG.name },
 };
 

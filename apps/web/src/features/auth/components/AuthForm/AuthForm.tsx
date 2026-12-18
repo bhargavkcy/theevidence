@@ -5,9 +5,12 @@
  * ARCHITECTURE D4.) Copy stays calm and second-person, per the product's voice.
  */
 
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { APP_CONFIG, ROUTES } from '@evidence/config';
+import { plainMessage } from '@evidence/api-client';
+import { API_ERROR } from '@evidence/constants';
+import { ANDROID_APK_URL, IPHONE_STEPS, phoneApp } from '@/lib/android-app';
 import { api } from '@/lib/api';
 import { fieldErrors, type AuthField, type FieldErrors } from '../../lib/field-errors';
 import { safeNext } from '../../lib/safe-next';
@@ -28,7 +31,7 @@ const COPY: Record<
 > = {
   login: {
     title: 'Welcome back.',
-    sub: 'Your evidence is right where you left it.',
+    sub: 'Your memories are right where you left them.',
     submit: 'Sign in',
     busy: 'Signing in…',
     switchText: 'New here?',
@@ -36,7 +39,7 @@ const COPY: Record<
     switchHref: ROUTES.register,
   },
   register: {
-    title: 'Start your evidence.',
+    title: 'Start keeping what matters.',
     sub: 'A private place for the good things — for the days you forget.',
     submit: 'Create account',
     busy: 'Creating…',
@@ -46,7 +49,7 @@ const COPY: Record<
   },
 };
 
-const FIELD_ORDER: readonly AuthField[] = ['displayName', 'email', 'password'];
+const FIELD_ORDER: readonly AuthField[] = ['name', 'username', 'email', 'password'];
 
 function readField(form: FormData, name: string): string {
   const value = form.get(name);
@@ -58,6 +61,9 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fields, setFields] = useState<FieldErrors>({});
+  // Decided after load: the server can't see the device, and both renders must match.
+  const [phone, setPhone] = useState<ReturnType<typeof phoneApp>>(null);
+  useEffect(() => setPhone(phoneApp()), []);
 
   /** aria props tying an input to its own message, so screen readers read it with the field. */
   const invalid = (name: AuthField) =>
@@ -78,7 +84,8 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
     if (busy) return; // a second click while waiting must not send twice
     const form = new FormData(event.currentTarget);
     const values = {
-      displayName: readField(form, 'displayName'),
+      name: readField(form, 'name'),
+      username: readField(form, 'username'),
       email: readField(form, 'email'),
       password: readField(form, 'password'),
     };
@@ -92,13 +99,14 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
       return;
     }
     setBusy(true);
-    const { email, password, displayName } = values;
+    const { email, password, name, username } = values;
     const result =
       mode === 'login'
         ? await api.auth.login({ email, password })
-        : await api.auth.register({ email, password, displayName });
+        : await api.auth.register({ email, password, name, username });
     if (!result.ok) {
-      setError(result.message);
+      if (result.code === API_ERROR.usernameTaken) setFields({ username: plainMessage(result) });
+      else setError(result.message);
       setBusy(false);
       return;
     }
@@ -118,19 +126,36 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
         <p className="auth-form__sub">{copy.sub}</p>
 
         {mode === 'register' && (
-          <label className="auth-form__field">
-            <span className="auth-form__label">What should we call you?</span>
-            <input
-              className="auth-form__input"
-              name="displayName"
-              autoComplete="given-name"
-              required
-              maxLength={80}
-              onChange={clear('displayName')}
-              {...invalid('displayName')}
-            />
-            {fieldMessage('displayName')}
-          </label>
+          <>
+            <label className="auth-form__field">
+              <span className="auth-form__label">What should we call you?</span>
+              <input
+                className="auth-form__input"
+                name="name"
+                autoComplete="given-name"
+                required
+                maxLength={80}
+                onChange={clear('name')}
+                {...invalid('name')}
+              />
+              {fieldMessage('name')}
+            </label>
+            <label className="auth-form__field">
+              <span className="auth-form__label">Pick a username</span>
+              <input
+                className="auth-form__input"
+                name="username"
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
+                required
+                maxLength={30}
+                onChange={clear('username')}
+                {...invalid('username')}
+              />
+              {fieldMessage('username')}
+            </label>
+          </>
         )}
         <label className="auth-form__field">
           <span className="auth-form__label">Email</span>
@@ -171,6 +196,21 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
         <p className="auth-form__switch">
           {copy.switchText} <Link href={copy.switchHref}>{copy.switchLink}</Link>
         </p>
+
+        {phone === 'android' && (
+          <p className="auth-form__switch">
+            <a href={ANDROID_APK_URL}>Get the Android app</a>
+            <br />
+            Android may ask you to allow installs from this browser.
+          </p>
+        )}
+        {phone === 'iphone' && (
+          <p className="auth-form__switch">
+            Get Mira on your iPhone
+            <br />
+            {IPHONE_STEPS}
+          </p>
+        )}
       </form>
     </main>
   );

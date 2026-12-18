@@ -1,15 +1,17 @@
 /**
  * Password hashing with Node's built-in scrypt (memory-hard; no native module to compile).
- * Stored format: scrypt$N$r$p$saltB64$hashB64 — parameters travel with the hash so they can
- * be raised later without breaking existing accounts.
+ * Stored format: scrypt$N$r$p$saltB64$hashB64. The settings travel with the hash, so old
+ * hashes keep verifying after N is raised, and `needsRehash` tells login to upgrade them.
  */
 
 import { randomBytes, scrypt, timingSafeEqual, type ScryptOptions } from 'node:crypto';
 
-const N = 16_384;
+const N = 2 ** 17;
 const R = 8;
 const P = 1;
 const KEY_LEN = 64;
+/** scrypt holds 128 * N * r bytes: 128 MB at these settings. Leave room above that. */
+const MAX_MEM = 256 * 1024 * 1024;
 
 function derive(
   password: string,
@@ -18,7 +20,7 @@ function derive(
   keyLen: number,
 ): Promise<Buffer> {
   return new Promise((resolve, reject) => {
-    scrypt(password, salt, keyLen, { ...opts, maxmem: 64 * 1024 * 1024 }, (err, key) =>
+    scrypt(password, salt, keyLen, { ...opts, maxmem: MAX_MEM }, (err, key) =>
       err ? reject(err) : resolve(key),
     );
   });
@@ -41,6 +43,12 @@ export async function verifyPassword(password: string, stored: string): Promise<
     expected.length,
   );
   return key.length === expected.length && timingSafeEqual(key, expected);
+}
+
+/** True when a stored hash was made with weaker settings than today's. */
+export function needsRehash(stored: string): boolean {
+  const [, n, r, p] = stored.split('$');
+  return Number(n) < N || Number(r) < R || Number(p) < P;
 }
 
 /** A real hash of nothing, so a login for an unknown email costs the same time as a real one. */

@@ -7,7 +7,7 @@ import type { VoiceEngine } from '../modules/voice/voice.engine';
 export interface AppDeps {
   env: Env;
   db: Database;
-  /** Sign-in attempt caps; defaults apply when omitted (tests pass their own). */
+  /** Sign-in and upload caps; defaults apply when omitted (tests pass their own). */
   attemptLimits?: AttemptLimits;
   /** Voice notes to words; built from env when omitted, null when not set up (tests pass a fake). */
   voice?: VoiceEngine | null;
