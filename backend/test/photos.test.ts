@@ -112,6 +112,15 @@ describe('photos', () => {
     expect(third.body.error.code).toBe(API_ERROR.tooManyRequests);
     await send(b, 'x:thumb').expect(201);
   });
+
+  it('refuses a file over 4 MB', async () => {
+    const agent = await signedIn(ctx.app);
+    const big = Buffer.concat([PNG, Buffer.alloc(4 * 1024 * 1024)]);
+    const res = await send(agent, 'big:original', big);
+    expect(res.status).toBe(413);
+    expect(res.body.error.code).toBe(API_ERROR.payloadTooLarge);
+    expect(res.body.error.message).toContain('4 MB');
+  });
 });
 
 describe('orphaned photo sweep', () => {

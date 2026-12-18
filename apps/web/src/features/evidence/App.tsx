@@ -39,7 +39,7 @@ import {
   type PostDraft,
 } from './lib/draft';
 import { uid } from './lib/format';
-import { exifDate } from './lib/images';
+import { exifDate, fitUpload, TOO_BIG } from './lib/images';
 import {
   cleanName,
   dateOf,
@@ -136,6 +136,8 @@ export default function App({ initialOverlay = null }: AppProps) {
   /** Still on its way to the server: not shown until it is really kept. */
   const [posting, setPosting] = useState<string | null>(null);
   const postingNow = useRef(false);
+  /** Photos still being made small enough to upload. */
+  const shrinking = useRef<Promise<unknown>>(Promise.resolve());
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [popSpec, setPopSpec] = useState<PopSpec | null>(null);
   const [full, setFull] = useState<Full | null>(
@@ -266,9 +268,13 @@ export default function App({ initialOverlay = null }: AppProps) {
   const here = spaces.find((s) => s.id === pageSpace(page));
 
   /* ---------- Keeping and changing ---------- */
-  const post = async (d: PostDraft): ReturnType<Evidence['post']> => {
+  const post = async (asked: PostDraft): ReturnType<Evidence['post']> => {
     // One at a time: a second Post while the first is on its way would keep it twice.
     if (postingNow.current) return { ok: false, error: '' };
+    // A photo still being made smaller is waited for, so Post never leaves it behind.
+    await shrinking.current;
+    if (postingNow.current) return { ok: false, error: '' };
+    const d = { ...asked, photos: getDraft().photos };
     const id = uid();
     const text = d.text.trim();
     if ((!text && !d.photos.length) || text.length > LIMIT)
@@ -430,12 +436,21 @@ export default function App({ initialOverlay = null }: AppProps) {
       return;
     }
     const first = !getDraft().photos.length;
-    setDraft({
-      photos: [
-        ...getDraft().photos,
-        ...photos.map((file) => ({ file, url: URL.createObjectURL(file) })),
-      ],
-    });
+    // Photos over the upload limit are made smaller here, so the preview is what gets kept.
+    const fitting = Promise.all(photos.map(fitUpload));
+    shrinking.current = Promise.all([shrinking.current, fitting])
+      .then(([, fitted]) => {
+        const ok = fitted.filter((f): f is File => f !== null);
+        if (ok.length < photos.length) say(TOO_BIG);
+        if (ok.length)
+          setDraft({
+            photos: [
+              ...getDraft().photos,
+              ...ok.map((file) => ({ file, url: URL.createObjectURL(file) })),
+            ],
+          });
+      })
+      .catch(() => say(TOO_BIG));
     // The first photo's own date fills the day she hasn't set. A photo that doesn't say leaves it at now.
     const [lead] = photos;
     if (first && lead && !getDraft().when)

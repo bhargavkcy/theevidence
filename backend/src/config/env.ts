@@ -27,6 +27,8 @@ const EnvSchema = z.object({
         .map((o) => o.trim())
         .filter(Boolean),
     ),
+  /** Vercel Cron sends it as a Bearer token; without it the daily cleanup route always says 401. */
+  CRON_SECRET: z.string().min(16, 'CRON_SECRET must be at least 16 characters').optional(),
 });
 
 export type Env = z.infer<typeof EnvSchema>;

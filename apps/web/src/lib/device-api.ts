@@ -300,7 +300,11 @@ async function answer(url: URL, init: RequestInit): Promise<Response> {
     const file = form.get('file');
     if (!key.success || !(file instanceof Blob)) return invalid();
     if (file.size > APP_CONFIG.maxUploadBytes)
-      return fail(413, API_ERROR.payloadTooLarge, 'That photo is too large. The limit is 25 MB.');
+      return fail(
+        413,
+        API_ERROR.payloadTooLarge,
+        `That photo is too large. The limit is ${APP_CONFIG.maxUploadBytes / 1024 / 1024} MB.`,
+      );
     await tx('readwrite', (s) => s.put(file, `photo:${key.data}`));
     return Response.json({ key: key.data });
   }

@@ -40,8 +40,8 @@ export const PhotoKeySchema = z
   .regex(/^[A-Za-z0-9_-]{1,100}:(thumb|original)$/, 'Expected <photoId>:<thumb|original>');
 export const PhotoUploadResponseSchema = z.object({ key: z.string() });
 
-/** Query of GET /memories. */
+/** Query of GET /memories. Pages stay small to keep each reply under Vercel's 4.5 MB cap. */
 export const MemoryPageQuerySchema = z.object({
   cursor: z.string().max(200).optional(),
-  limit: z.coerce.number().int().min(1).max(500).default(200),
+  limit: z.coerce.number().int().min(1).max(100).default(100),
 });

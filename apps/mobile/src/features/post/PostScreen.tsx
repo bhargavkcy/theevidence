@@ -15,7 +15,7 @@ import { useAppearance } from '@/theme/AppearanceProvider';
 import { Button, Field, Label, Notice, Screen, Title } from '@/ui';
 import { FONT, RADIUS, SIZE, SPACE, TOUCH } from '@/ui/tokens';
 import { buildMemory, hasContent } from './build-memory';
-import { newId, prepareImage, type PreparedImage } from './prepare-image';
+import { newId, prepareImage, TOO_BIG, type PreparedImage } from './prepare-image';
 import { saveMemory } from './save-memory';
 
 const MAX_PHOTOS = 10;
@@ -67,9 +67,14 @@ export function PostScreen() {
     try {
       // One at a time: decoding several full-size photos at once can run a phone out of memory.
       const prepared: PreparedImage[] = [];
-      for (const asset of picked.assets.slice(0, room)) prepared.push(await prepareImage(asset));
+      let tooBig = false;
+      for (const asset of picked.assets.slice(0, room)) {
+        const image = await prepareImage(asset);
+        if (image) prepared.push(image);
+        else tooBig = true;
+      }
       setPhotos((current) => [...current, ...prepared].slice(0, MAX_PHOTOS));
-      setStatus({ kind: 'idle' });
+      setStatus(tooBig ? { kind: 'error', message: TOO_BIG } : { kind: 'idle' });
     } catch {
       setStatus({ kind: 'error', message: 'One of those photos couldn’t be opened. Try another?' });
     }

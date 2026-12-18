@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { exifDate } from '@/features/evidence/lib/images';
+import { exifDate, fitTries } from '@/features/evidence/lib/images';
 
 /** A tiny JPEG whose EXIF says when it was taken (big-endian, DateTimeOriginal in the Exif IFD). */
 function jpeg(date: string | null): ArrayBuffer {
@@ -23,5 +23,27 @@ describe('a photo’s own date', () => {
   it('says nothing when the photo has no date, or is not a JPEG', () => {
     expect(exifDate(jpeg(null))).toBeNull();
     expect(exifDate(new Uint8Array([0x89, 0x50, 0x4e, 0x47]).buffer)).toBeNull();
+  });
+});
+
+describe('making a big photo fit', () => {
+  it('lowers quality first, then shrinks the long edge 15% a step, at 0.7', () => {
+    const tries = [...fitTries(4000, 3000)];
+    expect(tries.slice(0, 4)).toEqual([
+      { quality: 0.9, width: 4000, height: 3000 },
+      { quality: 0.8, width: 4000, height: 3000 },
+      { quality: 0.7, width: 4000, height: 3000 },
+      { quality: 0.7, width: 3400, height: 2550 },
+    ]);
+    expect(tries[4]).toEqual({ quality: 0.7, width: 2890, height: 2167 });
+  });
+  it('never makes a photo larger, and stops before it gets tiny', () => {
+    const tries = [...fitTries(4000, 3000)];
+    for (const [i, t] of tries.entries()) {
+      expect(t.width).toBeLessThanOrEqual(4000);
+      if (i > 0) expect(t.width).toBeLessThanOrEqual((tries[i - 1]?.width ?? Infinity));
+    }
+    expect(Math.max(tries.at(-1)?.width ?? 0, tries.at(-1)?.height ?? 0)).toBeGreaterThanOrEqual(320);
+    expect([...fitTries(300, 200)]).toHaveLength(3); // already small: quality only
   });
 });

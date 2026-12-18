@@ -7,6 +7,7 @@ import {
   type User,
 } from '@evidence/validation';
 import { api } from '@/lib/api';
+import { ANDROID_APK_URL, offerAndroidApp } from '@/lib/android-app';
 import { DEVICE_ONLY } from '@/lib/device-only';
 import { isInNativeApp } from '@/features/native-bridge/bridge';
 import { useEvidence } from '../lib/context';
@@ -366,10 +367,14 @@ export function SettingsPage({
       'restore',
       async () => {
         const found = await parseImportZip(zip);
-        const added = await importAll(found);
-        const left = found.skipped
-          ? ` ${found.skipped} damaged ${found.skipped === 1 ? 'record was' : 'records were'} left out.`
-          : '';
+        const { added, tooBig } = await importAll(found);
+        const left =
+          (found.skipped
+            ? ` ${found.skipped} damaged ${found.skipped === 1 ? 'record was' : 'records were'} left out.`
+            : '') +
+          (tooBig
+            ? ` ${tooBig} ${tooBig === 1 ? 'photo was' : 'photos were'} too big to bring back here.`
+            : '');
         return added
           ? `Restored ${added} ${added === 1 ? 'memory' : 'memories'}.${left}`
           : `Nothing new to restore. It’s all here already.${left}`;
@@ -625,6 +630,19 @@ export function SettingsPage({
             </Row>
           )}
         </Group>
+
+        {offerAndroidApp() && (
+          <Group title="On your phone">
+            <Row
+              title="Get the Android app"
+              about="Android may ask you to allow installs from this browser."
+            >
+              <a className="btn ghost" href={ANDROID_APK_URL}>
+                Download
+              </a>
+            </Row>
+          </Group>
+        )}
 
         <Group title="Help">
           <Row

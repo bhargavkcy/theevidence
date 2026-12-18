@@ -54,6 +54,7 @@ export async function clearDb(db: Database): Promise<void> {
     db.events.deleteMany({}),
     db.deletedMemories.deleteMany({}),
     db.settings.deleteMany({}),
+    db.rateLimits.deleteMany({}),
     db.db.collection('photos.files').deleteMany({}),
     db.db.collection('photos.chunks').deleteMany({}),
   ]);

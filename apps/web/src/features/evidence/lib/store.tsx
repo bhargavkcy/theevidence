@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import type { ApiResult } from '@evidence/api-client';
+import { APP_CONFIG } from '@evidence/config';
 import { API_ERROR } from '@evidence/constants';
 import {
   DEFAULT_SPACES,
@@ -21,7 +22,7 @@ import { api } from '@/lib/api';
 import { forgetAllUrls, forgetUrls, seedUrl } from './blobUrl';
 import { putPhoto, StorageError, unwrap } from './db';
 import type { ImportParsed } from './exportZip';
-import { processImage } from './images';
+import { fitUpload, processImage } from './images';
 import { EXAMPLE_EVENT } from './sections';
 import { uid } from './format';
 
@@ -53,7 +54,8 @@ interface StoreApi {
   setSpaces(change: (list: Space[]) => Space[]): Promise<boolean>;
   saveEvent(e: MemoryEvent): Promise<boolean>;
   removeEvent(id: string): Promise<boolean>;
-  importAll(found: ImportParsed): Promise<number>;
+  /** `tooBig`: photos over the upload limit that couldn't be made smaller, left out. */
+  importAll(found: ImportParsed): Promise<{ added: number; tooBig: number }>;
   eraseAll(): Promise<void>;
   /** Take the examples away, with their events. */
   removeSamples(): Promise<void>;
@@ -350,7 +352,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [setEventsNow]);
 
   const importAll = useCallback(
-    async (found: ImportParsed): Promise<number> => {
+    async (found: ImportParsed) => {
       // Spaces and events first, so a memory never arrives before the place it lives in.
       const here = spaceRef.current.length ? spaceRef.current : DEFAULT_SPACES;
       const newSpaces = found.spaces.filter((s) => !here.some((x) => x.id === s.id));
@@ -360,12 +362,24 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (!eventRef.current.some((x) => x.id === e.id)) unwrap(await api.events.put(e));
       const have = new Set(mems.current.map((m) => m.id));
       let added = 0;
+      let tooBig = 0;
       for (const m of found.memories) {
         if (have.has(m.id)) continue; // what is here wins
         const photos: Photo[] = [];
-        for (const p of m.photos) {
-          const original = found.blobs.get(`${p.id}:original`);
+        for (let p of m.photos) {
+          let original = found.blobs.get(`${p.id}:original`);
           let thumb = found.blobs.get(`${p.id}:thumb`);
+          if (original && original.size > APP_CONFIG.maxUploadBytes) {
+            const small = await fitUpload(
+              new File([original], p.fileName ?? 'photo', { type: p.type }),
+            );
+            if (!small) {
+              tooBig++;
+              continue;
+            }
+            original = small;
+            p = { ...p, type: small.type, fileName: small.name };
+          }
           if (original && !thumb) thumb = (await processImage(original)).thumb ?? undefined;
           if (original) await putPhoto(p.id, 'original', original);
           if (thumb) await putPhoto(p.id, 'thumb', thumb);
@@ -375,7 +389,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         added++;
       }
       await refresh();
-      return added;
+      return { added, tooBig };
     },
     [refresh, setSpaces],
   );

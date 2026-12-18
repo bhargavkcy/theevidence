@@ -7,8 +7,11 @@
 import type { ErrorRequestHandler, RequestHandler } from 'express';
 import { MulterError } from 'multer';
 import { ZodError } from 'zod';
+import { APP_CONFIG } from '@evidence/config';
 import { API_ERROR, SESSION_COOKIE, type ApiErrorCode } from '@evidence/constants';
 import { HttpError } from '../utils/http-error';
+
+const uploadMb = APP_CONFIG.maxUploadBytes / (1024 * 1024);
 
 function send(
   res: Parameters<ErrorRequestHandler>[2],
@@ -50,7 +53,12 @@ export const errorHandler: ErrorRequestHandler = (err: unknown, req, res, _next)
   }
   if (err instanceof MulterError) {
     return err.code === 'LIMIT_FILE_SIZE'
-      ? send(res, 413, API_ERROR.payloadTooLarge, 'That file is too large.')
+      ? send(
+          res,
+          413,
+          API_ERROR.payloadTooLarge,
+          `That photo is too large. The limit is ${uploadMb} MB.`,
+        )
       : send(res, 400, API_ERROR.validation, 'The upload was not in the expected format.');
   }
   if (isTooLarge(err))

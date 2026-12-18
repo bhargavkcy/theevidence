@@ -72,6 +72,7 @@ export function createMemoriesRepository(db: Database) {
       db.deletedMemories
         .find({ userId }, { projection: { _id: 0 } })
         .sort({ deletedAt: -1 })
+        .limit(200) // keeps the reply under Vercel's 4.5 MB cap
         .toArray(),
 
     async removeDeleted(userId: string, id: string): Promise<void> {

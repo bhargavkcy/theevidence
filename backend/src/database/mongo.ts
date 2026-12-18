@@ -29,6 +29,13 @@ export interface DeletedMemoryDoc {
 
 export type SettingsDoc = Settings & { userId: string; updatedAt: Date };
 
+/** One fixed-window counter of the attempt limits; MongoDB drops it once `expiresAt` passes. */
+export interface RateLimitDoc {
+  _id: string;
+  count: number;
+  expiresAt: Date;
+}
+
 export interface Database {
   db: Db;
   users: Collection<UserDoc>;
@@ -37,6 +44,7 @@ export interface Database {
   events: Collection<EventDoc>;
   deletedMemories: Collection<DeletedMemoryDoc>;
   settings: Collection<SettingsDoc>;
+  rateLimits: Collection<RateLimitDoc>;
   photos: GridFSBucket;
 }
 
@@ -49,6 +57,7 @@ export function wrapDb(db: Db): Database {
     events: db.collection<EventDoc>('events'),
     deletedMemories: db.collection<DeletedMemoryDoc>('deletedMemories'),
     settings: db.collection<SettingsDoc>('settings'),
+    rateLimits: db.collection<RateLimitDoc>('rateLimits'),
     photos: new GridFSBucket(db, { bucketName: 'photos' }),
   };
 }
@@ -69,6 +78,7 @@ export async function ensureIndexes(d: Database): Promise<void> {
     d.deletedMemories.createIndex({ userId: 1, 'memory.id': 1 }, { unique: true }),
     d.deletedMemories.createIndex({ deletedAt: 1 }),
     d.settings.createIndex({ userId: 1 }, { unique: true }),
+    d.rateLimits.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
     d.db.collection('photos.files').createIndex({ filename: 1 }),
     d.db.collection('photos.files').createIndex({ 'metadata.userId': 1 }),
     d.db.collection('photos.files').createIndex({ uploadDate: 1 }),

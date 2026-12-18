@@ -5,10 +5,11 @@
  * ARCHITECTURE D4.) Copy stays calm and second-person, per the product's voice.
  */
 
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { APP_CONFIG, ROUTES } from '@evidence/config';
 import { API_ERROR } from '@evidence/constants';
+import { ANDROID_APK_URL, offerAndroidApp } from '@/lib/android-app';
 import { api } from '@/lib/api';
 import { fieldErrors, type AuthField, type FieldErrors } from '../../lib/field-errors';
 import { safeNext } from '../../lib/safe-next';
@@ -59,6 +60,9 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fields, setFields] = useState<FieldErrors>({});
+  // Decided after load: the server can't see the device, and both renders must match.
+  const [android, setAndroid] = useState(false);
+  useEffect(() => setAndroid(offerAndroidApp()), []);
 
   /** aria props tying an input to its own message, so screen readers read it with the field. */
   const invalid = (name: AuthField) =>
@@ -192,6 +196,14 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
         <p className="auth-form__switch">
           {copy.switchText} <Link href={copy.switchHref}>{copy.switchLink}</Link>
         </p>
+
+        {android && (
+          <p className="auth-form__switch">
+            <a href={ANDROID_APK_URL}>Get the Android app</a>
+            <br />
+            Android may ask you to allow installs from this browser.
+          </p>
+        )}
       </form>
     </main>
   );

@@ -1,3 +1,5 @@
+import { APP_CONFIG } from '@evidence/config';
+
 const MAX_W = 720;
 const MAX_H = 2000;
 
@@ -41,6 +43,56 @@ export async function processImage(file: Blob): Promise<Processed> {
     if (!thumb || thumb.type !== 'image/webp')
       thumb = await canvasToBlob(canvas, 'image/jpeg', 0.88);
     return { thumb, width, height, undecoded: !thumb };
+  } finally {
+    bmp.close();
+  }
+}
+
+/** Said when a photo is over the upload limit and this browser can't make it smaller. */
+export const TOO_BIG = 'This photo is too big to add here. Try a JPG or a smaller photo.';
+
+/**
+ * The JPEG encodes to try, in order, until one fits: quality 0.9 down to 0.7 at full size, then
+ * the long edge 15% smaller each step, at 0.7. Never larger than the photo; stops near 320px.
+ */
+export function* fitTries(width: number, height: number) {
+  for (const quality of [0.9, 0.8, 0.7]) yield { quality, width, height };
+  for (let s = 0.85; Math.max(width, height) * s >= 320; s *= 0.85)
+    yield { quality: 0.7, width: Math.round(width * s), height: Math.round(height * s) };
+}
+
+/**
+ * The file to upload: the photo itself when it fits APP_CONFIG.maxUploadBytes, else a smaller
+ * JPEG with the same name. Null when it is too big and can't be decoded here (HEIC on Windows).
+ */
+export async function fitUpload(file: File): Promise<File | null> {
+  if (file.size <= APP_CONFIG.maxUploadBytes) return file;
+  let bmp: ImageBitmap;
+  try {
+    bmp = await createImageBitmap(file);
+  } catch {
+    return null;
+  }
+  try {
+    const canvas = document.createElement('canvas');
+    for (const t of fitTries(bmp.width, bmp.height)) {
+      canvas.width = t.width;
+      canvas.height = t.height;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return null;
+      ctx.fillStyle = '#fff'; // a see-through PNG would turn black in a JPEG
+      ctx.fillRect(0, 0, t.width, t.height);
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(bmp, 0, 0, t.width, t.height);
+      const blob = await canvasToBlob(canvas, 'image/jpeg', t.quality);
+      if (!blob) return null;
+      if (blob.size <= APP_CONFIG.maxUploadBytes)
+        return new File([blob], `${file.name.replace(/\.[^.]*$/, '') || 'photo'}.jpg`, {
+          type: 'image/jpeg',
+          lastModified: file.lastModified,
+        });
+    }
+    return null;
   } finally {
     bmp.close();
   }

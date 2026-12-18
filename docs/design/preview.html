@@ -1750,6 +1750,7 @@ function vSettings(){
     <div class="row"><div class="grow"><b>Email</b><small>ananya@example.com</small></div></div>
     ${pwRow()}
     <div class="row"><div class="grow"><b>Sign out</b><small>Everything stays safe in your account.</small></div><button class="btn ghost" type="button" data-a="soon:signout">Sign out</button></div></div></section>
+  ${/iPhone|iPad|iPod/.test(navigator.userAgent) ? '' : `<section class="sgroup"><h2>On your phone</h2><div class="rows"><div class="row"><div class="grow"><b>Get the Android app</b><small>Android may ask you to allow installs from this browser.</small></div><a class="btn ghost" href="https://github.com/bhargavkcy/theevidence/releases/latest/download/mira.apk">Download</a></div></div></section>`}
   <section class="sgroup"><h2>Help</h2><div class="rows"><div class="row"><div class="grow"><b>Need to talk to someone?</b><small>Free, private help lines, any time. Your memories stay just as they are.</small></div><button class="btn ghost" type="button" data-a="talk">Find help</button></div></div></section></div></div>`;
 }
 

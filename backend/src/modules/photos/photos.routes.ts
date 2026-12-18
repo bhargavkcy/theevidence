@@ -35,7 +35,7 @@ export function photosRoutes(deps: AppDeps): Router {
 
   router.post(
     '/',
-    uploadLimit(deps.attemptLimits ?? DEFAULT_ATTEMPT_LIMITS),
+    uploadLimit(deps.db, deps.attemptLimits ?? DEFAULT_ATTEMPT_LIMITS),
     upload.single('file'),
     async (req, res) => {
       const { key } = UploadFieldsSchema.parse(req.body);

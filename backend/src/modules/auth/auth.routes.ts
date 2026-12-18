@@ -13,7 +13,7 @@ export function authRoutes(deps: AppDeps, passwordChecks: RequestHandler): Route
   const service = createAuthService(deps);
   const users = createUsersService(deps);
   const router = Router();
-  const limited = attemptLimit(deps.attemptLimits ?? DEFAULT_ATTEMPT_LIMITS);
+  const limited = attemptLimit(deps.db, deps.attemptLimits ?? DEFAULT_ATTEMPT_LIMITS);
 
   async function startSession(res: Response, user: User, status: number): Promise<void> {
     await setSessionCookie(res, deps.env, user.id);

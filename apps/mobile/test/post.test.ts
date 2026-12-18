@@ -7,7 +7,7 @@ import {
   localTime,
   type PostDraft,
 } from '@/features/post/build-memory';
-import { fitWithin } from '@/features/post/image-size';
+import { fitTries, fitWithin } from '@/features/post/image-size';
 
 const draft = (patch: Partial<PostDraft> = {}): PostDraft => ({
   spaceId: null,
@@ -98,5 +98,20 @@ describe('fitWithin', () => {
   });
   it('survives a photo that reports no size', () => {
     expect(fitWithin(0, 0, 720, 2000)).toEqual({ width: 1, height: 1 });
+  });
+});
+
+describe('fitTries', () => {
+  it('lowers quality first, then shrinks 15% a step, never upscaling', () => {
+    const tries = [...fitTries(2048, 1536)];
+    expect(tries.slice(0, 4)).toEqual([
+      { quality: 0.9, width: 2048, height: 1536 },
+      { quality: 0.8, width: 2048, height: 1536 },
+      { quality: 0.7, width: 2048, height: 1536 },
+      { quality: 0.7, width: 1741, height: 1306 },
+    ]);
+    for (const [i, t] of tries.entries())
+      if (i > 0) expect(t.width).toBeLessThanOrEqual((tries[i - 1]?.width ?? Infinity));
+    expect(Math.max(tries.at(-1)?.width ?? 0, tries.at(-1)?.height ?? 0)).toBeGreaterThanOrEqual(320);
   });
 });

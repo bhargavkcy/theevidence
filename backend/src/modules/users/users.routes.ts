@@ -10,7 +10,7 @@ import { createUsersService } from './users.service';
 export function usersRoutes(deps: AppDeps, passwordChecks: RequestHandler): Router {
   const service = createUsersService(deps);
   const router = Router();
-  const limited = attemptLimit(deps.attemptLimits ?? DEFAULT_ATTEMPT_LIMITS);
+  const limited = attemptLimit(deps.db, deps.attemptLimits ?? DEFAULT_ATTEMPT_LIMITS);
 
   router.patch('/me', async (req, res) => {
     res.json({ user: await service.update(userIdOf(req), ProfilePatchSchema.parse(req.body)) });

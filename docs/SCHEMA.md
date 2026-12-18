@@ -58,7 +58,7 @@ A **Photo** inside `photos`:
 | `width`, `height` | number | Size in pixels. |
 | `type` | string | File type, e.g. `image/jpeg`. |
 | `fileName` | string or null | The original file's name. |
-| `sizeBytes` | number or null | The original file's size. |
+| `sizeBytes` | number or null | The stored file's size. A photo over 4 MB is made smaller before upload, so this is its smaller size. |
 | `hasPreview` | boolean | False when no thumbnail could be made (e.g. HEIC on Windows). The original is still kept. |
 
 Indexes: `{userId, id}` unique; `{userId, date: -1, createdAt: -1, id: -1}` for paging, newest first.
@@ -112,6 +112,18 @@ Indexes: `{userId, "memory.id"}` unique; `deletedAt`.
 
 Settings that belong to one device (the passcode lock, the sidebar being hidden) stay on that device and are not stored here.
 
+### `rateLimits`: counts of recent tries, shared by every server instance
+
+| Key | Type | Means |
+| --- | --- | --- |
+| `_id` | string | What is counted: `ip:<address>` (every sign-in, sign-up and password-change try from that address), `email:<email>` (failed sign-ins for that email, lowercase) or `user:<userId>` (photo uploads by that account). |
+| `count` | number | Tries in the current 15-minute window. |
+| `expiresAt` | Date | When the window ends. The next try after it starts again at 1. |
+
+Not tied to a user's data, so erasing an account leaves it; every record removes itself.
+
+Index: `expiresAt` with `expireAfterSeconds: 0` (MongoDB deletes the record once `expiresAt` passes).
+
 ### `photos.files` and `photos.chunks`: the photo files (GridFS)
 
 GridFS is MongoDB's built-in way to store big files: each file is cut into 255 KB pieces in `photos.chunks`, and described once in `photos.files`.
@@ -137,17 +149,23 @@ Every path starts with `/api/v1`. Bodies are JSON unless noted.
 | `GET /auth/me` | `{user}` |
 | `PATCH /users/me` | `{name?, username?}` → `{user}` |
 | `POST /users/me/password` | `{currentPassword, newPassword}`. Signs out every other device |
-| `GET /memories?cursor=&limit=` | `{memories, nextCursor}`, newest first, up to 200 per page |
+| `GET /memories?cursor=&limit=` | `{memories, nextCursor}`, newest first, up to 100 per page |
 | `PUT /memories/:id` | Create or replace one memory → `{memory}`. 409 `CONFLICT` if the stored copy is newer. Photos the new version leaves out are deleted |
 | `DELETE /memories/:id?keep=1` | Delete; `keep=1` moves it to the 30-day bin. Without it (or for example content) it and its photos are gone for good |
-| `GET /memories/deleted` | `{deleted: [{memory, deletedAt}]}`, newest first |
+| `GET /memories/deleted` | `{deleted: [{memory, deletedAt}]}`, the newest 200 |
 | `POST /memories/:id/restore` | → `{memory}`, or `{memory: null}` if it is no longer in the bin |
 | `GET /spaces`, `PUT /spaces/:id`, `DELETE /spaces/:id` | Her spaces |
 | `GET /events`, `PUT /events/:id`, `DELETE /events/:id` | Her events |
 | `GET /settings`, `PUT /settings` | `{settings}` / the whole settings record |
-| `POST /photos` | Multipart: `key` = `<photoId>:<original or thumb>`, `file`. JPEG, PNG, GIF, WebP, HEIC/HEIF or AVIF (judged by the bytes), up to 25 MB, else 415 `UNSUPPORTED_MEDIA`. At most 300 per 15 minutes per account |
+| `POST /photos` | Multipart: `key` = `<photoId>:<original or thumb>`, `file`. JPEG, PNG, GIF, WebP, HEIC/HEIF or AVIF (judged by the bytes), else 415 `UNSUPPORTED_MEDIA`. Up to 4 MB, else 413 `PAYLOAD_TOO_LARGE`. At most 300 per 15 minutes per account |
 | `GET /photos/:photoId/:variant` | The file |
 | `DELETE /account/data` | Erase every memory, space, event, setting and photo. The account stays |
+
+One path sits outside `/api/v1`: `GET /api/jobs/purge` runs the daily cleanup (undo copies past 30 days, then photo files nothing points at) and answers `{expired, orphans}`. It needs `Authorization: Bearer <CRON_SECRET>`, else 401.
+
+## Hosting
+
+The backend runs on Vercel as its own project (Root Directory `backend`), as one function. Vercel refuses request bodies and replies over 4.5 MB, which is why photos stop at 4 MB, memory pages at 100 and the bin list at 200. Vercel Cron calls `GET /api/jobs/purge` every day at 03:00 UTC (`backend/vercel.json`). Run anywhere else with `node dist/server.js`, the same cleanup runs on a timer every 6 hours.
 
 ## Older data
 

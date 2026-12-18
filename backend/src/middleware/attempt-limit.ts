@@ -1,17 +1,21 @@
 /**
  * Caps sign-in and sign-up attempts per IP address, failed sign-ins per email, and uploads per
  * user, so passwords cannot be guessed at speed and a flood of memory-heavy requests cannot
- * exhaust the server.
+ * exhaust the server. The counts live in MongoDB (`rateLimits`), so every server instance
+ * shares them.
  *
- * shortcut: counts live in this process's memory, so they reset on restart and are not shared;
- * move them to MongoDB or Redis when running more than one backend process.
- * shortcut: the IP is X-Forwarded-For when a proxy sets it, else the socket address. Behind a
- * proxy that sets no header (plain Next.js rewrites) every visitor shares the proxy's address
- * and so one per-IP count; add the header at the edge if sign-ins start hitting the cap.
+ * shortcut: uploads in progress and password checks at once are counted in this process's
+ * memory, so each instance has its own cap; that is the point of them (they guard this
+ * instance's memory), but move them to a shared store if one instance must see the others.
+ * shortcut: off Vercel the IP is X-Forwarded-For when a proxy sets it, else the socket
+ * address. Behind a proxy that sets no header (plain Next.js rewrites) every visitor shares
+ * the proxy's address and so one per-IP count; add the header at the edge if sign-ins start
+ * hitting the cap.
  */
 
 import type { Request, RequestHandler } from 'express';
 import { API_ERROR } from '@evidence/constants';
+import type { Database } from '../database/mongo';
 import { HttpError } from '../utils/http-error';
 import { userIdOf } from './auth';
 
@@ -29,9 +33,6 @@ export const DEFAULT_ATTEMPT_LIMITS: AttemptLimits = {
   windowMs: 15 * 60 * 1000,
 };
 
-/** Never let the table grow without bound under a flood of made-up emails. */
-const SWEEP_ABOVE = 10_000;
-
 const tooMany = (): HttpError =>
   new HttpError(
     429,
@@ -40,47 +41,63 @@ const tooMany = (): HttpError =>
   );
 
 /** Fixed-window counters: `add` counts one more, `count` reads the current window. */
-function windows(windowMs: number, now: () => number) {
-  const table = new Map<string, { count: number; resetAt: number }>();
-  const live = (key: string) => {
-    const w = table.get(key);
-    return w && w.resetAt > now() ? w : undefined;
-  };
+export function windows(db: Database, windowMs: number, now: () => number) {
   return {
-    count: (key: string): number => live(key)?.count ?? 0,
-    add(key: string): number {
-      const t = now();
-      if (table.size > SWEEP_ABOVE) {
-        for (const [k, w] of table) if (w.resetAt <= t) table.delete(k);
-      }
-      const w = live(key) ?? { count: 0, resetAt: t + windowMs };
-      w.count += 1;
-      table.set(key, w);
-      return w.count;
+    async count(key: string): Promise<number> {
+      const w = await db.rateLimits.findOne({ _id: key, expiresAt: { $gt: new Date(now()) } });
+      return w?.count ?? 0;
+    },
+    /** One atomic step: a live window counts one more, an expired or missing one starts at 1. */
+    async add(key: string): Promise<number> {
+      const t = new Date(now());
+      const live = { $gt: ['$expiresAt', t] };
+      const w = await db.rateLimits.findOneAndUpdate(
+        { _id: key },
+        [
+          {
+            $set: {
+              count: { $cond: [live, { $add: ['$count', 1] }, 1] },
+              expiresAt: { $cond: [live, '$expiresAt', new Date(t.getTime() + windowMs)] },
+            },
+          },
+        ],
+        { upsert: true, returnDocument: 'after' },
+      );
+      return w?.count ?? 1;
     },
   };
 }
 
-const ipOf = (req: Request): string => req.ip ?? req.socket.remoteAddress ?? '';
+/** On Vercel, its own header: Vercel sets it and a client cannot. */
+const ipOf = (req: Request): string =>
+  (process.env.VERCEL ? req.get('x-vercel-forwarded-for') : undefined) ??
+  req.ip ??
+  req.socket.remoteAddress ??
+  '';
 
 /**
  * Every attempt counts toward its IP. Only a failed sign-in (401) counts toward its email, so
  * sign-ups and correct passwords never use up someone's tries.
  */
-export function attemptLimit(limits: AttemptLimits, now: () => number = Date.now): RequestHandler {
-  const counts = windows(limits.windowMs, now);
+export function attemptLimit(
+  db: Database,
+  limits: AttemptLimits,
+  now: () => number = Date.now,
+): RequestHandler {
+  const counts = windows(db, limits.windowMs, now);
 
-  return (req, res, next) => {
+  return async (req, res, next) => {
     const body: unknown = req.body;
     const rawEmail =
       typeof body === 'object' && body !== null && 'email' in body ? body.email : undefined;
     const email = typeof rawEmail === 'string' ? rawEmail.trim().toLowerCase() : '';
     const emailKey = `email:${email}`;
-    if (counts.add(`ip:${ipOf(req)}`) > limits.perIp) throw tooMany();
-    if (email && counts.count(emailKey) >= limits.perEmail) throw tooMany();
+    if ((await counts.add(`ip:${ipOf(req)}`)) > limits.perIp) throw tooMany();
+    if (email && (await counts.count(emailKey)) >= limits.perEmail) throw tooMany();
     if (email) {
       res.once('finish', () => {
-        if (res.statusCode === 401) counts.add(emailKey);
+        if (res.statusCode === 401)
+          counts.add(emailKey).catch((err: unknown) => console.error('[limit] failed', err));
       });
     }
     next();
@@ -91,23 +108,27 @@ export function attemptLimit(limits: AttemptLimits, now: () => number = Date.now
 const UPLOADS_AT_ONCE = 4;
 
 /**
- * Uploads per signed-in user, per window and at once (each is held in memory, up to 25 MB).
- * Checked before the body is read, so a refused file costs nothing.
+ * Uploads per signed-in user, per window and at once (each is held in memory, up to
+ * APP_CONFIG.maxUploadBytes). Checked before the body is read, so a refused file costs nothing.
  */
-export function uploadLimit(limits: AttemptLimits, now: () => number = Date.now): RequestHandler {
-  const counts = windows(limits.windowMs, now);
+export function uploadLimit(
+  db: Database,
+  limits: AttemptLimits,
+  now: () => number = Date.now,
+): RequestHandler {
+  const counts = windows(db, limits.windowMs, now);
   const inFlight = new Map<string, number>();
-  return (req, res, next) => {
+  return async (req, res, next) => {
     const userId = userIdOf(req);
     const busy = inFlight.get(userId) ?? 0;
-    if (busy >= UPLOADS_AT_ONCE || counts.add(`user:${userId}`) > limits.uploadsPerUser)
-      throw tooMany();
+    if (busy >= UPLOADS_AT_ONCE) throw tooMany();
     inFlight.set(userId, busy + 1);
     res.once('close', () => {
       const left = (inFlight.get(userId) ?? 1) - 1;
       if (left > 0) inFlight.set(userId, left);
       else inFlight.delete(userId);
     });
+    if ((await counts.add(`user:${userId}`)) > limits.uploadsPerUser) throw tooMany();
     next();
   };
 }
