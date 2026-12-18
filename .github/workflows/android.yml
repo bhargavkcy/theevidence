@@ -1,0 +1,83 @@
+name: Android app
+
+# Builds mira.apk and publishes it on GitHub Releases, which the website's
+# "Get the Android app" link downloads. Web-only changes need no new APK: the app shows
+# the live site. Pull requests build it too, to check, but don't publish.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/mobile/**'
+      - 'packages/**'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/android.yml'
+  pull_request:
+    paths:
+      - 'apps/mobile/**'
+      - '.github/workflows/android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      EXPO_PUBLIC_WEB_ORIGIN: https://theevidence.vercel.app
+      ANDROID_VERSION_CODE: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: pnpm install --frozen-lockfile
+
+      - name: Make the Android project
+        working-directory: apps/mobile
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Build
+        working-directory: apps/mobile/android
+        run: ./gradlew assembleRelease --no-daemon
+
+      - name: Sign with Mira's key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > mira.p12
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$tools/zipalign" -f -p 4 apps/mobile/android/app/build/outputs/apk/release/app-release.apk aligned.apk
+          "$tools/apksigner" sign --ks mira.p12 --ks-type PKCS12 --ks-pass env:KEYSTORE_PASSWORD --out mira.apk aligned.apk
+          "$tools/apksigner" verify mira.apk
+          rm mira.p12 aligned.apk
+
+      - name: Publish on GitHub Releases
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "android-${{ github.run_number }}" mira.apk
+          --title "Mira for Android (build ${{ github.run_number }})"
+          --notes "Built from ${{ github.sha }}. Install: open the file on an Android phone and allow installs from your browser."
+          --latest
+
+      - name: Keep the APK on pull requests
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mira-apk
+          path: mira.apk
+          retention-days: 7

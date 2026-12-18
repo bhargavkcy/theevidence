@@ -29,6 +29,8 @@ const config: ExpoConfig = {
   },
   android: {
     package: APP_ID,
+    // Each GitHub build gets a higher number, so phones accept it as an update.
+    versionCode: Number(process.env.ANDROID_VERSION_CODE) || 1,
     // Screenshots and the app switcher must not show private moments.
     allowBackup: false,
     permissions: ['android.permission.RECORD_AUDIO', 'android.permission.MODIFY_AUDIO_SETTINGS'],
