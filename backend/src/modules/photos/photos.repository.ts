@@ -128,5 +128,3 @@ export function createPhotosRepository(db: Database) {
     },
   };
 }
-
-export type PhotosRepository = ReturnType<typeof createPhotosRepository>;

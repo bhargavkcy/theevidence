@@ -13,7 +13,6 @@ export const ApiErrorSchema = z.object({
     message: z.string(),
   }),
 });
-export type ApiErrorBody = z.infer<typeof ApiErrorSchema>;
 
 export const OkResponseSchema = z.object({ ok: z.literal(true) });
 export const UserResponseSchema = z.object({ user: UserSchema });

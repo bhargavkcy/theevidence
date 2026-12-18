@@ -1,4 +1,4 @@
-# The Evidence
+# Mira
 
 A private place to keep meaningful moments and find them again when you need them.
 

@@ -63,8 +63,6 @@ export const WebToNativeSchema = z.discriminatedUnion('type', [
 ]);
 export type WebToNativeMessage = z.infer<typeof WebToNativeSchema>;
 
-export type BridgeMessage = NativeToWebMessage | WebToNativeMessage;
-
 /** A message as callers write it: the envelope fields are added by the encoder. */
 type Outgoing<M> = M extends unknown ? Omit<M, 'source' | 'version'> : never;
 export type OutgoingToWeb = Outgoing<NativeToWebMessage>;

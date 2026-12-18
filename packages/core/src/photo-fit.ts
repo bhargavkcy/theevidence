@@ -1,3 +1,11 @@
+/** Photo sizing shared by the web app and the native Post screen, so both upload the same way. */
+
+/** Said when a photo is over the upload limit and can't be made smaller here. */
+export const PHOTO_TOO_BIG = 'This photo is too big to add here. Try a JPG or a smaller photo.';
+
+/** The grid thumbnail fits inside this box. */
+export const THUMB_MAX = { width: 720, height: 2000 } as const;
+
 /** Fit (w, h) inside (maxW, maxH), keeping the aspect ratio and never upscaling. */
 export function fitWithin(
   w: number,
@@ -11,9 +19,8 @@ export function fitWithin(
 }
 
 /**
- * The JPEG saves to try, in order, until one fits the upload limit: quality 0.9 down to 0.7,
- * then the long edge 15% smaller each step, at 0.7. Never larger; stops near 320px.
- * Same steps as the web app's fitTries.
+ * The JPEG encodes to try, in order, until one fits: quality 0.9 down to 0.7 at full size, then
+ * the long edge 15% smaller each step, at 0.7. Never larger than the photo; stops near 320px.
  */
 export function* fitTries(width: number, height: number) {
   for (const quality of [0.9, 0.8, 0.7]) yield { quality, width, height };

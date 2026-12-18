@@ -23,5 +23,3 @@ export const SPACING = {
   /** Minimum touch target in CSS px (accessibility requirement). */
   minTouchTarget: 44,
 } as const;
-
-export type SpacingToken = keyof typeof SPACING.scale;

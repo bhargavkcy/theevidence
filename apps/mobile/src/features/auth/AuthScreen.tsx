@@ -11,7 +11,7 @@ import { APP_CONFIG } from '@evidence/config';
 import { LoginSchema, RegisterSchema } from '@evidence/validation';
 import { useSession } from '@/features/session/SessionProvider';
 import { api } from '@/lib/api';
-import { plainMessage } from '@/lib/errors';
+import { plainMessage } from '@evidence/api-client';
 import { Body, Button, Field, Notice, Screen, Title } from '@/ui';
 import { SPACE } from '@/ui/tokens';
 

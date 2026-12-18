@@ -8,6 +8,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { APP_CONFIG, ROUTES } from '@evidence/config';
+import { plainMessage } from '@evidence/api-client';
 import { API_ERROR } from '@evidence/constants';
 import { ANDROID_APK_URL, offerAndroidApp } from '@/lib/android-app';
 import { api } from '@/lib/api';
@@ -104,8 +105,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
         ? await api.auth.login({ email, password })
         : await api.auth.register({ email, password, name, username });
     if (!result.ok) {
-      if (result.code === API_ERROR.usernameTaken)
-        setFields({ username: 'That username is taken. Try another one.' });
+      if (result.code === API_ERROR.usernameTaken) setFields({ username: plainMessage(result) });
       else setError(result.message);
       setBusy(false);
       return;

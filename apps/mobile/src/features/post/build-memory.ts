@@ -4,7 +4,7 @@
  * is caught before any photo is uploaded.
  */
 
-import type { Memory, Photo } from '@evidence/core';
+import { localDay, localTime, type Memory, type Photo } from '@evidence/core';
 import { MemorySchema } from '@evidence/validation';
 
 export interface PostDraft {
@@ -14,18 +14,6 @@ export interface PostDraft {
 }
 
 export type BuildResult = { ok: true; memory: Memory } | { ok: false; message: string };
-
-const pad = (n: number) => String(n).padStart(2, '0');
-
-/** YYYY-MM-DD in the person's own time zone (the day they lived it, not UTC's). */
-export function localISODate(d: Date): string {
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-}
-
-/** HH:MM, 24-hour, local. Stored this way; shown as 12-hour with AM/PM. */
-export function localTime(d: Date): string {
-  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
 
 export function hasContent(draft: PostDraft): boolean {
   return draft.text.trim() !== '' || draft.photos.length > 0;
@@ -46,7 +34,7 @@ export function buildMemory(draft: PostDraft, id: string, now: Date): BuildResul
     people: [],
     spaceId: draft.spaceId,
     eventId: null,
-    date: localISODate(now),
+    date: localDay(now),
     // She posted it now, so now is the real time (same as the web app).
     time: localTime(now),
     saidBy: null,

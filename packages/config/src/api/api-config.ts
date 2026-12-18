@@ -12,5 +12,3 @@ export const API_CONFIG = {
   /** Upload timeout — originals can be large on slow mobile links. */
   uploadTimeoutMs: 120_000,
 } as const;
-
-export type ApiConfig = typeof API_CONFIG;

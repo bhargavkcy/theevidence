@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Loads the Evidence app in the browser only (ARCHITECTURE D2): it shows private, per-user
+ * Loads the app in the browser only (ARCHITECTURE D2): it shows private, per-user
  * data, so server-rendering it adds nothing, and its modules touch browser APIs on import.
  */
 

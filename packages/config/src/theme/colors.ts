@@ -1,6 +1,6 @@
 /**
  * Paper & Ink colour tokens — the same values as the web stylesheet's :root variables
- * (apps/web/src/styles/base.css), so native screens and web pages match exactly.
+ * (apps/web/src/styles/index.css), so native screens and web pages match exactly.
  * Mira's palette: neutral paper (60%), Dark Slate Gray and Raisin Black (30%), Deep Saffron (10%).
  *
  * Contrast is a release requirement (PRD Q2). `ink3` is for labels only (~4.0:1 on bg).

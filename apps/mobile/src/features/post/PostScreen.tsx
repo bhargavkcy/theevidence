@@ -8,14 +8,14 @@ import { useCallback, useEffect, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
-import { DEFAULT_SPACES, type Space } from '@evidence/core';
+import { DEFAULT_SPACES, PHOTO_TOO_BIG, type Space } from '@evidence/core';
 import { api } from '@/lib/api';
 import { useWebShell } from '@/features/web-shell/WebShellProvider';
 import { useAppearance } from '@/theme/AppearanceProvider';
 import { Button, Field, Label, Notice, Screen, Title } from '@/ui';
 import { FONT, RADIUS, SIZE, SPACE, TOUCH } from '@/ui/tokens';
 import { buildMemory, hasContent } from './build-memory';
-import { newId, prepareImage, TOO_BIG, type PreparedImage } from './prepare-image';
+import { newId, prepareImage, type PreparedImage } from './prepare-image';
 import { saveMemory } from './save-memory';
 
 const MAX_PHOTOS = 10;
@@ -74,7 +74,7 @@ export function PostScreen() {
         else tooBig = true;
       }
       setPhotos((current) => [...current, ...prepared].slice(0, MAX_PHOTOS));
-      setStatus(tooBig ? { kind: 'error', message: TOO_BIG } : { kind: 'idle' });
+      setStatus(tooBig ? { kind: 'error', message: PHOTO_TOO_BIG } : { kind: 'idle' });
     } catch {
       setStatus({ kind: 'error', message: 'One of those photos couldn’t be opened. Try another?' });
     }

@@ -16,5 +16,3 @@ export const APP_CONFIG = {
    *  4.5 MB, and the multipart form around the file needs some of that. */
   maxUploadBytes: 4 * 1024 * 1024,
 } as const;
-
-export type AppConfig = typeof APP_CONFIG;

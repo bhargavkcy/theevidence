@@ -1,6 +1,6 @@
 /** Server error codes said in plain words. Anything else keeps the server's own message. */
 
-import type { ApiFailure } from '@evidence/api-client';
+import type { ApiFailure } from './client';
 import { API_ERROR } from '@evidence/constants';
 
 const PLAIN: Partial<Record<ApiFailure['code'], string>> = {

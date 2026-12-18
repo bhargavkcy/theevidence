@@ -97,5 +97,3 @@ export function createMemoriesRepository(db: Database) {
     },
   };
 }
-
-export type MemoriesRepository = ReturnType<typeof createMemoriesRepository>;

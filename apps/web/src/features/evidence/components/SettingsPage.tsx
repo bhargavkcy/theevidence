@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { plainMessage } from '@evidence/api-client';
 import { API_ERROR } from '@evidence/constants';
 import {
   PasswordChangeSchema,
@@ -12,8 +13,7 @@ import { DEVICE_ONLY } from '@/lib/device-only';
 import { isInNativeApp } from '@/features/native-bridge/bridge';
 import { useEvidence } from '../lib/context';
 import { exportEverything, parseImportZip } from '../lib/exportZip';
-import { todayISO } from '../lib/format';
-import { dateOf, gist, newestFirst, stamp, toMem } from '../lib/memory';
+import { dateOf, gist, isoDay, newestFirst, stamp, toMem } from '../lib/memory';
 import { hashPin, setSettings, useSettings, type Settings } from '../lib/settings';
 import { useStore } from '../lib/store';
 import { Dot } from './Icons';
@@ -145,10 +145,7 @@ function Account() {
     if (!want.success) return setUserError('Use 3 to 30 letters, numbers, dots or underscores.');
     if (!user || want.data === user.username) return setUserError('');
     const r = await api.users.update({ username: want.data });
-    if (!r.ok)
-      return setUserError(
-        r.code === API_ERROR.usernameTaken ? 'That username is taken. Try another one.' : r.message,
-      );
+    if (!r.ok) return setUserError(plainMessage(r));
     setUser(r.data);
     setUsername(r.data.username ?? '');
     setUserError('');
@@ -355,7 +352,7 @@ export function SettingsPage({
         const a = document.createElement('a');
         const kept = spaces.map(({ id, name, color, order }) => ({ id, name, color, order }));
         a.href = URL.createObjectURL(await exportEverything(memories, kept, events));
-        a.download = `Mira ${todayISO()}.zip`;
+        a.download = `Mira ${isoDay(new Date())}.zip`;
         a.click();
         setSettings({ lastBackup: Date.now() });
         setTimeout(() => URL.revokeObjectURL(a.href), 4000);

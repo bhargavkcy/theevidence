@@ -1,7 +1,5 @@
 import { APP_CONFIG } from '@evidence/config';
-
-const MAX_W = 720;
-const MAX_H = 2000;
+import { fitTries, fitWithin, THUMB_MAX } from '@evidence/core';
 
 function canvasToBlob(c: HTMLCanvasElement, type: string, q: number): Promise<Blob | null> {
   return new Promise((resolve) => c.toBlob(resolve, type, q));
@@ -29,9 +27,7 @@ export async function processImage(file: Blob): Promise<Processed> {
   }
   try {
     const { width, height } = bmp;
-    const scale = Math.min(1, MAX_W / width, MAX_H / height);
-    const w = Math.max(1, Math.round(width * scale));
-    const h = Math.max(1, Math.round(height * scale));
+    const { width: w, height: h } = fitWithin(width, height, THUMB_MAX.width, THUMB_MAX.height);
     const canvas = document.createElement('canvas');
     canvas.width = w;
     canvas.height = h;
@@ -46,19 +42,6 @@ export async function processImage(file: Blob): Promise<Processed> {
   } finally {
     bmp.close();
   }
-}
-
-/** Said when a photo is over the upload limit and this browser can't make it smaller. */
-export const TOO_BIG = 'This photo is too big to add here. Try a JPG or a smaller photo.';
-
-/**
- * The JPEG encodes to try, in order, until one fits: quality 0.9 down to 0.7 at full size, then
- * the long edge 15% smaller each step, at 0.7. Never larger than the photo; stops near 320px.
- */
-export function* fitTries(width: number, height: number) {
-  for (const quality of [0.9, 0.8, 0.7]) yield { quality, width, height };
-  for (let s = 0.85; Math.max(width, height) * s >= 320; s *= 0.85)
-    yield { quality: 0.7, width: Math.round(width * s), height: Math.round(height * s) };
 }
 
 /**

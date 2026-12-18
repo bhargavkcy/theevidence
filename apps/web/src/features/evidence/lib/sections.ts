@@ -45,7 +45,7 @@ export const builtIn = (id: string) =>
   BUILT_IN[id] ?? { prompt: 'What do you want to keep here?', tags: [] };
 
 /** v0.2 → v0.3 space/flair mapping (keeps people's real data). */
-export const V2_MAP: Record<string, (flair: string | null) => [LegacySection, string | null]> = {
+const V2_MAP: Record<string, (flair: string | null) => [LegacySection, string | null]> = {
   wins: (f) =>
     f === 'kind-words'
       ? ['kind', 'nice-words']

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { Memory } from '@evidence/core';
+import { PHOTO_TOO_BIG, type Memory } from '@evidence/core';
 import type { ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { ROUTES, type ShellOverlay } from '@evidence/config';
@@ -39,7 +39,7 @@ import {
   type PostDraft,
 } from './lib/draft';
 import { uid } from './lib/format';
-import { exifDate, fitUpload, TOO_BIG } from './lib/images';
+import { exifDate, fitUpload } from './lib/images';
 import {
   cleanName,
   dateOf,
@@ -441,7 +441,7 @@ export default function App({ initialOverlay = null }: AppProps) {
     shrinking.current = Promise.all([shrinking.current, fitting])
       .then(([, fitted]) => {
         const ok = fitted.filter((f): f is File => f !== null);
-        if (ok.length < photos.length) say(TOO_BIG);
+        if (ok.length < photos.length) say(PHOTO_TOO_BIG);
         if (ok.length)
           setDraft({
             photos: [
@@ -450,7 +450,7 @@ export default function App({ initialOverlay = null }: AppProps) {
             ],
           });
       })
-      .catch(() => say(TOO_BIG));
+      .catch(() => say(PHOTO_TOO_BIG));
     // The first photo's own date fills the day she hasn't set. A photo that doesn't say leaves it at now.
     const [lead] = photos;
     if (first && lead && !getDraft().when)

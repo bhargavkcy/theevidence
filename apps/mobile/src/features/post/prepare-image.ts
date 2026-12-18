@@ -9,15 +9,9 @@
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as Crypto from 'expo-crypto';
 import { APP_CONFIG } from '@evidence/config';
-import type { Photo } from '@evidence/core';
-import { fitTries, fitWithin } from './image-size';
-
-/** Said when a photo can't be made small enough to upload. Same words as the web app. */
-export const TOO_BIG = 'This photo is too big to add here. Try a JPG or a smaller photo.';
+import { fitTries, fitWithin, THUMB_MAX, type Photo } from '@evidence/core';
 
 const ORIGINAL_MAX_EDGE = 2048;
-const THUMB_MAX_W = 720;
-const THUMB_MAX_H = 2000;
 
 export interface PickedPhoto {
   uri: string;
@@ -64,14 +58,14 @@ async function fitOriginal(photo: PickedPhoto) {
   return null;
 }
 
-/** Null when the photo can't be made small enough to upload (say TOO_BIG). */
+/** Null when the photo can't be made small enough to upload (say PHOTO_TOO_BIG). */
 export async function prepareImage(photo: PickedPhoto): Promise<PreparedImage | null> {
   const id = newId();
   const original = await fitOriginal(photo);
   if (!original) return null;
   const thumb = await render(
     photo.uri,
-    fitWithin(photo.width, photo.height, THUMB_MAX_W, THUMB_MAX_H),
+    fitWithin(photo.width, photo.height, THUMB_MAX.width, THUMB_MAX.height),
     0.86,
   );
   return {

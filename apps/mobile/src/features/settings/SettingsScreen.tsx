@@ -14,7 +14,7 @@ import { PasswordChangeSchema, ProfilePatchSchema } from '@evidence/validation';
 import { useSession, useUser } from '@/features/session/SessionProvider';
 import { useWebShell } from '@/features/web-shell/WebShellProvider';
 import { api } from '@/lib/api';
-import { plainMessage } from '@/lib/errors';
+import { plainMessage } from '@evidence/api-client';
 import { useAppearance } from '@/theme/AppearanceProvider';
 import { Body, Button, Card, Field, Label, Notice, Screen, Title } from '@/ui';
 import { FONT, RADIUS, SIZE, SPACE, TOUCH } from '@/ui/tokens';

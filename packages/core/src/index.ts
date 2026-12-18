@@ -1,15 +1,7 @@
-/** Public surface of @evidence/core: the shared data model, and the reader for older saved data. */
+/** Public surface of @evidence/core: the shared data model, the reader for older saved data, and
+ * the photo-sizing and local-date helpers both apps use. */
 
-export type {
-  Memory,
-  MemoryKind,
-  Photo,
-  PersonStatus,
-  Space,
-  MemoryEvent,
-  Settings,
-  Appearance,
-} from './model/memory';
+export type { Memory, Photo, Space, MemoryEvent, Settings, Appearance } from './model/memory';
 export {
   SCHEMA_VERSION,
   MEMORY_KINDS,
@@ -17,11 +9,10 @@ export {
   APPEARANCES,
   DEFAULT_SETTINGS,
   DEFAULT_SPACES,
-  isSensitive,
   comesBack,
 } from './model/memory';
 
-export type { LegacyPost, LegacyLibrary, LegacyImage, LegacySection } from './legacy/legacy';
+export type { LegacyPost, LegacyLibrary, LegacySection } from './legacy/legacy';
 export {
   LEGACY_SECTIONS,
   isLegacyPost,
@@ -30,3 +21,6 @@ export {
   spacesFromLegacy,
   eventsFromLegacy,
 } from './legacy/legacy';
+
+export { localDay, localTime } from './local-date';
+export { PHOTO_TOO_BIG, THUMB_MAX, fitWithin, fitTries } from './photo-fit';

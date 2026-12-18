@@ -6,12 +6,13 @@
 import {
   comesBack,
   DEFAULT_SPACES,
+  localDay,
+  localTime,
   type Memory,
   type MemoryEvent,
   type Photo,
   type Space as StoredSpace,
 } from '@evidence/core';
-import { toISODate } from './format';
 import { builtIn } from './sections';
 
 export type MemType = Memory['kind'];
@@ -70,9 +71,8 @@ export const spacesOf = (stored: StoredSpace[]): Space[] =>
 
 /* ---------- Dates: the full date, always; a 12-hour time only when one was given ---------- */
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-export const isoDay = toISODate;
-export const isoTime = (d: Date) =>
-  `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+export const isoDay = localDay;
+export const isoTime = localTime;
 export const dayAt = (day: string, time = '', night = false) =>
   new Date(`${day}T${time || (night ? '22:00' : '12:00')}`);
 export const dayOk = (v: string) =>

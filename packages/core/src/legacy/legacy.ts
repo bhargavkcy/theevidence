@@ -6,6 +6,7 @@
 
 import type { Memory, MemoryEvent, MemoryKind, PersonStatus, Space } from '../model/memory';
 import { DEFAULT_SPACES } from '../model/memory';
+import { localDay, localTime } from '../local-date';
 
 export const LEGACY_SECTIONS = ['kind', 'wins', 'through', 'loved', 'humans', 'ideas', 'joys'] as const;
 export type LegacySection = (typeof LEGACY_SECTIONS)[number];
@@ -79,9 +80,6 @@ const STATUS: Record<NonNullable<LegacyPost['status']>, PersonStatus | null> = {
   past: 'notInMyLife',
 };
 
-const pad = (n: number) => String(n).padStart(2, '0');
-const localDay = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const localTime = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 
 function kindOf(p: LegacyPost, want: MemoryKind | undefined): MemoryKind {
   const guess =

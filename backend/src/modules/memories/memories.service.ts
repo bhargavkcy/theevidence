@@ -110,5 +110,3 @@ export function createMemoriesService({ db }: AppDeps) {
     },
   };
 }
-
-export type MemoriesService = ReturnType<typeof createMemoriesService>;

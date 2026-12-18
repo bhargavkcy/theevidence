@@ -1,5 +1,4 @@
 export {
-  PhotoSchema,
   MemorySchema,
   SpaceSchema,
   EventSchema,
@@ -9,7 +8,6 @@ export {
 export {
   RegisterSchema,
   LoginSchema,
-  UserSchema,
   UsernameSchema,
   ProfilePatchSchema,
   PasswordChangeSchema,
@@ -29,7 +27,6 @@ export {
   MemoryPageQuerySchema,
   MemoryResponseSchema,
   RestoreResponseSchema,
-  DeletedMemorySchema,
   DeletedListResponseSchema,
   SpaceListResponseSchema,
   EventListResponseSchema,
@@ -37,4 +34,4 @@ export {
   PhotoKeySchema,
   PhotoUploadResponseSchema,
 } from './api.schema';
-export type { ApiErrorBody, DeletedMemory } from './api.schema';
+export type { DeletedMemory } from './api.schema';
