@@ -1,9 +1,9 @@
 ---
 # gstack: design-md-format=spec
-name: Miro
+name: Mira
 description: A private place to keep meaningful memories and return to them by choice.
 colors:
-  # The Miro palette, approved 18 Dec 2026
+  # The Mira palette, approved 18 Dec 2026
   iguana-green: "#73b682"
   blue-gray: "#62a8cb"
   deep-saffron: "#ff9933"
@@ -132,7 +132,7 @@ components:
     rounded: "{rounded.control}"
 ---
 
-# Miro
+# Mira
 
 The approved, clickable reference is [docs/design/preview.html](docs/design/preview.html). Open it in a browser. The web app (`apps/web`) is built from it, and its stylesheet (`apps/web/src/styles/index.css`) is the preview's stylesheet, so change the two together. When this file and the preview disagree, the preview wins and this file gets fixed. The sample person behind the demo data is in [docs/design/persona.md](docs/design/persona.md). Earlier research and design history is in [docs/DESIGN-RESEARCH.md](docs/DESIGN-RESEARCH.md).
 
@@ -348,7 +348,7 @@ Photos are cropped with `object-fit: cover` inside the card's corners.
 
 **Lock:** with a passcode set, opening the app shows only the passcode screen and the tab says Notes.
 
-**Brand:** "Miro" with the heart-in-a-square mark (slate square, saffron heart) at the top left (and on the phone header) is a button that goes to Home.
+**Brand:** "Mira" with the heart-in-a-square mark (slate square, saffron heart) at the top left (and on the phone header) is a button that goes to Home.
 
 ## In the app
 

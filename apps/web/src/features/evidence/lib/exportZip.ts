@@ -37,7 +37,7 @@ export async function exportEverything(posts: Post[], library: Library): Promise
         'and under "library" your spaces, your named chapters and the time of each post.\n' +
         'The media/ folder holds your original images; thumbs/ are small previews.\n' +
         'You can open all of it without the app. It is yours.\n' +
-        'To bring it back, open Miro → Settings → Restore from backup, and choose this .zip.\n\n' +
+        'To bring it back, open Mira → Settings → Restore from backup, and choose this .zip.\n\n' +
         'All of this was you. It still is.\n',
     },
     {

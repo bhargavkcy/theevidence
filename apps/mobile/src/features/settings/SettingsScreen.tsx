@@ -119,8 +119,8 @@ export function SettingsScreen() {
         <Label>Notifications</Label>
         <Body muted>
           {notifications === 'granted'
-            ? 'Allowed. Miro never nags: nothing is sent unless you set it up.'
-            : 'Off. Miro works fully without them.'}
+            ? 'Allowed. Mira never nags: nothing is sent unless you set it up.'
+            : 'Off. Mira works fully without them.'}
         </Body>
         {notifications === 'undetermined' && (
           <Button tone="quiet" label="Allow notifications" onPress={askNotifications} />
@@ -140,7 +140,7 @@ export function SettingsScreen() {
       <Button tone="danger" label="Sign out" onPress={confirmSignOut} busy={signingOut} />
 
       <Text style={[styles.version, { color: palette.ink3 }]}>
-        Miro · v{Constants.expoConfig?.version ?? '0.0.0'}
+        Mira · v{Constants.expoConfig?.version ?? '0.0.0'}
       </Text>
     </Screen>
   );

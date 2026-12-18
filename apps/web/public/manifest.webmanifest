@@ -1,6 +1,6 @@
 {
-  "name": "Miro",
-  "short_name": "Miro",
+  "name": "Mira",
+  "short_name": "Mira",
   "description": "Proof of the good things — for the days you forget.",
   "start_url": "/?source=pwa",
   "scope": "/",

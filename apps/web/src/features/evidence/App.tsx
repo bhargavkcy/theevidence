@@ -669,7 +669,7 @@ export default function App({ initialOverlay = null }: AppProps) {
 
   const title = isPage(page) ? NAMES[page] : (here?.name ?? 'Home');
   useEffect(() => {
-    const want = settings.discreet || locked ? 'Notes' : `${title} · Miro`;
+    const want = settings.discreet || locked ? 'Notes' : `${title} · Mira`;
     const put = () => {
       if (document.title !== want) document.title = want;
     };

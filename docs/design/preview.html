@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Miro</title>
+<title>Mira</title>
 <meta name="theme-color" content="#f7f6f2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -768,7 +768,7 @@ body.dragging .drop{display:grid}
   <aside class="side" aria-label="Sidebar">
     <div class="stop">
     <button class="sidetoggle" type="button" data-a="sidetoggle" aria-label="Make the sidebar thin" aria-expanded="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-    <button class="brand" type="button" data-a="go:home" aria-label="Miro, go to Home"><span class="mark"><svg viewBox="0 0 24 24"><path d="M12 21C-8 8 6-2 12 7c6-9 20 1 0 14Z"/></svg></span>Miro</button>
+    <button class="brand" type="button" data-a="go:home" aria-label="Mira, go to Home"><span class="mark"><svg viewBox="0 0 24 24"><path d="M12 21C-8 8 6-2 12 7c6-9 20 1 0 14Z"/></svg></span>Mira</button>
     <nav class="nav" id="nav" aria-label="Main"></nav>
     </div>
     <nav class="nav spaces" id="navs" aria-label="Spaces"></nav>
@@ -778,7 +778,7 @@ body.dragging .drop{display:grid}
     </div>
   </aside>
   <main>
-    <div class="mtop"><button class="brand" type="button" data-a="go:home" aria-label="Miro, go to Home"><span class="mark"><svg viewBox="0 0 24 24"><path d="M12 21C-8 8 6-2 12 7c6-9 20 1 0 14Z"/></svg></span>Miro</button><div><button class="tool" type="button" data-a="places" aria-haspopup="dialog"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h7l2 2h9v11H3z"/></svg>Spaces</button><button class="avatar" type="button" data-a="go:settings" aria-label="Settings">A</button></div></div>
+    <div class="mtop"><button class="brand" type="button" data-a="go:home" aria-label="Mira, go to Home"><span class="mark"><svg viewBox="0 0 24 24"><path d="M12 21C-8 8 6-2 12 7c6-9 20 1 0 14Z"/></svg></span>Mira</button><div><button class="tool" type="button" data-a="places" aria-haspopup="dialog"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h7l2 2h9v11H3z"/></svg>Spaces</button><button class="avatar" type="button" data-a="go:settings" aria-label="Settings">A</button></div></div>
     <div id="view" tabindex="-1" style="outline:0"></div>
   </main>
 </div>
@@ -1719,7 +1719,7 @@ function heldList(){
 function vSettings(){
   return `<div class="page"><div class="settings"><h1 class="title">Settings</h1><p class="sub">Only you can see what’s in here.</p>
   <section class="sgroup"><h2>Privacy</h2><div class="rows">
-    <div class="row"><div class="grow"><b>Lock with a passcode</b><small>Ask for a passcode when Miro opens.</small></div>${sw('lock',false,'Lock with a passcode')}</div>
+    <div class="row"><div class="grow"><b>Lock with a passcode</b><small>Ask for a passcode when Mira opens.</small></div>${sw('lock',false,'Lock with a passcode')}</div>
     <div class="row"><div class="grow"><b>Hidden memories</b><small>They never appear in Home, search or Moments.</small></div><button class="link" type="button" data-a="soon:hidden">Manage</button></div></div></section>
   <section class="sgroup"><h2>What can come back</h2><p>Memories only return when you allow it. Nothing is sent as a notification.</p><div class="rows">
     <div class="row"><div class="grow"><b>“Remember this?” on Home</b><small>Ten older memories that slide by slowly. Pauses when you hover or press pause.</small></div>${sw('moments',state.moments,'Remember this on Home')}</div>
@@ -1760,7 +1760,7 @@ function render(freshId){
   const v = state.view, act = document.activeElement, key = act?.dataset?.a, caret = act?.id === 'words' ? act.selectionStart : null, c = sp(pageSpace())?.c;
   $('#view').innerHTML = viewHtml(freshId);
   $('main').classList.toggle('tinted', !!c); if (c) $('main').style.setProperty('--c', c);
-  document.title = (VIEW_NAME[v] || sp(pageSpace())?.name || 'Home') + ' · Miro';
+  document.title = (VIEW_NAME[v] || sp(pageSpace())?.name || 'Home') + ' · Mira';
   if ($('.sheet .nav')) $('.sheet .nav').innerHTML = placesHtml();
   document.body.classList.toggle('writing', v === 'post' && !!$('#composer'));
   foldLong(); layoutWalls(); startRem();
@@ -1954,7 +1954,7 @@ function closeSheet(){ if ($('.sheet')){ $('#overlay').innerHTML = ''; behind(fa
 
 /* ---------- First visit ---------- */
 function firstVisit(){
-  $('#overlay').innerHTML = `<div class="first" role="dialog" aria-modal="true" aria-label="Welcome"><div class="ftop"><div class="brand" style="padding:0"><span class="mark"><svg viewBox="0 0 24 24"><path d="M12 21C-8 8 6-2 12 7c6-9 20 1 0 14Z"/></svg></span>Miro</div><button class="link" type="button" data-a="fclose" style="color:var(--ink-2)">Skip for now</button></div>
+  $('#overlay').innerHTML = `<div class="first" role="dialog" aria-modal="true" aria-label="Welcome"><div class="ftop"><div class="brand" style="padding:0"><span class="mark"><svg viewBox="0 0 24 24"><path d="M12 21C-8 8 6-2 12 7c6-9 20 1 0 14Z"/></svg></span>Mira</div><button class="link" type="button" data-a="fclose" style="color:var(--ink-2)">Skip for now</button></div>
     <div class="stage" id="fstage"><p class="promise">Keep the good things. Have proof on the hard days.</p><h1>What’s one thing worth keeping?</h1><p>A kind message, a photo, a small win. Only you will ever see it.</p><label class="sr" for="fw">Your first memory</label><textarea id="fw" placeholder="Something someone said…"></textarea><div class="thumbs"></div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><button class="btn ghost" type="button" data-a="attach">${I('image')}Add a photo</button><button class="btn ink" id="fkeep" type="button" data-a="fkeep" disabled style="min-height:48px;padding:0 26px">Post</button></div></div>
     <div class="foot">It stays private and it stays quiet. Come back when you want to.</div></div>`;

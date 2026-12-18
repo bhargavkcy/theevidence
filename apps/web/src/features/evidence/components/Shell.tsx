@@ -269,11 +269,11 @@ const Brand = () => {
     <button
       className="brand"
       type="button"
-      aria-label="Miro, go to Home"
+      aria-label="Mira, go to Home"
       onClick={() => go('home')}
     >
       <Mark />
-      Miro
+      Mira
     </button>
   );
 };

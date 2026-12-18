@@ -1,4 +1,4 @@
-# Miro (formerly The Evidence)
+# Mira (formerly The Evidence)
 
 ## Design System
 
@@ -10,7 +10,7 @@ Rules that are easy to get wrong:
 - No counts next to spaces or Moments weeks, no streaks, no guilt copy. Only the Remember this? slideshow moves by itself, and it pauses on hover, focus and its pause button.
 - Tags sit under the memory text as Notion-style labels. Never put a row of tag chips above content.
 - Fonts: Gambetta (display and memory text), Figtree (interface), Caveat (only the person note).
-- Night mode is a deep slate (`night-*` tokens), not grey and not brown. Colours follow the Miro palette in a 60 · 30 · 10 ratio (neutral paper · Dark Slate Gray and Raisin Black · Deep Saffron accents); see DESIGN.md.
+- Night mode is a deep slate (`night-*` tokens), not grey and not brown. Colours follow the Mira palette in a 60 · 30 · 10 ratio (neutral paper · Dark Slate Gray and Raisin Black · Deep Saffron accents); see DESIGN.md.
 - Every page with memories has Filter at the top right, and each page keeps its own filter.
 - Memory card: date top left; space and ⋯ top right; tags bottom left; time and heart bottom right.
 - The button says Post, never Keep. Text, then Post, always works with nothing else answered.

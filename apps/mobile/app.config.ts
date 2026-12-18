@@ -8,7 +8,7 @@ import type { ExpoConfig } from 'expo/config';
  * Store identifiers are placeholders: set your own before the first EAS build (they cannot
  * change after release).
  */
-const APP_NAME = 'Miro';
+const APP_NAME = 'Mira';
 const CANVAS = '#f7f6f2';
 const HEART = '#ff9933';
 const config: ExpoConfig = {
@@ -36,7 +36,7 @@ const config: ExpoConfig = {
       'expo-image-picker',
       {
         photosPermission:
-          'Choose photos to keep in Miro. They stay private to your account.',
+          'Choose photos to keep in Mira. They stay private to your account.',
         cameraPermission: false,
         microphonePermission: false,
       },

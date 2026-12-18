@@ -1,5 +1,5 @@
 /*
- * The whole look of Miro: tokens, components, then narrower screens. It is the stylesheet of
+ * The whole look of Mira: tokens, components, then narrower screens. It is the stylesheet of
  * the approved preview (docs/design/preview.html), so change the two together. DESIGN.md says why.
  */
 @import './native-shell.css';
