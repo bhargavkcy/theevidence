@@ -60,7 +60,7 @@ import {
   type Filter,
   type Mem,
 } from './lib/memory';
-import { loadSamples, unloadSamples } from './lib/samples';
+import { loadSamples, SAMPLES_SET, unloadSamples } from './lib/samples';
 import { getSettings, resetSettings, setSettings, useSettings } from './lib/settings';
 import { useStore } from './lib/store';
 import type { Post } from './lib/types';
@@ -180,7 +180,9 @@ export default function App({ initialOverlay = null }: AppProps) {
 
   const loaded = ready && !loadError && libraryState === 'ok';
   // With no backend the site is a showcase: the first visit opens with the examples in it.
-  const showExamples = DEVICE_ONLY && !settings.examples;
+  const showExamples =
+    DEVICE_ONLY &&
+    (!settings.examples || (settings.examplesSet < SAMPLES_SET && posts.some((p) => p.sample)));
   useEffect(() => {
     if (!loaded || welcome !== null) return;
     const samples = new URL(location.href).searchParams.get('samples') === '1';
@@ -866,7 +868,7 @@ export default function App({ initialOverlay = null }: AppProps) {
     try {
       await unloadSamples(removeSamples); // an older set, or one cut short by a reload
       await loadSamples(create);
-      setSettings({ examples: true });
+      setSettings({ examples: true, examplesSet: SAMPLES_SET });
       say('Examples added. You can remove them in Settings.');
     } finally {
       samplesBusy.current = false;

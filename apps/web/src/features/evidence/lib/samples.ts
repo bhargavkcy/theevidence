@@ -5,7 +5,7 @@
  * Screenshot-style images are drawn on a canvas at load time, so no image files are needed.
  */
 import { changeLibrary } from './library';
-import { withExtra, type EventRecord, type Library } from './library-schema';
+import { withExtra, type EventRecord, type Library, type SpaceRecord } from './library-schema';
 import { uid } from './format';
 import type { Draft } from './store';
 import type { SectionId } from './types';
@@ -22,6 +22,8 @@ type Img =
 
 interface Def {
   section: SectionId;
+  /** One of SAMPLE_SPACES, by the end of its id. */
+  space?: string;
   flair?: string;
   /** Her own tags, for memories with no flair. */
   tags?: string[];
@@ -314,1011 +316,510 @@ function render(img: Img): Promise<Blob> {
   }
 }
 
-/* ───────────────────────── The sample evidence ───────────────────────── */
+/* ───────────────────────── The sample evidence ─────────────────────────
+ * One person, one month (19 Nov – 18 Dec 2026), 50 memories, so a first look feels like a life, not a pile.
+ *
+ * Nisha, 33. A software engineer on a busy team, near Austin, Texas, in a quiet neighbourhood
+ * (Cedar Hollow) in a four-bedroom house. Two children: Isha, 4, and Kabir, 2. Married to Rohan;
+ * they love each other and argue a lot lately. Close to her mom and dad (Houston), distant from her
+ * brother Vik. Her colleague Lauren is the sister she chose. Empathetic, bakes to unwind, cooks for
+ * her family, and gives her Saturdays to the neighbourhood food pantry.
+ */
+
+/** Her own spaces, besides Kind Words and I Got Through It. */
+const SPACE = 'example-';
+const KIDS = { id: SPACE + 'kids', name: 'Isha & Kabir', c: 'little' };
+const KITCHEN = { id: SPACE + 'kitchen', name: 'From my kitchen', c: 'wins' };
+const GIVING = { id: SPACE + 'giving', name: 'Giving back', c: 'sky' };
+export const SAMPLE_SPACES: SpaceRecord[] = [KIDS, KITCHEN, GIVING];
+/** The spaces a first visit shows, in order. */
+const FIRST_SPACES: SpaceRecord[] = [
+  KIDS,
+  KITCHEN,
+  { id: 'kind', name: 'Kind Words', c: 'kw' },
+  GIVING,
+  { id: 'through', name: 'I Got Through It', c: 'stone' },
+];
+
+const kids = (d: Omit<Def, 'section' | 'space'>): Def => ({ ...d, section: 'joys', space: 'kids' });
+const kitchen = (d: Omit<Def, 'section' | 'space'>): Def => ({
+  ...d,
+  section: 'joys',
+  space: 'kitchen',
+});
+const giving = (d: Omit<Def, 'section' | 'space'>): Def => ({
+  ...d,
+  section: 'joys',
+  space: 'giving',
+});
+const kind = (d: Omit<Def, 'section'>): Def => ({ ...d, section: 'kind' });
+const through = (d: Omit<Def, 'section'>): Def => ({ ...d, section: 'through' });
+const photo = (caption: string, emoji: string, colors: [string, string, string]): Img => ({
+  t: 'photo',
+  caption,
+  emoji,
+  colors,
+});
 
 export const SAMPLES: Def[] = [
-  /* KIND WORDS */
-  {
-    section: 'kind',
-    flair: 'shout-out',
+  /* Isha & Kabir */
+  kids({
+    date: '2026-11-19',
+    t: '07:40',
+    people: ['Isha'],
+    body: 'Isha insisted on her rain boots for school. It was 74 and sunny.',
+    img: photo('Rain boots, zero rain', '🥾', ['#f6d365', '#fda085', '#f093a0']),
+  }),
+  kids({
     date: '2026-11-21',
+    t: '10:15',
+    people: ['Kabir'],
+    body: 'Kabir said “Mama” and then “cookie” in the same breath. He knows his priorities.',
+  }),
+  kids({
+    date: '2026-11-23',
+    t: '19:30',
+    people: ['Isha', 'Kabir'],
+    body: 'Bath time became a bubble beard contest. Kabir won. Isha says it was rigged.',
+    img: photo('Bubble beards', '🛁', ['#a1c4fd', '#c2e9fb', '#e0f7fa']),
+  }),
+  kids({
+    date: '2026-11-25',
+    t: '16:50',
     fav: true,
-    body: 'My team lead said she learned something from ME. I read this one a lot.',
+    people: ['Isha'],
+    body: 'Isha told her teacher she wants to be “a doctor who bakes.” Seems fair.',
+  }),
+  kids({
+    date: '2026-11-28',
+    t: '09:10',
+    tags: ['Weekend'],
+    body: 'Pancakes shaped like their initials. Isha’s “I” was just a line and she still clapped.',
+  }),
+  kids({
+    date: '2026-11-30',
+    t: '13:00',
+    fav: true,
+    people: ['Rohan', 'Isha'],
+    body: 'Rohan ran down our whole street behind Isha on the balance bike. She did the last bit alone.',
+    img: photo('Down the street, alone', '🚲', ['#84fab0', '#8fd3f4', '#a6c1ee']),
+  }),
+  kids({
+    date: '2026-12-01',
+    t: '09:40',
+    people: ['Kabir', 'Lauren'],
+    body: 'Kabir climbed into my lap during standup and waved at everyone. Lauren unmuted just to wave back.',
+  }),
+  kids({
+    date: '2026-12-03',
+    t: '20:45',
+    fav: true,
+    people: ['Isha'],
+    body: 'Found this on my laptop keyboard after a long day.',
+    img: {
+      t: 'note',
+      text: 'MAMA I LUV YOU. YOU MAK THE BEST COOKEES IN THE WOLD',
+      sign: '— Isha, 4 ♡',
+    },
+  }),
+  kids({
+    date: '2026-12-05',
+    t: '11:00',
+    people: ['Kabir'],
+    body: 'First time Kabir went down the big slide by himself. Then eleven more times.',
+    img: photo('The big slide', '🎈', ['#ffecd2', '#fcb69f', '#ff9a8b']),
+  }),
+  kids({
+    date: '2026-12-08',
+    t: '21:10',
+    people: ['Rohan'],
+    body: 'Both kids asleep by 8:30. Rohan and I watched a whole episode without pausing it once.',
+  }),
+  kids({
+    date: '2026-12-10',
+    t: '07:05',
+    people: ['Isha', 'Kabir'],
+    body: 'Isha counted to 20 in the car and skipped 17. Kabir shouted “TWENTY” at the end like he’d done it all.',
+  }),
+  kids({
+    date: '2026-12-13',
+    t: '15:30',
+    fav: true,
+    tags: ['Christmas'],
+    body: 'We put the tree up. Nearly every ornament is on the bottom three branches. It’s perfect.',
+    img: photo('Bottom-heavy and perfect', '🎄', ['#134e5e', '#3a7a5c', '#71b280']),
+  }),
+  kids({
+    date: '2026-12-15',
+    t: '08:05',
+    people: ['Kabir', 'Isha'],
+    body: 'Kabir hugged Isha goodbye at daycare without being asked. She pretended not to care, then told everyone at pickup.',
+  }),
+  kids({
+    date: '2026-12-17',
+    t: '19:45',
+    people: ['Isha', 'Kabir'],
+    body: 'Isha “read” Kabir a story she made up, about a dragon who’s scared of the vacuum. He was asleep in four minutes.',
+  }),
+
+  /* From my kitchen */
+  kitchen({
+    date: '2026-11-20',
+    t: '21:30',
+    fav: true,
+    tags: ['Baking'],
+    body: 'Finally got the brown butter chocolate chip cookies right. Crisp at the edges, soft in the middle.',
+    img: photo('Brown butter, finally', '🍪', ['#d4a373', '#e9c46a', '#f4e3c1']),
+  }),
+  kitchen({
+    date: '2026-11-22',
+    t: '12:30',
+    tags: ['Cooking'],
+    body: 'Sunday dal and rice. The whole house smelled like Mom’s kitchen.',
+  }),
+  kitchen({
+    date: '2026-11-24',
+    t: '20:00',
+    tags: ['Baking'],
+    people: ['Mrs. Alvarez'],
+    body: 'A double batch of pumpkin bread: one loaf for us, one for Mrs. Alvarez next door.',
+  }),
+  kitchen({
+    date: '2026-11-26',
+    t: '14:00',
+    ev: 'thanksgiving',
+    tags: ['Baking'],
+    people: ['Dad'],
+    body: 'The pie table: pecan, pumpkin and Mom’s chai-spiced apple. Dad had a slice of each “to be fair.”',
+    img: photo('Three pies, one dad', '🍰', ['#f8b500', '#f4a261', '#e76f51']),
+  }),
+  kitchen({
+    date: '2026-11-29',
+    t: '10:30',
+    people: ['Isha'],
+    body: 'Isha cracked her first egg into the bowl. Only a little shell. We kept going.',
+  }),
+  kitchen({
+    date: '2026-12-04',
+    t: '22:10',
+    tags: ['Baking'],
+    body: 'Focaccia after a long day. Pressing dimples into the dough with my fingers fixes more than it should.',
+  }),
+  kitchen({
+    date: '2026-12-06',
+    t: '16:00',
+    people: ['Kabir'],
+    body: 'Gingerbread house. Kabir ate the roof, so now it has a skylight.',
+    img: photo('Now with a skylight', '🏠', ['#c97b63', '#e8a87c', '#f6d5b3']),
+  }),
+  kitchen({
+    date: '2026-12-11',
+    t: '20:30',
+    tags: ['Baking'],
+    people: ['Rohan'],
+    body: 'Six dozen sugar cookies for tomorrow’s bake sale. Rohan did all the sprinkles without being asked.',
+  }),
+  kitchen({
+    date: '2026-12-14',
+    t: '18:30',
+    tags: ['Cooking'],
+    people: ['Lauren'],
+    body: 'Tried Lauren’s grandma’s tamale recipe. Mine came out lumpy and were still gone in ten minutes.',
+  }),
+  kitchen({
+    date: '2026-12-18',
+    t: '08:00',
+    tags: ['Baking'],
+    body: 'Cinnamon rolls on a Friday, just because. The kids ate the icing first, obviously.',
+    img: photo('Friday cinnamon rolls', '🥐', ['#f3d9b1', '#e0b084', '#c58b5c']),
+  }),
+
+  /* Kind Words */
+  kind({
+    date: '2026-11-20',
+    t: '17:10',
+    fav: true,
+    flair: 'shout-out',
+    metAt: 'Lauren',
+    people: ['Lauren'],
+    body: 'You carried that incident review today. Calm, clear, no blame. I’m so proud of you.',
     img: {
       t: 'chat',
-      name: 'Riya (Team Lead)',
+      name: 'Lauren',
+      style: 'blue',
       msgs: [
         [
           'them',
-          'Hey, I just wanted to say — the way you handled that client call today? Calm, clear, kind.',
+          'you carried that incident review today. calm, clear, no blame. I’m so proud of you',
         ],
-        ['them', 'I learned something from you. Seriously.'],
-        ['me', 'omg thank you 🥹'],
+        ['me', 'stop, I’ll cry at my desk'],
+        ['them', 'cry, then go home and hug those babies 💛'],
       ],
     },
-  },
-  {
-    section: 'kind',
-    flair: 'thank-you',
-    date: '2025-06-12',
-    fav: true,
-    body: 'A parent wrote to me. I read this on bad teaching days.',
-    img: {
-      t: 'email',
-      from: 'Mr. Fernandes',
-      subject: 'Thank you, from Arjun’s dad',
-      lines: [
-        'Dear Ma’am,',
-        'Arjun talks about your class every single day. He used to hate maths. Now he says he wants to be an engineer.',
-        'I don’t think you know how much you changed things for our family. Thank you.',
-      ],
-    },
-  },
-  {
-    section: 'kind',
-    flair: 'shout-out',
-    date: '2024-09-03',
-    body: 'A stranger on the internet thanked me in public 😭',
-    img: {
-      t: 'tweet',
-      name: 'night owl dev',
-      handle: '@nightowl_dev',
-      text: 'shoutout to the person who answered my dumb question at 2am with zero judgement and a full example. this is why i stay in tech 🫶',
-      likes: '1.2K',
-    },
-  },
-  {
-    section: 'kind',
-    flair: 'review',
-    date: '2025-02-17',
-    body: 'First 5-star review as a freelancer.',
-    img: {
-      t: 'review',
-      stars: 5,
-      text: 'Working with her felt easy. She listened, she asked good questions, and the logo is perfect. We will hire her again.',
-      who: '— Client review, Bloom Bakery',
-    },
-  },
-  {
-    section: 'kind',
-    flair: 'proud',
-    date: '2023-12-25',
-    fav: true,
-    body: 'Nani on the phone: “You have your Nana’s kind eyes and your own brave heart.”',
-  },
-  {
-    section: 'kind',
-    flair: 'nice-words',
-    date: '2026-03-04',
-    body: 'The café guy remembered my name and said, “You always make my morning nicer.” I didn’t know I did that.',
-  },
-  {
-    section: 'kind',
-    flair: 'card',
-    date: '2024-04-01',
-    fav: true,
-    body: 'A note from a 7-year-old. Spelling and all.',
-    img: {
-      t: 'note',
-      text: 'To Miss Priya — you are the best teacher in the hole world. you make maths fun. I love you.',
-      sign: '— Tara, age 7 ♡',
-    },
-  },
-  {
-    section: 'kind',
-    flair: 'nice-words',
-    date: '2025-12-10',
-    body: 'From my yearly review: “She is the person everyone goes to when things break.” Writing it here so I don’t forget.',
-  },
-  {
-    section: 'kind',
-    flair: 'thank-you',
-    date: '2026-08-30',
-    body: 'Helped my neighbour aunty fill her pension form. She came back with laddoos and said “God sent you to this building.”',
-  },
-
-  /* MY WINS */
-  {
-    section: 'wins',
-    flair: 'work',
-    date: '2025-08-22',
-    fav: true,
-    title: 'I got the job',
-    body: 'After 37 applications and 9 interviews. 37!',
-    img: {
-      t: 'email',
-      from: 'Talent Team, Northwind',
-      subject: 'We’d love to have you! 🎉',
-      lines: [
-        'Hi Priya,',
-        'We’re so happy to offer you the role of Product Designer.',
-        'Everyone you met said the same thing: you think about people first. That’s exactly what we need.',
-      ],
-    },
-  },
-  {
-    section: 'wins',
-    flair: 'money',
-    date: '2026-02-01',
-    fav: true,
-    title: 'Paid off my loan',
-    body: 'Four years. Lots of dal-rice. Done.',
-    img: {
-      t: 'counter',
-      big: '₹0',
-      label: 'Education loan — fully paid',
-      sub: 'Balance left',
-      color: '#5E9F88',
-    },
-  },
-  {
-    section: 'wins',
-    flair: 'body',
-    date: '2026-04-14',
-    title: 'Ran 5 km without stopping',
-    body: 'In January I couldn’t run to the bus stop.',
-  },
-  {
-    section: 'wins',
-    flair: 'school',
-    date: '2024-11-30',
-    title: 'Finished my course',
-    body: '6 months of studying after work.',
-    img: {
-      t: 'cert',
-      kicker: 'Certificate of completion',
-      title: 'UX Design Professional',
-      name: 'Priya Sharma',
-      line: 'for completing all 7 courses · November 2024',
-    },
-  },
-  {
-    section: 'wins',
-    flair: 'little',
-    date: '2025-10-02',
-    body: 'Cooked a full dinner for 8 people and nobody got sick 😂',
-  },
-  {
-    section: 'wins',
-    flair: 'first',
-    date: '2025-03-19',
-    title: 'First time on a stage',
-    body: 'My hands were shaking. I did the whole talk anyway. 40 people clapped.',
-  },
-  {
-    section: 'wins',
-    flair: 'little',
-    date: '2026-01-30',
-    body: 'Made my bed 30 days in a row. Small. Mine.',
-  },
-  {
-    section: 'wins',
-    flair: 'school',
-    date: '2023-05-15',
-    title: 'Passed the class I failed last year',
-    img: {
-      t: 'counter',
-      big: 'A',
-      label: 'Organic Chemistry — final grade',
-      sub: 'Semester 4 results',
-      color: '#CFA248',
-    },
-  },
-  {
-    section: 'wins',
-    flair: 'big',
-    date: '2026-09-01',
-    title: 'Moved into my own place',
-    body: 'One mattress, two plates, and a lot of peace.',
-  },
-
-  /* I GOT THROUGH IT */
-  {
-    section: 'through',
-    flair: 'habit',
-    date: '2025-09-09',
-    fav: true,
-    title: '100 days.',
-    body: 'On day 1, I didn’t think I’d reach day 3. And if I ever slip, it won’t erase this.',
-    img: {
-      t: 'counter',
-      big: '100',
-      label: 'days without a drink',
-      sub: 'So far',
-      color: '#6A9BC9',
-    },
-  },
-  {
-    section: 'through',
-    flair: 'loss',
-    date: '2024-07-21',
-    fav: true,
-    title: 'The year after Appa died',
-    body: 'I didn’t think I would laugh again.\n\nThen one Sunday my cousin did his terrible copy of Appa’s sneeze, and we all laughed until we cried.\n\nI’m still sad. But I’m still here. That counts.',
-  },
-  {
-    section: 'through',
-    flair: 'mind',
-    date: '2025-01-08',
-    body: 'Went to therapy for the first time. Sat in the car for 10 minutes first. Went in anyway.',
-  },
-  {
-    section: 'through',
-    flair: 'heartbreak',
-    date: '2023-10-14',
-    body: 'Six months since the breakup. Today our song came on and I just… hummed along. No tears.',
-  },
-  {
-    section: 'through',
-    flair: 'health',
-    date: '2026-06-02',
-    fav: true,
-    title: 'All clear',
-    body: 'Two months of tests and waiting. Done.',
-    img: {
-      t: 'chat',
-      name: 'Dr. Mehta’s Clinic',
-      msgs: [
-        ['them', 'Hello Priya, your new reports are all normal 😊'],
-        ['them', 'Very good recovery. See you in 6 months.'],
-        ['me', 'Thank you doctor 🙏🙏'],
-      ],
-    },
-  },
-  {
-    section: 'through',
-    flair: 'hard-times',
-    date: '2024-03-28',
-    title: 'Got laid off. Got back up.',
-    body: 'Three months of “no.” Then one “yes.” Future me: the no’s end.',
-  },
-  {
-    section: 'through',
-    flair: 'mind',
-    date: '2026-09-17',
-    body: 'Panic attack on the metro. I did the 4-7-8 breathing like I practiced. It passed in 6 minutes. I handled it.',
-  },
-
-  /* MY PEOPLE */
-  {
-    section: 'loved',
-    flair: 'sweet',
-    date: '2026-10-11',
-    fav: true,
-    people: ['Arjun'],
-    body: 'He asks “reached?” every single time. Even after 6 years.',
-    img: {
-      t: 'chat',
-      name: 'Arjun ❤️',
-      msgs: [
-        ['them', 'reached?'],
-        ['me', 'yes'],
-        ['them', 'good. text me when you sleep. love you idiot'],
-      ],
-    },
-  },
-  {
-    section: 'loved',
-    flair: 'showed-up',
-    date: '2023-08-05',
-    fav: true,
-    people: ['Arjun'],
-    title: 'The night he drove three hours',
-    body: 'I had the worst panic attack of my life in a hostel in Pune. I called him at 11pm, not even making sense.\n\nHe didn’t ask questions. He just said “stay on the phone” and drove three hours in the rain.\n\nHe sat on the floor next to me until 4am and made terrible Maggi. When we fight, I want to remember this.',
-  },
-  {
-    section: 'loved',
-    flair: 'family',
-    date: '2026-07-19',
-    people: ['Amma'],
-    body: 'Amma. Every single day.',
-    img: {
-      t: 'chat',
-      name: 'Amma',
-      msgs: [
-        ['them', 'Eat properly kanna. Don’t skip lunch for meetings.'],
-        ['them', 'I made your favourite mango pickle. Sending with Ravi uncle 🥭'],
-        ['me', 'Love you Amma'],
-      ],
-    },
-  },
-  {
-    section: 'loved',
-    flair: 'making-up',
-    date: '2025-05-30',
-    fav: true,
-    title: 'After our worst fight',
-    body: 'She left a sticky note on the fridge: “Still on your team. Always.” We talked it out that night.',
-  },
-  {
-    section: 'loved',
-    flair: 'kids',
-    date: '2024-09-14',
-    body: 'Found this in my laptop bag.',
-    img: {
-      t: 'note',
-      text: 'I love you papa you are my best frend. dont work too much ok',
-      sign: '— Kabir ♡',
-    },
-  },
-  {
-    section: 'loved',
-    flair: 'pets',
-    date: '2025-12-02',
-    body: 'Bruno slept on my feet all night when I had fever. Dogs just know.',
-  },
-  {
-    section: 'loved',
-    flair: 'friends',
-    date: '2024-02-11',
-    fav: true,
-    body: 'I said I was “fine” spending my birthday alone. They did not accept that.',
-    img: {
-      t: 'chat',
-      name: 'The Gang 🍕',
-      style: 'blue',
-      msgs: [
-        ['them', 'not letting you sit alone on your birthday'],
-        ['them', 'we’re outside. open the door 🎉🎂'],
-        ['me', 'WHAT 😭😭'],
-      ],
-    },
-  },
-
-  /* GOOD HUMANS */
-  {
-    section: 'humans',
-    flair: 'teacher',
-    date: '2023-06-05',
-    fav: true,
-    title: 'Mrs. D’Souza',
-    metAt: 'in 6th grade',
-    body: 'Told me my essays were “worth reading.” I still write because of that one line.',
-  },
-  {
-    section: 'humans',
-    flair: 'stranger',
-    date: '2023-11-18',
-    title: 'The auto driver in Indiranagar',
-    metAt: 'on the worst day of 2023',
-    body: 'Saw me crying. Didn’t take money. Said, “It will pass, madam.” It did.',
-  },
-  {
-    section: 'humans',
-    flair: 'coworker',
-    date: '2024-01-10',
-    title: 'Karthik',
-    metAt: 'my first week at work',
-    body: 'Taught me to test like I care. Stood up for me after my first big mistake.',
-  },
-  {
-    section: 'humans',
-    flair: 'helper',
-    date: '2026-05-29',
-    fav: true,
-    title: 'Nurse Anjali',
-    metAt: 'during a night shift at the hospital',
-    body: 'Held my hand during the scan and talked about her cat so I wouldn’t panic.',
-  },
-  {
-    section: 'humans',
-    flair: 'online',
-    date: '2025-04-22',
-    title: 'u/quietbuilder',
-    metAt: 'on a Reddit thread at 3am',
-    body: 'Wrote me a long, kind reply when I said I wanted to quit. I didn’t quit.',
-  },
-  {
-    section: 'humans',
-    flair: 'mentor',
-    date: '2024-12-03',
-    title: 'Dr. Rao',
-    metAt: 'at my portfolio review',
-    body: 'Wrote my recommendation letter in one day. Said, “You don’t need luck. You need a chance.”',
-  },
-  {
-    section: 'humans',
-    flair: 'stranger',
-    date: '2025-08-09',
-    title: 'The lady on the train',
-    metAt: 'on the Chennai Express',
-    body: 'Shared her lemon rice and her whole life story. I got off feeling like I had a new aunty.',
-  },
-
-  /* MY IDEAS */
-  {
-    section: 'ideas',
-    flair: 'make',
-    date: '2026-12-01',
-    fav: true,
-    body: 'An app where you save screenshots of good things and play them on bad days. Wait—',
-  },
-  {
-    section: 'ideas',
-    flair: 'question',
-    date: '2026-11-14',
-    body: 'What if team meetings started with “who helped you this week?”',
-  },
-  {
-    section: 'ideas',
-    flair: 'write',
-    date: '2026-10-03',
-    body: 'Essay title: “Rejections are receipts of courage.”',
-  },
-  {
-    section: 'ideas',
-    flair: 'business',
-    date: '2026-09-12',
-    body: 'Tiffin service for students that tastes like home. Name: Amma’s Box?',
-  },
-  {
-    section: 'ideas',
-    flair: 'life',
-    date: '2026-08-06',
-    body: 'Call one old friend every Sunday. Just one.',
-  },
-  {
-    section: 'ideas',
-    flair: 'question',
-    date: '2026-07-21',
-    body: 'Why do we say “sorry to bother you” when we ask for help we deserve?',
-  },
-  {
-    section: 'ideas',
-    flair: 'business',
-    date: '2026-06-02',
-    body: 'A “library of things” for my building. Borrow a drill, a tent, a sewing machine.',
-  },
-  {
-    section: 'ideas',
-    flair: 'random',
-    date: '2026-05-11',
-    body: 'Every grown-up is just a kid who got taller and got bills.',
-  },
-  {
-    section: 'ideas',
-    flair: 'make',
-    date: '2026-04-19',
-    body: 'A tiny button on my desk that plays my mom’s voice saying “you’ve got this.”',
-  },
-
-  /* HAPPY LITTLE THINGS */
-  {
-    section: 'joys',
-    flair: 'pretty',
-    date: '2025-11-03',
-    fav: true,
-    body: 'The sky did this for free.',
-    img: {
-      t: 'photo',
-      caption: 'Marine Drive, 6:42 pm',
-      emoji: '🌅',
-      colors: ['#F6C38B', '#E9897E', '#5B5F97'],
-    },
-  },
-  {
-    section: 'joys',
-    flair: 'cozy',
-    date: '2026-02-14',
-    body: 'The baby next door waved at me for the first time 🥹',
-  },
-  {
-    section: 'joys',
-    flair: 'cozy',
-    date: '2025-07-08',
-    fav: true,
-    body: 'Chai + rain + no plans.',
-    img: {
-      t: 'photo',
-      caption: 'Balcony, Sunday',
-      emoji: '☕',
-      colors: ['#C9D6DF', '#8FA6B8', '#52616B'],
-    },
-  },
-  {
-    section: 'joys',
-    flair: 'laugh',
-    date: '2026-03-21',
-    body: 'My best friend, everyone.',
-    img: {
-      t: 'chat',
-      name: 'Meera 🌻',
-      msgs: [
-        ['them', 'I just tripped in front of my crush'],
-        ['them', 'and then I said “nice weather” 😭😭'],
-        ['me', 'IT’S RAINING MEERA'],
-      ],
-    },
-  },
-  {
-    section: 'joys',
-    flair: 'luck',
-    date: '2025-05-02',
-    body: 'Found ₹500 in my old jeans. Bought mango ice cream. Life is good.',
-  },
-  {
-    section: 'joys',
-    flair: 'food',
-    date: '2026-04-06',
-    body: 'Mom’s Sunday biryani. No notes.',
-    img: {
-      t: 'photo',
-      caption: 'Sunday lunch',
-      emoji: '🍛',
-      colors: ['#F7D9A8', '#E7A65B', '#A0522D'],
-    },
-  },
-  {
-    section: 'joys',
-    flair: 'fun',
-    date: '2024-12-28',
-    title: 'Best day of the trip',
-    body: 'Got lost in Hampi. Found a tiny temple. An old man gave us bananas and told us stories for an hour.',
-  },
-  {
-    section: 'joys',
-    flair: 'pretty',
-    date: '2026-01-11',
-    body: 'First flower on the plant I almost killed.',
-    img: {
-      t: 'photo',
-      caption: 'She lived!',
-      emoji: '🌼',
-      colors: ['#E6F0C8', '#B5CC7A', '#6E8B3D'],
-    },
-  },
-
-  /* A few more lives — a dad, a new parent, a caregiver, an elder, a student */
-  {
-    section: 'loved',
-    flair: 'family',
-    date: '2026-11-02',
-    body: 'Dad never says “I love you.” He checked my car tyres before my trip and texted “drive slow.” Same thing.',
-  },
-  {
-    section: 'wins',
-    flair: 'little',
-    date: '2026-10-15',
-    title: 'Kept a tiny human alive today',
-    body: 'Fed her, bathed her, sang the one song she likes 40 times. On two hours of sleep. That’s a win.',
-  },
-  {
-    section: 'through',
-    flair: 'hard-times',
-    date: '2026-07-30',
-    title: 'Still showing up for Amma',
-    body: 'Six months of being her caregiver. Some days I’m tired to my bones. But she held my hand today and said “you’re a good child.” I needed that.',
-  },
-  {
-    section: 'kind',
-    flair: 'proud',
-    date: '2026-09-20',
-    body: 'My son, 9: “Papa, you’re the strongest because you’re tired and you still play with me.”',
-  },
-  {
-    section: 'wins',
-    flair: 'school',
-    date: '2026-06-11',
-    title: 'Results day',
-    body: 'Not the rank I wanted. But I passed, and I’m more than a number on a page. Writing that here so I remember it next time.',
-  },
-
-  /* This month, a few named events, and the everyday in between */
-  {
-    section: 'joys',
-    tags: ['Home'],
-    date: '2026-12-17',
-    t: '22:40',
-    body: 'Power cut. We lit the one good candle and played antakshari with the neighbours through the wall.',
-  },
-  {
-    section: 'kind',
-    tags: ['Work'],
-    date: '2026-12-16',
-    t: '18:12',
-    metAt: 'Riya',
-    people: ['Riya'],
-    body: 'You made the new intern feel like she belonged on day one. That’s rarer than good design.',
-  },
-  {
-    section: 'joys',
-    tags: ['Food'],
-    date: '2026-12-15',
-    t: '08:20',
-    body: 'Filter coffee came out exactly right. Frothy to the top. I stood there and looked at it for a minute.',
-    img: {
-      t: 'photo',
-      caption: 'Tuesday, before everything',
-      emoji: '☕',
-      colors: ['#EFD9BE', '#B98559', '#5A3A28'],
-    },
-  },
-  {
-    section: 'wins',
-    tags: ['Courage'],
-    date: '2026-12-13',
-    t: '11:05',
-    fav: true,
-    title: 'Drove on the highway alone',
-    body: 'Both hands on the wheel, no music, 41 km. Parked badly. Still counts.',
-  },
-  {
-    section: 'humans',
-    date: '2026-12-11',
-    title: 'Security Murugan anna',
-    metAt: 'at our building gate',
-    body: 'Kept my parcel inside his own cabin because it looked like rain.',
-  },
-  {
-    section: 'wins',
-    tags: ['Work', 'Learning'],
-    date: '2026-12-09',
-    t: '16:30',
-    title: 'Said “I don’t know” in a big meeting',
-    body: 'Nobody laughed. Two other people said they didn’t know either.',
-  },
-  {
-    section: 'joys',
-    tags: ['Firsts'],
-    date: '2026-12-06',
-    t: 'night',
-    body: 'Saw the Geminids start from the terrace. Three. I wished on all of them, just in case.',
-    img: {
-      t: 'photo',
-      caption: 'Terrace, wrapped in a bedsheet',
-      emoji: '🌠',
-      colors: ['#1B2440', '#35406B', '#7A6C9D'],
-    },
-  },
-  {
-    section: 'kind',
-    date: '2026-12-04',
-    t: '21:04',
-    fav: true,
-    metAt: 'Amma',
-    people: ['Amma'],
-    body: 'You sound like yourself again.',
-  },
-
-  {
-    section: 'joys',
-    tags: ['Home', 'Food'],
-    date: '2026-11-07',
-    t: '17:45',
-    ev: 'diwali',
-    people: ['Amma'],
-    body: 'Amma and I burnt the first batch of murukku and ate it anyway, standing at the stove.',
-  },
-  {
-    section: 'joys',
-    tags: ['Home'],
-    date: '2026-11-08',
-    t: '19:30',
-    ev: 'diwali',
-    fav: true,
-    body: 'Every balcony on our street lit up at once. Forty diyas on ours. I counted.',
-    img: {
-      t: 'photo',
-      caption: 'Diwali, our balcony',
-      emoji: '🪔',
-      colors: ['#3B2346', '#A34A4A', '#F0A95B'],
-    },
-  },
-  {
-    section: 'kind',
-    date: '2026-11-09',
-    t: '10:15',
-    ev: 'diwali',
-    metAt: 'Paati',
-    people: ['Paati'],
-    body: 'This house is only loud when you come. Come more.',
-  },
-
-  {
-    section: 'wins',
-    tags: ['Health'],
-    date: '2026-10-25',
-    t: '07:10',
-    title: 'First 10K',
-    body: 'One hour, eleven minutes. A man dressed as a banana beat me and I have made my peace with it.',
-    img: {
-      t: 'counter',
-      big: '10K',
-      label: '1 hour 11 minutes',
-      sub: 'Finished',
-      color: '#CFA248',
-    },
-  },
-  {
-    section: 'joys',
-    tags: ['Food'],
-    date: '2026-10-18',
-    t: '13:20',
-    people: ['Meera'],
-    body: 'Meera and I split one thali and got two free refills because she complimented the sambar.',
-  },
-  {
-    section: 'kind',
-    tags: ['Work'],
-    date: '2026-10-07',
-    metAt: 'A user, in a support email',
-    body: 'My mother is 71 and she did it without calling me. Whoever designed this, thank you.',
-  },
-  {
-    section: 'humans',
-    date: '2026-09-25',
-    title: 'Plumber Salim bhai',
-    metAt: 'the week the kitchen flooded',
-    body: 'Came at 9 at night. Fixed it, mopped the floor, and refused extra money.',
-  },
-
-  {
-    section: 'joys',
-    tags: ['Home', 'Firsts'],
-    date: '2026-08-29',
-    t: '23:15',
-    ev: 'flat',
-    fav: true,
-    people: ['Arjun', 'Meera'],
-    body: 'First night in the new flat. Pizza on a cardboard box table with Arjun and Meera.',
-    img: {
-      t: 'photo',
-      caption: 'No furniture yet',
-      emoji: '🍕',
-      colors: ['#F4D8B0', '#DE8C5A', '#8C4A3C'],
-    },
-  },
-  {
-    section: 'joys',
-    tags: ['Home'],
-    date: '2026-09-03',
-    t: '06:35',
-    ev: 'flat',
-    body: 'Found out the kitchen window gets the sunrise. Nobody told me. It wasn’t in the listing.',
-  },
-  {
-    section: 'wins',
-    tags: ['Home'],
-    date: '2026-09-05',
-    t: '15:00',
-    ev: 'flat',
-    title: 'Put up a shelf by myself',
-    body: 'It’s slightly tilted. So am I.',
-  },
-
-  {
-    section: 'wins',
-    tags: ['Work'],
-    date: '2026-08-12',
-    title: 'My design went live',
-    body: 'Saw a stranger using it on the metro. Nearly tapped him on the shoulder.',
-  },
-  {
-    section: 'joys',
-    tags: ['Travel'],
-    date: '2026-07-12',
-    t: '05:50',
-    body: 'Missed my stop because the fields were so green. Worth the extra auto.',
-    img: {
-      t: 'photo',
-      caption: 'Somewhere after Mandya',
-      emoji: '🌾',
-      colors: ['#DCE9B5', '#8DB36B', '#3F6B4B'],
-    },
-  },
-  {
-    section: 'humans',
-    date: '2026-06-20',
-    title: 'Fathima from the third floor',
-    metAt: 'in the lift, both holding too many bags',
-    body: 'Now we have tea every Thursday. I didn’t know you could still make friends like this.',
-  },
-  {
-    section: 'kind',
-    date: '2026-06-14',
-    t: '20:22',
-    people: ['Kabir'],
-    metAt: 'Kabir, age 5',
-    body: 'You are my second best friend. First is Bruno.',
-  },
-  {
-    section: 'joys',
-    tags: ['Food'],
-    date: '2026-05-17',
-    t: '14:10',
-    body: 'First mangoes of the year. Ate three over the sink like an animal.',
-    img: {
-      t: 'photo',
-      caption: 'Banganapalli season',
-      emoji: '🥭',
-      colors: ['#FBE3A1', '#F2B544', '#C9772B'],
-    },
-  },
-  {
-    section: 'wins',
-    tags: ['Courage'],
-    date: '2026-05-06',
-    title: 'Asked for the raise',
-    body: 'Practised in the shower for a week. Said the number out loud. They said yes.',
-    fav: true,
-  },
-  {
-    section: 'wins',
-    tags: ['Learning'],
-    date: '2026-03-15',
-    t: '19:40',
-    title: 'Swam one full length',
-    body: 'Thirty-one years old and I finally put my face in the water.',
-  },
-
-  {
-    section: 'joys',
-    tags: ['Travel', 'Firsts'],
-    date: '2026-01-23',
-    t: '06:05',
-    ev: 'goa',
-    people: ['Arjun', 'Meera', 'Karthik'],
-    body: 'Goa with Arjun, Meera and Karthik. Eleven hours on a night bus and nobody fought.',
-  },
-  {
-    section: 'joys',
-    tags: ['Travel'],
-    date: '2026-01-24',
-    t: '18:21',
-    ev: 'goa',
-    fav: true,
-    body: 'We stopped talking when the sun went down. All four of us. That never happens.',
-    img: {
-      t: 'photo',
-      caption: 'Palolem, 6:21 pm',
-      emoji: '🏖️',
-      colors: ['#F9CF9A', '#EE8F78', '#4F6D8F'],
-    },
-  },
-  {
-    section: 'wins',
-    tags: ['Courage'],
-    date: '2026-01-25',
-    t: '11:30',
-    ev: 'goa',
-    title: 'Went past where my feet touch',
-    body: 'Karthik held my hand for the first ten seconds. Then I let go.',
-    people: ['Karthik'],
-  },
-  {
-    section: 'kind',
-    date: '2026-01-26',
-    t: 'night',
-    ev: 'goa',
-    metAt: 'Meera',
-    people: ['Meera'],
-    body: 'I’d be so much more scared of everything if I hadn’t met you.',
-  },
-
-  {
-    section: 'joys',
-    tags: ['Food'],
-    date: '2025-11-27',
-    t: '16:00',
-    ev: 'wedding',
-    people: ['Divya'],
-    body: 'Divya’s mehendi. The artist hid my name in the pattern too, just for fun.',
-  },
-  {
-    section: 'joys',
-    tags: ['Firsts'],
-    date: '2025-11-29',
-    t: '21:50',
-    ev: 'wedding',
-    fav: true,
-    people: ['Divya', 'Appa'],
-    body: 'Divya walked in to the song Appa used to sing while shaving. Everyone who knew, knew.',
-    img: {
-      t: 'photo',
-      caption: 'Divya’s wedding',
-      emoji: '💐',
-      colors: ['#F8D7DA', '#D98C9A', '#8A3F56'],
-    },
-  },
-  {
-    section: 'wins',
-    date: '2025-11-30',
-    ev: 'wedding',
-    title: 'Gave the toast without crying',
-    body: 'Until the last line. The last line doesn’t count.',
-  },
-
-  {
-    section: 'wins',
-    tags: ['Work', 'Firsts'],
-    date: '2025-09-15',
+  }),
+  kind({
+    date: '2026-11-25',
     t: '09:00',
-    ev: 'northwind',
-    title: 'First day at Northwind',
-    body: 'Got lost twice, forgot everyone’s name, and loved it.',
-  },
-  {
-    section: 'kind',
-    tags: ['Work'],
-    date: '2025-09-15',
-    t: '18:30',
-    ev: 'northwind',
-    metAt: 'Karthik',
-    people: ['Karthik'],
-    body: 'You asked the question we’ve all been avoiding for a year. Keep doing that.',
-  },
-  {
-    section: 'humans',
-    date: '2025-07-24',
-    title: 'Librarian Mr. Iyer',
-    metAt: 'at the old city library',
-    body: 'Remembered a book I asked for in 2019. He had kept a note.',
-  },
-  {
-    section: 'joys',
-    tags: ['Travel', 'Food'],
-    date: '2024-12-27',
-    t: '08:45',
-    ev: 'hampi',
-    body: 'Breakfast by the river in Hampi. The idlis were bigger than my hand.',
-  },
-  {
-    section: 'joys',
-    tags: ['Travel'],
-    date: '2024-12-29',
-    t: '17:55',
-    ev: 'hampi',
-    body: 'Climbed Matanga Hill for the sunset. 600 steps. A dog came with us the whole way and left without saying bye.',
+    flair: 'thank-you',
+    metAt: 'Mrs. Alvarez',
+    people: ['Mrs. Alvarez'],
+    body: 'Mija, that pumpkin bread tasted like my mother’s. Thank you.',
+  }),
+  kind({
+    date: '2026-11-27',
+    t: '20:00',
+    ev: 'thanksgiving',
+    fav: true,
+    flair: 'proud',
+    metAt: 'Mom',
+    people: ['Mom'],
+    body: 'You are so patient with them. I see how hard you work, and I am proud of you.',
+  }),
+  kind({
+    date: '2026-12-02',
+    t: '09:30',
+    flair: 'nice-words',
+    metAt: 'Mike',
+    people: ['Mike'],
+    body: 'The team trusts you because you listen first.',
     img: {
-      t: 'photo',
-      caption: 'Matanga Hill',
-      emoji: '⛰️',
-      colors: ['#F3C79A', '#C77F5B', '#6A4B52'],
+      t: 'email',
+      from: 'Mike Torres',
+      subject: 'Thank you for last week',
+      lines: [
+        'Nisha,',
+        'I wanted to put this in writing. The way you ran the incident review kept everyone calm and honest.',
+        'The team trusts you because you listen first. Thank you.',
+      ],
     },
-  },
-  {
-    section: 'wins',
-    tags: ['Learning'],
-    date: '2024-06-18',
-    title: 'Read 12 books this year already',
-    body: 'Two of them were comics. They count.',
-  },
-  {
-    section: 'kind',
-    date: '2023-09-05',
-    metAt: 'Mrs. D’Souza',
-    people: ['Mrs. D’Souza'],
-    body: 'I kept one of your essays. I show it to the new batch every year.',
-  },
+  }),
+  kind({
+    date: '2026-12-05',
+    t: '14:00',
+    flair: 'thank-you',
+    metAt: 'Denise',
+    people: ['Denise'],
+    body: 'We couldn’t run Saturdays without you. I mean that.',
+  }),
+  kind({
+    date: '2026-12-06',
+    t: '19:00',
+    flair: 'proud',
+    metAt: 'Dad',
+    people: ['Dad'],
+    body: 'Your mother tells everyone about you. So do I, quietly.',
+  }),
+  kind({
+    date: '2026-12-09',
+    t: '23:00',
+    ev: 'release',
+    fav: true,
+    flair: 'nice-words',
+    metAt: 'Lauren',
+    people: ['Lauren'],
+    body: 'We’re sisters now. That’s just how it is.',
+  }),
+  kind({
+    date: '2026-12-12',
+    t: '13:00',
+    ev: 'bakesale',
+    flair: 'shout-out',
+    metAt: 'Ms. Carter',
+    people: ['Ms. Carter'],
+    body: 'Your sugar cookies sold out first. The kids keep asking for the recipe.',
+  }),
+  kind({
+    date: '2026-12-14',
+    t: '21:30',
+    fav: true,
+    flair: 'nice-words',
+    metAt: 'Rohan',
+    people: ['Rohan'],
+    body: 'I know I’ve been short with you lately. You’re holding all of us together, and I see it.',
+  }),
+  kind({
+    date: '2026-12-16',
+    t: '15:20',
+    flair: 'card',
+    metAt: 'A family from the pantry',
+    body: 'Thank you for the warm food and the cookies for my boys.',
+    img: {
+      t: 'note',
+      text: 'Thank you for the warm food and the cookies for my boys. God bless you and your family.',
+      sign: '— a family from Saturday',
+    },
+  }),
+
+  /* Giving back */
+  giving({
+    date: '2026-11-19',
+    t: '20:15',
+    fav: true,
+    tags: ['Teaching'],
+    body: 'Taught a free intro-to-coding hour at the library. One girl stayed after to ask how I became an engineer.',
+  }),
+  giving({
+    date: '2026-11-21',
+    t: '09:00',
+    tags: ['Food pantry'],
+    people: ['Kabir'],
+    body: 'Sorted produce at the Cedar Hollow food pantry. Kabir “helped” by stacking potatoes.',
+    img: photo('Potato tower', '🥔', ['#b5c99a', '#97a97c', '#718355']),
+  }),
+  giving({
+    date: '2026-11-24',
+    t: '18:00',
+    tags: ['Food pantry'],
+    body: 'Packed 60 Thanksgiving boxes with the pantry crew after work. My back hurts. Worth it.',
+  }),
+  giving({
+    date: '2026-12-02',
+    t: '19:30',
+    tags: ['Neighbours'],
+    body: 'Started a meal train for the Nguyens after their baby came. Fourteen neighbours signed up in a day.',
+  }),
+  giving({
+    date: '2026-12-05',
+    t: '12:30',
+    tags: ['Food pantry'],
+    body: 'Our pantry served 312 meals in November. I was there every Saturday.',
+    img: {
+      t: 'counter',
+      big: '312',
+      label: 'meals served',
+      sub: 'Cedar Hollow pantry · November',
+      color: '#62a8cb',
+    },
+  }),
+  giving({
+    date: '2026-12-12',
+    t: '11:00',
+    ev: 'bakesale',
+    tags: ['School'],
+    body: 'The Little Oaks bake sale raised $640 for the classroom reading corner.',
+    img: photo('$640 for the reading corner', '🧁', ['#ffd1dc', '#ffb7c5', '#f7a1b5']),
+  }),
+  giving({
+    date: '2026-12-15',
+    t: '17:30',
+    tags: ['Neighbours'],
+    people: ['Mrs. Alvarez'],
+    body: 'Took soup and a loaf of bread to Mrs. Alvarez, who has the flu. She waved me in to watch her show for a bit.',
+  }),
+  giving({
+    date: '2026-12-16',
+    t: '18:30',
+    tags: ['Neighbours'],
+    people: ['Isha'],
+    body: 'The coat drive boxes are full. Isha put in her old pink jacket “for a girl who is cold.”',
+  }),
+
+  /* I Got Through It */
+  through({
+    date: '2026-11-23',
+    t: '22:40',
+    tags: ['Marriage'],
+    people: ['Rohan'],
+    body: 'Rohan and I argued about whose turn it was to do bedtime. Again. I walked around the block instead of saying the thing I’d regret.',
+  }),
+  through({
+    date: '2026-11-27',
+    t: '22:00',
+    ev: 'thanksgiving',
+    tags: ['Family'],
+    people: ['Vik'],
+    body: 'Vik and I were in the same house for six hours and didn’t fight. We didn’t really talk either. That still counts.',
+  }),
+  through({
+    date: '2026-12-04',
+    t: '15:00',
+    tags: ['Work'],
+    body: 'Prod went down twenty minutes before my one-to-one. Rolled back, wrote it up, still picked the kids up on time.',
+  }),
+  through({
+    date: '2026-12-08',
+    t: 'night',
+    ev: 'release',
+    tags: ['Work'],
+    body: 'Release week. Laptop open on the kitchen counter at midnight, cold chai beside it. Shipped anyway.',
+  }),
+  through({
+    date: '2026-12-10',
+    t: '21:45',
+    tags: ['Marriage'],
+    people: ['Rohan'],
+    body: 'A big fight with Rohan about money and the holidays. We both said sorry before bed. Not fixed, but not broken.',
+  }),
+  through({
+    date: '2026-12-11',
+    t: '17:30',
+    ev: 'release',
+    fav: true,
+    tags: ['Work'],
+    body: 'The release is out with zero rollbacks. I cried a little in the car, then put on the kids’ playlist and drove home.',
+  }),
+  through({
+    date: '2026-12-13',
+    t: '20:00',
+    tags: ['Family'],
+    people: ['Vik'],
+    body: 'Vik didn’t call back about Christmas. I decided that one is his to carry, not mine.',
+  }),
+  through({
+    date: '2026-12-17',
+    t: '22:30',
+    tags: ['Marriage'],
+    people: ['Rohan'],
+    body: 'Rohan and I sat on the back porch after the kids slept and actually talked, for the first time in weeks. Date night every other Friday, starting now.',
+  }),
 ];
 
 const EVENT = 'example-';
+/** Raise when the examples change: an older set still in place is swapped once. */
+export const SAMPLES_SET = 2;
 export const SAMPLE_EVENTS: EventRecord[] = [
-  { id: 'diwali', name: 'Diwali at home', c: 'wins', from: '2026-11-07', to: '2026-11-09' },
-  { id: 'flat', name: 'The new flat', c: 'sky', from: '2026-08-28', to: '2026-09-06' },
-  { id: 'goa', name: 'Goa', c: 'little', from: '2026-01-23', to: '2026-01-26' },
-  { id: 'wedding', name: 'Divya’s wedding', c: 'kw', from: '2025-11-27', to: '2025-11-30' },
   {
-    id: 'northwind',
-    name: 'First day at Northwind',
-    c: 'plum',
-    from: '2025-09-15',
-    to: '2025-09-15',
+    id: 'thanksgiving',
+    name: 'Thanksgiving at Mom & Dad’s',
+    c: 'kw',
+    from: '2026-11-26',
+    to: '2026-11-27',
   },
-  { id: 'hampi', name: 'Hampi trip', c: 'people', from: '2024-12-26', to: '2024-12-30' },
+  { id: 'release', name: 'Release week', c: 'sky', from: '2026-12-07', to: '2026-12-11' },
+  {
+    id: 'bakesale',
+    name: 'Little Oaks bake sale',
+    c: 'wins',
+    from: '2026-12-12',
+    to: '2026-12-12',
+  },
 ].map((e) => ({ ...e, id: EVENT + e.id }));
 
-/** The library without the examples' events, times and other details. */
-export const withoutSamples = (lib: Library, ids: string[]): Library => ({
-  ...lib,
-  events: lib.events.filter((e) => !e.id.startsWith(EVENT)),
-  extras: Object.fromEntries(
-    Object.entries(lib.extras)
-      .filter(([id]) => !ids.includes(id))
-      // One of her own memories may have been put in an example event.
-      .map(([id, { e, ...x }]) => [id, e && !e.startsWith(EVENT) ? { ...x, e } : x]),
-  ),
-});
+/** The library without the examples' spaces, events, times and other details. */
+export const withoutSamples = (lib: Library, ids: string[]): Library => {
+  const spaces = lib.spaces.filter((s) => !s.id.startsWith(SPACE));
+  // A first visit's spaces were put there by the examples: without them she gets the usual ones.
+  const onlyFirst =
+    spaces.length === 2 && spaces.every((s) => s.id === 'kind' || s.id === 'through');
+  return {
+    ...lib,
+    spaces: onlyFirst && lib.spaces.length !== spaces.length ? [] : spaces,
+    events: lib.events.filter((e) => !e.id.startsWith(EVENT)),
+    extras: Object.fromEntries(
+      Object.entries(lib.extras)
+        .filter(([id]) => !ids.includes(id))
+        // One of her own memories may have been put in an example event or space.
+        .map(([id, { e, s, ...x }]) => [
+          id,
+          {
+            ...x,
+            ...(e && !e.startsWith(EVENT) ? { e } : {}),
+            ...(s !== undefined && !s?.startsWith(SPACE) ? { s } : {}),
+          },
+        ]),
+    ),
+  };
+};
 
 /** Take the examples away, and everything saved about them. */
 export async function unloadSamples(remove: () => Promise<string[]>) {
@@ -1335,11 +836,22 @@ export async function loadSamples(
   // In one go and first, so each example appears with its time and event already right.
   const detailed = await changeLibrary((lib) =>
     list
-      .filter((s) => s.t || s.ev)
-      .reduce((l, s) => withExtra(l, s.id, { t: s.t, e: s.ev && EVENT + s.ev }), {
-        ...lib,
-        events: [...lib.events.filter((e) => !e.id.startsWith(EVENT)), ...SAMPLE_EVENTS],
-      }),
+      .filter((s) => s.t || s.ev || s.space)
+      .reduce(
+        (l, s) =>
+          withExtra(l, s.id, {
+            t: s.t,
+            e: s.ev && EVENT + s.ev,
+            s: s.space && SPACE + s.space,
+          }),
+        {
+          ...lib,
+          spaces: lib.spaces.length
+            ? [...lib.spaces.filter((s) => !s.id.startsWith(SPACE)), ...SAMPLE_SPACES]
+            : FIRST_SPACES,
+          events: [...lib.events.filter((e) => !e.id.startsWith(EVENT)), ...SAMPLE_EVENTS],
+        },
+      ),
   );
   if (!detailed) throw new Error('Couldn’t add the examples just now. Try again.');
   for (const s of list) {

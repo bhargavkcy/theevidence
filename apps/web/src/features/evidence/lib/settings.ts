@@ -14,6 +14,8 @@ export interface Settings {
   onboarded: boolean;
   /** The examples were put in once, so removing them is final. Used only with no backend. */
   examples: boolean;
+  /** Which set of examples is in, so an older set can be swapped for a newer one. */
+  examplesSet: number;
   name: string;
   /** Lock the app behind a PIN (hashed, never stored in the clear). */
   lockHash: string | null;
@@ -33,6 +35,7 @@ const DEFAULTS: Settings = {
   sideHidden: false,
   onboarded: false,
   examples: false,
+  examplesSet: 0,
   name: '',
   lockHash: null,
   discreet: false,
