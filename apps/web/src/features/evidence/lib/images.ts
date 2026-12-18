@@ -59,3 +59,45 @@ export function extFor(mime: string | undefined, fallbackName?: string): string 
   };
   return (mime && map[mime]) || 'img';
 }
+
+/**
+ * When a JPEG photo was taken, from its EXIF (DateTimeOriginal, else DateTime): "2026-06-14"
+ * and "21:04". Null when the photo doesn't say, so nothing is ever guessed.
+ */
+export function exifDate(buf: ArrayBuffer): { day: string; time: string } | null {
+  const v = new DataView(buf);
+  if (v.byteLength < 4 || v.getUint16(0) !== 0xffd8) return null;
+  let at = 2;
+  while (at + 4 <= v.byteLength) {
+    const marker = v.getUint16(at);
+    const len = v.getUint16(at + 2);
+    if (marker === 0xffe1 && v.getUint32(at + 4) === 0x45786966) return fromTiff(v, at + 10);
+    if ((marker & 0xff00) !== 0xff00 || marker === 0xffda) return null;
+    at += 2 + len;
+  }
+  return null;
+}
+
+function fromTiff(v: DataView, tiff: number) {
+  if (tiff + 8 > v.byteLength) return null;
+  const le = v.getUint16(tiff) === 0x4949;
+  const u16 = (o: number) => v.getUint16(o, le);
+  const u32 = (o: number) => v.getUint32(o, le);
+  const entries = (ifd: number) => {
+    const out = new Map<number, number>();
+    if (ifd + 2 > v.byteLength) return out;
+    for (let i = 0, n = u16(ifd); i < n && ifd + 14 + i * 12 <= v.byteLength; i++) {
+      const e = ifd + 2 + i * 12;
+      out.set(u16(e), u32(e + 8));
+    }
+    return out;
+  };
+  const ifd0 = entries(tiff + u32(tiff + 4));
+  const sub = ifd0.get(0x8769);
+  const off = (sub !== undefined ? entries(tiff + sub).get(0x9003) : undefined) ?? ifd0.get(0x0132);
+  if (off === undefined || tiff + off + 19 > v.byteLength) return null;
+  const s = String.fromCharCode(...new Uint8Array(v.buffer, v.byteOffset + tiff + off, 19));
+  const m = /^(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d)/.exec(s);
+  if (!m || m[1] === '0000') return null;
+  return { day: `${m[1]}-${m[2]}-${m[3]}`, time: `${m[4]}:${m[5]}` };
+}

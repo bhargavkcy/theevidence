@@ -10,7 +10,8 @@ import {
   flip,
   NO_FILTER,
   tagHue,
-  topTags,
+  filterChoices,
+  pageMems,
   type Filter,
   type Mem,
 } from '../lib/memory';
@@ -115,7 +116,7 @@ export function eventRows(
       node: (
         <>
           <Icon name="plus" size={16} />
-          <span className={v ? 'popc' : ''}>Name an event</span>
+          <span className={v ? 'popc' : ''}>Name a chapter</span>
           {v}
         </>
       ),
@@ -135,9 +136,9 @@ export function openEvents(
   now().pop({
     anchor,
     id,
-    label: 'Events',
-    header: 'Which event was this part of?',
-    search: 'Search or name an event',
+    label: 'Chapters',
+    header: 'Which chapter was this part of?',
+    search: 'Search or name a chapter',
     after,
     rows: (v) =>
       eventRows(
@@ -261,42 +262,57 @@ export const activeCount = (f: Filter, fixed: Fixed) =>
   f.people.length +
   f.tags.length;
 
+const PAGE_NAMES: Record<string, string> = {
+  home: 'Home',
+  fav: 'Favourites',
+  moments: 'Moments',
+  search: 'Search',
+  journey: 'Your journey',
+};
+
 export function openFilter(anchor: HTMLElement, fixed: Fixed) {
+  const { view, spaces } = now();
+  const name = view.startsWith('space:')
+    ? spaces.find((s) => `space:${s.id}` === view)?.name
+    : PAGE_NAMES[view];
   now().pop({
     anchor,
     id: 'filter',
     label: 'Filter',
-    header: 'Show memories that match',
-    search: 'Filter by space, event, person or tag',
-    empty: 'No match',
+    header: name ? `In ${name}` : 'Show memories that match',
+    search: 'Find a person, tag or chapter',
+    empty: 'Nothing to filter here yet',
     multi: true,
     rows: (v) => {
       const e = now();
       const f = e.filter;
+      // Only what this page's own memories hold, worked out fresh each time it opens.
+      const has = filterChoices(pageMems(e.view, e.mems), f, e.events);
       const ok = (s: string) => s.toLowerCase().includes(v.toLowerCase());
       const rows: PopRow[] = [];
       if (!v && activeCount(f, fixed))
         rows.push(
           actionRow('clear', 'close', 'Clear all filters', () => now().setFilter(NO_FILTER)),
         );
-      if (!fixed.fav && ok('favourites'))
+      if (!fixed.fav && has.fav && ok('favourites'))
         rows.push({
           ...actionRow('fav', 'heart', 'Only favourites', () => e.setFilter({ ...f, fav: !f.fav })),
           sel: f.fav,
+          group: 'Show',
         });
-      for (const [k, label, icon] of [
-        ['photos', 'With photos', 'image'],
-        ['words', 'Words only', 'list'],
-      ] as const)
+      for (const k of has.kinds) {
+        const [label, icon] = k === 'photos' ? ['With photos', 'image'] : ['Words only', 'list'];
         if (ok(label))
           rows.push({
-            ...actionRow(`kind:${k}`, icon, label, () =>
+            ...actionRow(`kind:${k}`, icon as IconName, label, () =>
               e.setFilter({ ...f, kind: f.kind === k ? null : k }),
             ),
             sel: f.kind === k,
+            group: 'Show',
           });
+      }
       if (!fixed.space)
-        for (const s of e.spaces)
+        for (const s of has.spaces.flatMap((id) => e.spaces.filter((x) => x.id === id)))
           if (ok(s.name))
             rows.push({
               key: `space:${s.id}`,
@@ -308,29 +324,33 @@ export function openFilter(anchor: HTMLElement, fixed: Fixed) {
               ),
               sel: f.spaces.includes(s.id),
               run: () => e.setFilter({ ...f, spaces: flip(f.spaces, s.id) }),
+              group: 'Spaces',
             });
-      for (const ev of e.events)
+      for (const ev of has.events.flatMap((id) => e.events.filter((x) => x.id === id)))
         if (ok(ev.name))
-          rows.push(
-            eventRow(ev, f.events.includes(ev.id), () =>
+          rows.push({
+            ...eventRow(ev, f.events.includes(ev.id), () =>
               e.setFilter({ ...f, events: flip(f.events, ev.id) }),
             ),
-          );
-      for (const n of e.people)
+            group: 'Chapters',
+          });
+      for (const n of has.people)
         if (ok(n))
           rows.push({
             key: `who:${n}`,
             node: iconed('person', n),
             sel: f.people.includes(n),
             run: () => e.setFilter({ ...f, people: flip(f.people, n) }),
+            group: 'People',
           });
-      for (const t of topTags(e.mems))
+      for (const t of has.tags)
         if (ok(t))
           rows.push({
             key: `tag:${t}`,
             node: <Tag t={t} />,
             sel: f.tags.includes(t),
             run: () => e.setFilter({ ...f, tags: flip(f.tags, t) }),
+            group: 'Tags',
           });
       return rows;
     },

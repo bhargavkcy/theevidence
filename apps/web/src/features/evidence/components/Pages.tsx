@@ -160,7 +160,7 @@ export function SpacePage({ s }: { s: Space }) {
   return (
     <div className={`page${mode === 'list' ? ' listmode' : ''}`}>
       <div className="shead">
-        <h1 className="title sm">
+        <h1 className="title">
           <Dot c={s.c} />
           {s.name}
         </h1>
@@ -174,14 +174,14 @@ export function SpacePage({ s }: { s: Space }) {
         </div>
         <FilterButton />
       </div>
-      <div style={{ maxWidth: 680 }}>
+      <div className="spost">
         <Composer />
       </div>
       <FilterBar />
       {!list.length ? (
         <Empty>Post something above, or drag a memory onto “{s.name}” in the sidebar.</Empty>
       ) : mode === 'wall' ? (
-        <Wall name={`space:${s.id}`} list={list} noSpace style={{ marginTop: 16 }} />
+        <Wall name={`space:${s.id}`} list={list} noSpace />
       ) : (
         <List name={`list:${s.id}`} list={list} />
       )}
@@ -192,7 +192,7 @@ export function SpacePage({ s }: { s: Space }) {
 function List({ list, name }: { list: Mem[]; name: string }) {
   const { page, end } = usePaged(name, list);
   return (
-    <div style={{ maxWidth: 680, marginTop: 16 }}>
+    <div style={{ maxWidth: 680, marginTop: 24 }}>
       {page.map((m) => (
         <Card key={m.id} m={m} noSpace />
       ))}
@@ -219,7 +219,7 @@ export function Favourites() {
 
 /* ---------- Moments: an album of weeks, date only ---------- */
 export function Moments() {
-  const { mems, filtered, go } = useEvidence();
+  const { mems, filtered, go, play } = useEvidence();
   const weeks = new Map<string, Mem[]>();
   for (const m of filtered(mems.filter((x) => x.back))) {
     const k = weekKey(m.when);
@@ -236,9 +236,29 @@ export function Moments() {
       <PageHead title="Moments" sub="Your weeks, one at a time. Open one to play it." />
       {[...months].map(([month, list]) => (
         <section className="mmonth" key={month}>
-          <h2 className="day">
-            <MonthHead>{month}</MonthHead>
-          </h2>
+          <div className="mhead">
+            <h2 className="day">
+              <MonthHead>{month}</MonthHead>
+            </h2>
+            <button
+              className="link"
+              type="button"
+              onClick={() =>
+                play({
+                  list: list
+                    .flatMap(([, items]) => items)
+                    .sort((a, b) => a.when.getTime() - b.when.getTime()),
+                  end:
+                    month === monthLong(new Date())
+                      ? 'That’s your month so far.'
+                      : `That was ${month.replace(/ \d{4}$/, '')}.`,
+                })
+              }
+            >
+              <Icon name="play" />
+              Play this month
+            </button>
+          </div>
           <div className={`pins${list.length < 4 ? ' few' : ''}`}>
             {list.map(([start, items]) => (
               <Pin key={start.getTime()} start={start} items={items} />

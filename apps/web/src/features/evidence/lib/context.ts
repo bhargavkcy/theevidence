@@ -11,6 +11,8 @@ export interface PopRow {
   node: ReactNode;
   sel?: boolean;
   run: () => void;
+  /** A small label shows above the first row of each group. */
+  group?: string;
 }
 export interface PopSpec {
   anchor: HTMLElement;
@@ -93,9 +95,14 @@ export interface Evidence {
   change: (id: string, c: Changes) => Promise<boolean>;
   move: (id: string, space: string | null) => void;
   quieten: (id: string) => void;
+  quietenAll: (ids: string[], what: string) => void;
   remove: (id: string) => void;
   saveSpace: (id: string, patch: { name?: string; c?: string }) => void;
   newSpace: () => void;
+  /** Deletes a space. Its memories stay, in no space. Undo puts it all back. */
+  removeSpace: (id: string) => void;
+  /** Puts a space just before another one, or last with null. */
+  moveSpace: (id: string, before: string | null) => void;
   saveEvent: (ev: EventRecord) => void;
   removeEvent: (id: string) => void;
 

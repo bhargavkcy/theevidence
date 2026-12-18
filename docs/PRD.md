@@ -1,6 +1,6 @@
 # The Evidence · Product requirements
 
-**Prototype revision for evaluation.** [Home and weekly Moments](HOME.html) follows the [revised brief](STEP-13B.md). It supersedes the earlier prototype choices of All Memories, optional starter activation, My People, tag-free saves and a single general Replay action. Trial a tagged post, one-click random memory and weekly slideshows with consistent Hide exclusions. Production migration and release requirements remain separate.
+**Prototype revision for evaluation.** [Home and weekly Moments](HOME.html) follows the [revised brief](STEP-13B.md). Trial a quick save without a tag or space, optional organization later, one-click random memory and weekly slideshows with consistent Hide exclusions. Production migration and release requirements remain separate.
 
 **Step 13B customer prototype.** [Open the experience](THE-EVIDENCE.html) · [Read the selection and scope](STEP-13B.md). The standalone file is intended for fictional walkthroughs. The production acceptance conditions below remain in force.
 

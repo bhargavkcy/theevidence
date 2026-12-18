@@ -118,7 +118,7 @@ export function SettingsPage({
   addSamples: () => Promise<void>;
 }) {
   const s = useSettings();
-  const { mems, spaces, spaceTags, change, say } = useEvidence();
+  const { mems, spaces, spaceTags, change, say, talk } = useEvidence();
   const { posts, importPosts, eraseAll, removeSamples } = useStore();
   const library = useLibrary();
   const [busy, setBusy] = useState('');
@@ -273,11 +273,14 @@ export function SettingsPage({
         </Group>
 
         <Group title="Appearance">
-          <Row title="Theme" about="Night is a calm midnight blue. Auto follows your device.">
+          <Row
+            title="Theme"
+            about="Day is warm paper. Night is a calm midnight blue. Auto follows your device."
+          >
             <div className="seg" role="group" aria-label="Theme">
               {(
                 [
-                  ['light', 'Light'],
+                  ['light', 'Day'],
                   ['dark', 'Night'],
                   ['system', 'Auto'],
                 ] satisfies [Settings['appearance'], string][]
@@ -292,6 +295,9 @@ export function SettingsPage({
                 </button>
               ))}
             </div>
+          </Row>
+          <Row title="Pip on Home" about="The panda beside your memories, with a tip now and then.">
+            <Switch on={s.pip} label="Pip on Home" set={(pip) => setSettings({ pip })} />
           </Row>
         </Group>
 
@@ -415,6 +421,17 @@ export function SettingsPage({
               </button>
             </Row>
           )}
+        </Group>
+
+        <Group title="Help">
+          <Row
+            title="Need to talk to someone?"
+            about="Free, private help lines, any time. Your memories stay just as they are."
+          >
+            <button className="btn ghost" type="button" onClick={talk}>
+              Find help
+            </button>
+          </Row>
         </Group>
       </div>
     </div>

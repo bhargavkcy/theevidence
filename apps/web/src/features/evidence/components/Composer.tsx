@@ -336,7 +336,7 @@ export function Composer({ onPosted }: { onPosted?: (id: string) => void }) {
     pop({
       anchor: el,
       id: `typed${sign}`,
-      label: people ? 'People and events' : 'Tags',
+      label: people ? 'People and chapters' : 'Tags',
       header: people ? 'Who or what is this about?' : 'What is it about?',
       empty: people ? 'Type a name to add someone' : 'Type a word to create a tag',
       after: toWords,
@@ -450,7 +450,7 @@ export function Composer({ onPosted }: { onPosted?: (id: string) => void }) {
     const rows: [string, string, string, IconName, () => void][] = [
       ['photo', 'Photo', 'Add a picture', 'image', () => now().pickFiles()],
       ['who', 'Person', 'Or type @ and their name', 'person', with_('person', addPerson)],
-      ['event', 'Event', 'A day or a stretch you’ve named', 'flag', with_('more', addEvent)],
+      ['event', 'Chapter', 'A day or a stretch you’ve named', 'flag', with_('more', addEvent)],
       ['tag', 'Tag', 'What it’s about. Or type #', 'tag', with_('tag', addTag)],
       ['space', 'Space', 'Choose where it lives', 'folder', with_('space', addSpace)],
       ['quote', 'Kind words', 'Something someone said to you', 'quote', kind('quote')],

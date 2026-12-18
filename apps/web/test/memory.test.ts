@@ -10,7 +10,11 @@ import {
 } from '@/features/evidence/lib/library-schema';
 import {
   bucket,
+  heldWeeks,
+  sameWeek,
+  weekKey,
   eventDates,
+  filterChoices,
   inEvent,
   NO_FILTER,
   passes,
@@ -135,5 +139,29 @@ describe('the library record', () => {
       ['e2', 'Goa'],
     ]);
     expect(both.extras.a?.t).toBe('09:00');
+  });
+});
+
+describe('weeks with a hard memory', () => {
+  it('keeps the whole week from coming back on its own', () => {
+    const hard = mem(post({ id: 'h', occurredAt: '2026-09-09', resting: true }));
+    const same = mem(post({ id: 's', occurredAt: '2026-09-11' }));
+    const other = mem(post({ id: 'o', occurredAt: '2026-09-20' }));
+    const held = heldWeeks([hard, same, other]);
+    expect(held.has(weekKey(same.when))).toBe(true);
+    expect(held.has(weekKey(other.when))).toBe(false);
+    expect(sameWeek(same, [hard, same, other]).map((m) => m.id)).toEqual([]);
+  });
+});
+
+describe('a page filter', () => {
+  it('offers only what the page holds, keeps picked ones, and skips switches that change nothing', () => {
+    const a = { ...mem(post({ id: 'a', people: ['Amma'] })), tags: ['home'] };
+    const b = { ...mem(post({ id: 'b', people: ['Amma', 'Riya'] })), tags: ['work', 'home'] };
+    const has = filterChoices([a, b], { ...NO_FILTER, tags: ['gone'] }, []);
+    expect(has.people).toEqual(['Amma', 'Riya']);
+    expect(has.tags).toEqual(['home', 'work', 'gone']);
+    expect(has.kinds).toEqual([]);
+    expect(has.fav).toBe(false);
   });
 });

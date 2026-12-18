@@ -34,7 +34,7 @@ export async function exportEverything(posts: Post[], library: Library): Promise
       data:
         'This is your Evidence.\n\n' +
         'evidence.json holds every post — your words, dates, tags and people,\n' +
-        'and under "library" your spaces, your named events and the time of each post.\n' +
+        'and under "library" your spaces, your named chapters and the time of each post.\n' +
         'The media/ folder holds your original images; thumbs/ are small previews.\n' +
         'You can open all of it without the app. It is yours.\n' +
         'To bring it back, open The Evidence → Settings → Restore from backup, and choose this .zip.\n\n' +

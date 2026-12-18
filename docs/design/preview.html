@@ -64,37 +64,110 @@ svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-widt
 
 /* ---------- Shell ---------- */
 .app{display:grid;grid-template-columns:var(--sidew) minmax(0,1fr);min-height:100svh}
-.side{position:sticky;top:0;height:100svh;display:flex;flex-direction:column;padding:20px 14px 14px;border-right:1px solid var(--line);background:var(--side);overflow-y:auto}
+.side{position:sticky;top:0;z-index:5;height:100svh;display:flex;flex-direction:column;padding:20px 14px 14px;border-right:1px solid var(--line);background:var(--side);view-transition-name:side}
+/* nothing in the sidebar scrolls: it stays still while the page changes beside it */
+::view-transition-group(side),::view-transition-new(side){animation:none}::view-transition-old(side){display:none}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.18s;animation-timing-function:var(--ease-out)}
+.stop{position:relative;flex:none}
+.side .spacer{flex:1;min-height:12px}
+.sbottom{flex:none}
 .brand{display:flex;align-items:center;gap:10px;padding:4px 10px 20px;font:500 22px/1 var(--display);letter-spacing:-.015em}
+.side .brand{padding:6px 44px 6px 10px;margin-bottom:8px;transition:background .15s}
+.side .brand:hover{background:var(--sunk)}
 .mark{width:30px;height:30px;border-radius:9px;background:var(--ink);display:grid;place-items:center}
 .mark svg{width:15px;height:15px;fill:#ff8fa5;stroke:none}
 [data-theme=night] .mark svg{fill:#c2324f}
+/* ☰ makes the sidebar thin or opens it again. Always there. */
+.sidetoggle{position:absolute;top:5px;right:2px;width:36px;height:36px;display:grid;place-items:center;border-radius:10px;color:var(--ink-2);transition:background .15s,color .15s}
+.sidetoggle:hover{background:var(--sunk);color:var(--ink)}
+.app{transition:grid-template-columns .22s var(--ease-out)}
 .nav{display:flex;flex-direction:column;gap:2px}
 .nav button{display:flex;align-items:center;gap:12px;width:100%;min-height:40px;padding:8px 10px;border-radius:10px;color:var(--ink-2);font-weight:500;font-size:15px;text-align:left;transition:background .15s,color .15s}
 .nav button:hover{background:var(--sunk);color:var(--ink)}
+.nav button:not(.postnav):active{background:var(--line)}
 .nav button[aria-current=page]{background:var(--rose-wash);color:var(--rose);font-weight:600}
+/* an icon is a step quieter than its word; hover and the current page bring it level */
+.nav button:not(.postnav):not(.sdots):not([aria-current=page]):not(:hover)>svg.i{color:var(--ink-3)}
 .nav .postnav{background:var(--rose);color:var(--on-rose);font-weight:600;margin-bottom:10px;min-height:44px}
 .nav .postnav:hover,.nav .postnav[aria-current=page]{background:var(--rose-hover);color:var(--on-rose)}
-.nav kbd{margin-left:auto;font:500 12px var(--body);color:var(--ink-3);border:1px solid var(--line);border-radius:6px;padding:1px 6px}
-.nav .label{font:600 13.5px var(--body);color:var(--ink-3);padding:22px 10px 6px}
+.nav kbd{margin-left:auto;font:500 11.5px var(--body);font-variant-numeric:tabular-nums;color:var(--ink-3);background:var(--sunk);border-radius:4px;padding:2px 6px}
+/* Spaces: a heading row in the icon column (the tile icon, + to add), then the spaces as small colour tiles */
+.nav.spaces{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.sidehead{display:flex;align-items:center;gap:4px;padding-right:2px}
+.nav .label{flex:1;display:flex;align-items:center;gap:12px;min-height:36px;padding:7px 10px;font:600 13.5px/22px var(--body);color:var(--ink-3);border-radius:10px}
+.nav .label:hover{background:none;color:var(--ink)}
+.nav .label>svg.i:first-child{color:var(--ink-3)}
+.nav .label>svg.i:last-child{width:12px;height:12px;margin-left:-6px;stroke-width:2.2;opacity:0;transform:rotate(90deg);transition:transform .15s,opacity .15s}
+.nav .label:hover>svg.i:last-child,.nav .label:focus-visible>svg.i:last-child,.nav .label[aria-expanded=false]>svg.i:last-child{opacity:1}
+.nav .label[aria-expanded=false]>svg.i:last-child{transform:none}
+.nav .sadd{width:28px;min-height:28px;height:28px;padding:0;justify-content:center;border-radius:8px;color:var(--ink-3)}
+.nav .sadd svg.i{width:16px;height:16px}
 .nav .dot{margin:0 5px}
+.side .sitem .dot{width:18px;height:18px;margin:0;border-radius:6px;background:radial-gradient(circle,var(--c) 0 3.6px,transparent 4.2px),color-mix(in srgb,var(--c) 16%,transparent)}
 .sitem{position:relative}
 .sitem>button:first-child{padding-right:40px}
 .sname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.nav .sdots{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:32px;min-height:32px;height:32px;padding:0;justify-content:center;opacity:.35;color:var(--ink-2);transition:opacity .15s}
-.sitem:hover .sdots,.sitem:focus-within .sdots,.nav .sdots[aria-expanded=true]{opacity:1}
+.nav .sdots{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:28px;min-height:28px;height:28px;padding:0;justify-content:center;border-radius:50%;color:var(--ink-3)}
+.sitem:hover .sdots,.sitem:focus-within .sdots,.nav .sdots[aria-expanded=true]{color:var(--ink)}
+/* the space she is on wears its own colour, softly */
+.sitem>button[aria-current=page]{background:color-mix(in srgb,var(--c) 14%,var(--surface));color:var(--ink)}
+[data-theme=night] .sitem>button[aria-current=page]{background:color-mix(in srgb,var(--c) 12%,var(--surface))}
+.nav .newspace{color:var(--ink-3)}
 body.dragmem [data-space-drop]{outline:1px dashed var(--line-strong);outline-offset:-1px}
-.nav [data-space-drop].dropok{background:var(--rose-wash);color:var(--rose);outline:2px dashed var(--rose)}
-.nav2{border-top:1px solid var(--line);padding-top:10px;margin-top:14px}
-.side .spacer{flex:1}
-.me{display:flex;align-items:center;gap:10px;width:100%;padding:10px;border-radius:12px;margin-top:6px;text-align:left}
-.me:hover{background:var(--sunk)}
+.nav [data-space-drop].dropok{background:color-mix(in srgb,var(--c) 18%,var(--surface));color:var(--ink);outline:0}
+.sitem.lifted{opacity:.45}
+.sitem.dropbefore::before,.sitem.dropafter::after{content:"";position:absolute;left:10px;right:10px;height:2px;border-radius:2px;background:var(--rose);pointer-events:none}
+.sitem.dropbefore::before{top:-2px}.sitem.dropafter::after{bottom:-2px}
+.nav2{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+.mewrap{position:relative;border-top:1px solid var(--line);padding-top:8px}
+.me{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:8px;border-radius:12px;text-align:left;line-height:1.3}
+.me:hover,.me[aria-expanded=true]{background:var(--sunk)}
+.me.here .avatar{box-shadow:0 0 0 2px var(--side),0 0 0 4px var(--rose)}
+.me>svg.i{width:16px;height:16px;color:var(--ink-3)}
 .avatar{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#f3cbd1;color:#7e2a3f;font:500 16px var(--display);flex:none}
 [data-theme=night] .avatar{background:#4a2a32;color:#ffd5dd}
-.me small{display:block;color:var(--ink-3);font-size:13px}
-.menu{position:absolute;bottom:72px;left:14px;width:220px;background:var(--surface);border:1px solid var(--line-strong);border-radius:14px;box-shadow:0 12px 40px -12px rgba(0,0,0,.35);padding:6px;z-index:30}
-.menu button{display:flex;gap:10px;align-items:center;width:100%;padding:9px 10px;border-radius:9px;font-size:15px}
+.me small{display:block;color:var(--ink-3);font-size:13px;line-height:1.3}
+.menu{position:absolute;bottom:calc(100% + 8px);left:0;right:0;background:var(--surface);border:1px solid var(--line-strong);border-radius:14px;box-shadow:0 12px 40px -12px rgba(0,0,0,.35);padding:6px;z-index:30}
+.menu button{display:flex;gap:10px;align-items:center;width:100%;padding:9px 10px;border-radius:9px;font-size:15px;text-align:left;white-space:nowrap}
 .menu button:hover{background:var(--sunk)}
+.menu button[aria-current=page]{color:var(--rose);font-weight:600}
+.menu hr{border:0;border-top:1px solid var(--line);margin:6px 4px}
+/* the menu is exactly as wide as the sidebar; Appearance sits above its three choices */
+.menu .mrow{display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:4px 4px 6px;font-size:13.5px;color:var(--ink-3)}
+.menu .mrow>span{padding-left:6px}
+.menu .mrow .seg{display:flex}
+.menu .seg button{flex:1;justify-content:center}
+.menu .seg button{width:auto;min-height:28px;padding:3px 9px;font-size:13px;border-radius:7px}
+.menu .seg button[aria-checked=true]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+/* the space menu: name, colour, and Delete space */
+.smenu .mrule{border:0;border-top:1px solid var(--line);margin:14px -14px 8px}
+.mdelete{display:flex;align-items:center;gap:8px;width:100%;min-height:36px;padding:6px 8px;margin:0 -6px;border-radius:8px;color:var(--danger);font-size:14.5px;font-weight:500}
+.mdelete:hover:not(:disabled){background:color-mix(in srgb,var(--danger) 9%,transparent)}
+.mdelete:disabled{color:var(--ink-3);cursor:default}
+.mdelete svg.i{width:16px;height:16px}
+.mconfirm p{margin:2px 0 10px;font-size:14px;line-height:1.45;color:var(--ink-2)}
+.mconfirm div{display:flex;justify-content:flex-end;gap:8px}
+.mconfirm .btn{min-height:34px;padding:6px 14px;font-size:14px}
+/* thin: a rail of icons, with the profile at the bottom */
+.app.noside{grid-template-columns:68px minmax(0,1fr)}
+.noside .side{padding:14px 10px 12px;align-items:center}
+.noside .side .brand,.noside .side .sitem,.noside .side .sadd,.noside .side .label>svg.i:last-child,.noside .side kbd,.noside .side .me>.sname,.noside .side .me>svg.i{display:none}
+.noside .side .stop{display:flex;flex-direction:column;align-items:center;width:100%}
+.noside .side .sidetoggle{position:static;margin:0 0 12px}
+.noside .side .nav{align-items:center;width:100%}
+.noside .side .nav.spaces{margin-top:8px;padding-top:8px;width:44px}
+.noside .side .sidehead{padding:0}
+.noside .side .nav .label{flex:none;color:var(--ink-2)}
+.noside .side .nav .label:hover{background:var(--sunk)}
+.noside .side .nav button{width:44px;justify-content:center;padding-left:0;padding-right:0}
+.noside .side .nav button>span,.noside .side .label>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.noside .side .mewrap{width:100%;display:flex;justify-content:center}
+.noside .side .menu{right:auto;width:240px}
+.noside .side .me{width:auto;min-height:0;padding:5px;border-radius:50%}
+@media (pointer:fine){.side .nav button:not(.postnav):not(.sdots):not(.label):not(.sadd){min-height:36px;padding-top:7px;padding-bottom:7px;line-height:22px}}
+@media (max-height:640px){.side{overflow-y:auto}}
+@media (max-width:900px){.sidetoggle{display:none}}
+@media (prefers-reduced-motion:reduce){.app{transition:none}}
 .smenu{position:fixed;z-index:66;width:248px;background:var(--surface);border:1px solid var(--line-strong);border-radius:14px;box-shadow:0 16px 40px -12px rgba(0,0,0,.35);padding:14px;animation:rise .16s var(--ease-out)}
 .mlabel{display:block;font:600 11.5px var(--body);letter-spacing:.04em;color:var(--ink-3);margin:0 2px 6px}
 .minput{width:100%;border:1px solid var(--line-strong);border-radius:8px;padding:8px 10px;background:var(--paper);outline:0;font-size:15px;margin-bottom:14px}
@@ -108,8 +181,9 @@ main{min-width:0;background:var(--grain),var(--wash)}
 main.tinted{--wash:linear-gradient(180deg,color-mix(in srgb,var(--c) var(--room),var(--paper)),var(--paper) 560px)}
 button.brand{text-align:left;width:100%;border-radius:10px}
 .page{max-width:1180px;margin:0 auto;padding:36px 40px 120px}
+/* the feed starts where every page starts and the column ends where every page ends */
 .grid-home{display:grid;grid-template-columns:minmax(0,1fr) var(--rail);gap:40px;align-items:start}
-.feed{max-width:680px;width:100%}
+.feed{min-width:0;width:100%}
 h1.title{font:500 40px/1.1 var(--display);letter-spacing:-.02em;margin:0}
 h1.title.sm{font-size:32px}
 .sub{color:var(--ink-2);margin:8px 0 0;font-size:16px}
@@ -194,6 +268,8 @@ button.tg:hover{box-shadow:inset 0 0 0 1px var(--tg-fg)}
 .pop:focus{outline:none}
 .popq{border:0;outline:0;background:var(--sunk);border-radius:8px;padding:8px 10px;font-size:14.5px;margin-bottom:2px}
 .poph{font:600 11.5px var(--body);letter-spacing:.04em;color:var(--ink-3);padding:8px 8px 4px}
+/* the filter's groups: Show, Spaces, Chapters, People, Tags */
+.popg{font:600 12px var(--body);color:var(--ink-3);padding:8px 8px 4px}.popg:not(:first-child){margin-top:4px;padding-top:10px;border-top:1px solid var(--line)}
 .popl{overflow-y:auto;display:flex;flex-direction:column;gap:1px}
 .opt{flex:none;display:flex;align-items:center;gap:10px;width:100%;min-height:36px;padding:6px 8px;border-radius:8px;text-align:left;font-size:14.5px}
 .opt.on{background:var(--sunk)}
@@ -279,8 +355,12 @@ button.tg:hover{box-shadow:inset 0 0 0 1px var(--tg-fg)}
 /* Remember this? — a quiet slideshow of up to ten older memories */
 .remember{position:relative;border-radius:20px;overflow:hidden;background:var(--surface);color:var(--ink);aspect-ratio:4/5;isolation:isolate;box-shadow:var(--shadow);transition:color .5s}
 .remember.onphoto{color:#fff}
-.rslide{position:absolute;inset:0;opacity:0;transition:opacity .8s ease;pointer-events:none}
-.rslide.on{opacity:1;pointer-events:auto}
+/* each one stays 5 seconds, then slides left and the next comes in from the right */
+.rslide{position:absolute;inset:0;opacity:0;transform:translateX(100%);pointer-events:none}
+.rslide.on,.rslide.out{opacity:1;transition:transform .7s var(--ease-out)}
+.rslide.on{transform:none;pointer-events:auto}
+.rslide.out{transform:translateX(-100%)}
+@media (prefers-reduced-motion:reduce){.rslide.on,.rslide.out{transition:none}}
 .rslide img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .rslide::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(20,12,14,.5),transparent 28%,transparent 40%,rgba(20,12,14,.88))}
 .rslide.textonly{background:color-mix(in srgb,var(--c) var(--pin),var(--base));color:var(--ink)}
@@ -303,29 +383,46 @@ button.tg:hover{box-shadow:inset 0 0 0 1px var(--tg-fg)}
 .rbtn:hover{background:color-mix(in srgb,currentColor 20%,transparent)}.onphoto .rbtn:hover{background:rgba(20,12,14,.7)}
 .rctrl .grow{flex:1}
 .doors{display:none}
+.rail>.quietdoor{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:8px 14px;border:1px solid var(--line-strong);border-radius:14px;background:none;text-align:left;color:var(--ink-2);font-size:14.5px}.rail>.quietdoor span{flex:1}.rail>.quietdoor svg{width:18px;height:18px}
 .chip .hash{color:var(--ink-3)}
 
-/* Pip, the panda who keeps things */
-.pal{display:flex;align-items:flex-end;gap:4px}
-.bubble{position:relative;flex:1;background:var(--surface);border:1px solid var(--line);border-radius:16px 16px 4px 16px;padding:12px 16px 10px;margin-bottom:34px;box-shadow:var(--shadow)}
-.bubble .link{display:block;text-align:left;margin-top:4px;font-size:14px;padding:0}
-.bubble p{margin:0;font-size:14.5px;line-height:1.45;color:var(--ink-2);min-height:2.9em}
-.pipbtn{flex:none;width:86px;height:92px;border-radius:16px}
-.pipbtn svg{width:86px;height:92px;display:block;overflow:visible}
-.pipbtn .tail{transform-origin:70px 96px;animation:sway 4.8s ease-in-out infinite}
+/* Remember this?, photo slides: the whole photo, framed on a soft blur of itself, with the words beneath it, never on top */
+.remember{aspect-ratio:3/4}
+@media (max-height:700px){.remember{aspect-ratio:4/5}}
+.rslide:not(.textonly){display:flex;flex-direction:column;padding:52px 14px 60px;background:#1d1517}
+.rslide:not(.textonly)::after{display:none}
+.rslide .rblur{position:absolute;inset:0;overflow:hidden}
+.rslide .rblur img{filter:blur(22px) brightness(.36) saturate(1.1);transform:scale(1.25)}
+.rslide .rpic{position:relative;flex:1;min-height:0;display:flex}
+.rslide .rpic img{position:static;width:100%;height:100%;object-fit:contain}
+.rslide:not(.textonly) .rbody{position:relative;bottom:auto;padding:12px 6px 0}
+.rslide:not(.textonly) .rbody .serif{font-size:19px;-webkit-line-clamp:3}
+
+/* Pip, the otter who keeps things: one card, with the way in for a hard day along its bottom */
+.pal{display:grid;grid-template-columns:88px minmax(0,1fr);align-items:center;gap:8px 12px;padding:12px;background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow)}
+.pal p{margin:0;font-size:14.5px;line-height:1.45;color:var(--ink-2)}
+.pal .proof{grid-column:1/-1;display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:8px 12px;border-radius:12px;background:var(--rose-wash);color:var(--rose);font-weight:600;font-size:14.5px;text-align:left;transition:background .15s}
+.pal .proof:hover{background:color-mix(in srgb,var(--rose) 16%,var(--surface))}
+.pal .proof span{flex:1}
+.pal .proof svg{width:18px;height:18px}
+.pipbtn{width:88px;height:92px;border-radius:16px}
+.pipbtn svg{width:88px;height:92px;display:block;overflow:visible}
+.pipbtn .tail{transform-origin:78px 104px;animation:sway 4.8s ease-in-out infinite}
 @keyframes sway{50%{transform:rotate(-7deg)}}
-.pipbtn .eye{transform-origin:60px 47px;animation:blink 5.5s infinite}
+.pipbtn .eye{transform-origin:60px 46px;animation:blink 5.5s infinite}
 @keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.12)}}
 .pipbtn.hop .whole{animation:hop .55s var(--ease-out)}
 @keyframes hop{35%{transform:translateY(-10px)}}
-.pipbtn .bamboo{transform-origin:85px 98px}
-.pipbtn.hop .bamboo{animation:nib .55s ease-in-out}
-@keyframes nib{30%,70%{transform:rotate(-12deg)}}
+.pipbtn.hop .stone{animation:lift .55s ease-in-out}
+@keyframes lift{40%{transform:translateY(-4px)}}
 
 /* ---------- Space / wall ---------- */
-.shead{display:flex;align-items:center;gap:14px;margin-bottom:16px;flex-wrap:wrap}
-.shead h1{display:flex;align-items:center;gap:12px}
-.shead h1 .dot{width:11px;height:11px}
+.shead{display:flex;align-items:center;gap:14px;margin-bottom:24px;flex-wrap:wrap}
+.shead h1{display:flex;align-items:center;gap:14px}
+/* the same tile as the sidebar, at title size */
+.shead h1 .dot{width:34px;height:34px;margin:0;border-radius:10px;background:radial-gradient(circle,var(--c) 0 6px,transparent 6.8px),color-mix(in srgb,var(--c) 16%,transparent)}
+.listmode .spost{max-width:680px}
+.wall{margin-top:24px}
 .shead h1{flex:1;min-width:0;overflow-wrap:anywhere}
 .seg{display:inline-flex;padding:3px;border-radius:10px;background:var(--sunk);gap:2px}
 .seg button{min-height:32px;padding:4px 12px;border-radius:8px;font-size:14px;font-weight:500;color:var(--ink-2);display:inline-flex;gap:6px;align-items:center}
@@ -507,6 +604,13 @@ dialog[open]{animation:rise .28s var(--ease-out)}
 .first .stage{display:grid;align-content:center;justify-items:center;gap:18px;width:min(680px,90vw);margin:0 auto;text-align:center;padding-bottom:8vh}
 .first h1{text-wrap:balance;font:500 clamp(34px,4.8vw,54px)/1.08 var(--display);letter-spacing:-.02em;margin:0}
 .first p{color:var(--ink-2);margin:0}
+.mhead{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 0 16px}.mmonth .mhead .day{margin:0}
+.mhead .link,.aroundhead .link{display:inline-flex;align-items:center;gap:6px}.mhead .link svg,.aroundhead .link svg{width:14px;height:14px}
+.first .promise{font:500 13.5px/1.4 var(--body);color:var(--ink-3)}
+.around{margin-top:20px;padding-top:14px;border-top:1px solid var(--line);display:grid;gap:2px}
+.aroundhead{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:4px}.around h3{margin:0;font:500 17px/1.3 var(--display)}
+.around>button{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:44px;padding:8px 10px;margin:0 -10px;border-radius:var(--r-md);text-align:left;color:var(--ink)}.around>button:hover{background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.around time{color:var(--ink-3);font-size:13.5px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .first textarea{width:100%;border:0;outline:0;background:none;text-align:center;resize:none;font:400 clamp(21px,2.6vw,27px)/1.45 var(--display);min-height:96px;caret-color:var(--rose)}
 .first textarea::placeholder{color:var(--ink-3)}
 .first .foot{text-align:center;padding:0 28px 26px;font-size:13px;color:var(--ink-3)}
@@ -640,11 +744,16 @@ body.dragging .drop{display:grid}
 
 <div class="app">
   <aside class="side" aria-label="Sidebar">
+    <div class="stop">
+    <button class="sidetoggle" type="button" data-a="sidetoggle" aria-label="Make the sidebar thin" aria-expanded="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     <button class="brand" type="button" data-a="go:home" aria-label="The Evidence, go to Home"><span class="mark"><svg viewBox="0 0 24 24"><path d="M12 21C-8 8 6-2 12 7c6-9 20 1 0 14Z"/></svg></span>The Evidence</button>
     <nav class="nav" id="nav" aria-label="Main"></nav>
+    </div>
+    <nav class="nav spaces" id="navs" aria-label="Spaces"></nav>
     <div class="spacer"></div>
-    <nav class="nav nav2" id="nav2" aria-label="You"></nav>
-    <button class="me" type="button" data-a="menu" aria-haspopup="menu"><span class="avatar">A</span><span style="flex:1">Ananya<small>Only you can see this</small></span><svg class="i" viewBox="0 0 24 24"><path d="M5 12h.1M12 12h.1M19 12h.1" stroke-width="3"/></svg></button>
+    <div class="sbottom">
+    <div class="mewrap"><button class="me" type="button" data-a="menu" aria-haspopup="menu" aria-expanded="false"><span class="avatar">A</span><span class="sname" style="flex:1">Ananya<small>Only you can see this</small></span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 14l5-5 5 5"/></svg></button></div>
+    </div>
   </aside>
   <main>
     <div class="mtop"><button class="brand" type="button" data-a="go:home" aria-label="The Evidence, go to Home"><span class="mark"><svg viewBox="0 0 24 24"><path d="M12 21C-8 8 6-2 12 7c6-9 20 1 0 14Z"/></svg></span>The Evidence</button><div><button class="tool" type="button" data-a="places" aria-haspopup="dialog"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h7l2 2h9v11H3z"/></svg>Spaces</button><button class="avatar" type="button" data-a="go:settings" aria-label="Settings">A</button></div></div>
@@ -661,10 +770,10 @@ body.dragging .drop{display:grid}
 const $ = s => document.querySelector(s);
 const E = v => String(v ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const P = {
-  home:'M3 10l9-7 9 7v11h-6v-7H9v7H3Z', moments:'M3 5h18v14H3zM10 9v6l5-3z', search:'M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0M15.5 15.5 21 21',
+  home:'M3 10l9-7 9 7v11h-6v-7H9v7H3Z', moments:'M7 5h14v11M3 9h14v10H3zM3 16.5l4-3.5 4 3.5 2.5-2 3.5 3', search:'M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0M15.5 15.5 21 21',
   heart:'M12 20.5C-6 9 5-1.5 12 6.5c7-8 18 2.5 0 14Z', plus:'M12 5v14M5 12h14', image:'M3 4h18v16H3zM3 16l5-5 4 4 3-3 6 6M15.5 8.5h.01',
   person:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21c0-4 3.6-6 8-6s8 2 8 6', clock:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 7v5l3 2',
-  tag:'M3 3h8l10 10-8 8L3 11zM7.5 7.5h.01', folder:'M3 6h7l2 2h9v11H3z', journey:'M4 4h4v4H4zM10 4h4v4h-4zM16 4h4v4h-4zM4 10h4v4H4zM10 10h4v4h-4zM16 10h4v4h-4zM4 16h4v4H4zM10 16h4v4h-4z',
+  tag:'M3 3h8l10 10-8 8L3 11zM7.5 7.5h.01', folder:'M3 6h7l2 2h9v11H3z', journey:'M4 20c4 0 7-1 7-4s-4-3-4-6 3-4 7-4h2M19 6m-1.8 0a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0-3.6 0', chev:'M9 6l6 6-6 6', up:'M7 14l5-5 5 5', spaces:'M8 4h8a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V8a4 4 0 0 1 4-4zM12 12m-2.6 0a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0-5.2 0', menu:'M4 7h16M4 12h16M4 17h16',
   more:'M5 12h.1M12 12h.1M19 12h.1', close:'M6 6l12 12M18 6 6 18', shuffle:'M3 6h3c3 0 5 3 6 6s3 6 6 6h3m-3-3 3 3-3 3M3 18h3c1.5 0 2.7-.8 3.7-2M14.3 8c1-1.2 2.2-2 3.7-2h3m-3-3 3 3-3 3',
   flag:'M5 21V4h13l-3 4.5L18 13H5',
   eye:'M2.5 12C4 9 7.5 6 12 6s8 3 9.5 6c-1.5 3-5 6-9.5 6s-8-3-9.5-6zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z', eyeoff:'M3 3l18 18M10.6 6.1A10 10 0 0 1 12 6c5 0 8.5 4 9.5 6a13 13 0 0 1-2.6 3.4M6.6 7.6C4.6 9 3.2 10.8 2.5 12c1 2 4.5 6 9.5 6 1.6 0 3-.4 4.3-1',
@@ -837,7 +946,7 @@ const evDates = e => oneDay(e) ? dateOf(e.from) : e.to && my(e.from) === my(e.to
 const inDays = (d, e) => isoDay(d) >= isoDay(e.from) && isoDay(d) <= isoDay(evEnd(e));
 const inEvent = (m, e) => m.ev === e.id || inDays(m.when, e);
 const newF = () => ({fav:false, kind:null, spaces:[], evs:[], people:[], tags:[]});
-const state = { view:'home', sy:{}, fs:{}, recent:[], spaceMode:{}, q:'', theme:'light', notThis:new Set(), rem:null, ri:0, rpaused:false, moments:true, week:null, chapter:null, year:now.getFullYear(), pip:0 };
+const state = { view:'home', sy:{}, fs:{}, recent:[], spaceMode:{}, q:'', theme:'light', notThis:new Set(), rem:null, ri:0, rpaused:false, moments:true, week:null, chapter:null, year:now.getFullYear(), pip:0, showPip:true, spacesFolded:false, sideHidden:false };
 
 /* ---------- Dates: the full date, always. The 12-hour time too, unless she doesn't know it: a made-up time would be false evidence ---------- */
 const fDate = d => d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
@@ -951,23 +1060,30 @@ function layoutWalls(){
 }
 let rzT; addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(() => { foldLong(); layoutWalls(); }, 120); });
 /* ---------- Pip: a panda, slow and patient, who keeps things safe ---------- */
+// Pip, a sea otter holding the stone she keeps
 const PIP = `<svg viewBox="0 0 120 120" aria-hidden="true"><g class="whole">
-<ellipse cx="60" cy="112" rx="34" ry="4" fill="rgba(0,0,0,.09)"/>
-<ellipse cx="60" cy="86" rx="27" ry="23" fill="#fbfaf7" stroke="#2a2324" stroke-width="1.5"/>
-<ellipse cx="45" cy="106" rx="10" ry="6" fill="#2a2324"/><ellipse cx="75" cy="106" rx="10" ry="6" fill="#2a2324"/>
-<circle cx="40" cy="30" r="9" fill="#2a2324"/><circle cx="80" cy="30" r="9" fill="#2a2324"/>
-<circle cx="60" cy="48" r="24" fill="#fbfaf7" stroke="#2a2324" stroke-width="1.5"/>
-<ellipse cx="50" cy="47" rx="6.5" ry="8.5" transform="rotate(25 50 47)" fill="#2a2324"/><ellipse cx="70" cy="47" rx="6.5" ry="8.5" transform="rotate(-25 70 47)" fill="#2a2324"/>
-<g class="eye"><circle cx="51" cy="46.5" r="2.4" fill="#fff"/><circle cx="69" cy="46.5" r="2.4" fill="#fff"/></g>
-<ellipse cx="60" cy="57" rx="3.6" ry="2.6" fill="#2a2324"/><path d="M56 61q4 3 8 0" stroke="#2a2324" stroke-width="1.6" fill="none" stroke-linecap="round"/>
-<circle cx="44" cy="58" r="3.2" fill="#f2a1a8" opacity=".6"/><circle cx="76" cy="58" r="3.2" fill="#f2a1a8" opacity=".6"/>
-<g class="bamboo"><rect x="82" y="50" width="6" height="48" rx="3" fill="#7fb069"/><path d="M82 64h6M82 80h6" stroke="#5c8a4a" stroke-width="1.5"/><path d="M88 58q10-6 14 2q-9 2-14-2z" fill="#9cc47a"/></g>
-<ellipse cx="40" cy="82" rx="8" ry="11" fill="#2a2324"/><ellipse cx="83" cy="78" rx="8" ry="10" fill="#2a2324"/></g></svg>`;
+<ellipse cx="60" cy="113" rx="32" ry="4" fill="rgba(0,0,0,.09)"/>
+<path class="tail" d="M76 104c14 5 27 1 32-10c-9 4-20 4-30 1z" fill="#6b4126"/>
+<path d="M36 88c0-18 10-30 24-30s24 12 24 30c0 14-10 22-24 22s-24-8-24-22z" fill="#8b5a36"/>
+<path d="M45 92c0-10 7-16 15-16s15 6 15 16c0 9-7 14-15 14s-15-5-15-14z" fill="#a9784f"/>
+<ellipse cx="47" cy="109" rx="8.5" ry="4.5" fill="#6b4126"/><ellipse cx="73" cy="109" rx="8.5" ry="4.5" fill="#6b4126"/>
+<circle cx="37" cy="40" r="4.2" fill="#6b4126"/><circle cx="83" cy="40" r="4.2" fill="#6b4126"/>
+<ellipse cx="60" cy="46" rx="25" ry="20" fill="#8b5a36"/>
+<path d="M37 50c2-9 11-13 23-13s21 4 23 13c-1 9-10 15-23 15s-22-6-23-15z" fill="#eadbc5"/>
+<g class="eye"><circle cx="50" cy="46" r="2.8" fill="#2a2324"/><circle cx="70" cy="46" r="2.8" fill="#2a2324"/><circle cx="51" cy="45" r=".9" fill="#fff"/><circle cx="71" cy="45" r=".9" fill="#fff"/></g>
+<circle cx="55.6" cy="55" r="5" fill="#f7efe3"/><circle cx="64.4" cy="55" r="5" fill="#f7efe3"/>
+<path d="M56.5 50.5h7c0 2.6-2 4-3.5 4s-3.5-1.4-3.5-4z" fill="#2a2324"/>
+<path d="M58 59.5q2 1.6 4 0" stroke="#2a2324" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+<path d="M51 54.5l-11-2.5M51 57l-11 .5M69 54.5l11-2.5M69 57l11 .5" stroke="#b39a84" stroke-width=".9" stroke-linecap="round"/>
+<circle cx="43.5" cy="53" r="3" fill="#f2a1a8" opacity=".55"/><circle cx="76.5" cy="53" r="3" fill="#f2a1a8" opacity=".55"/>
+<g class="stone"><ellipse cx="60" cy="82" rx="9.5" ry="7" fill="#dcd3ca"/><ellipse cx="57" cy="79.6" rx="3.4" ry="1.5" fill="#fff" opacity=".6"/><path d="M60 86l-2.6-2.5a1.6 1.6 0 0 1 2.6-1.9a1.6 1.6 0 0 1 2.6 1.9z" fill="#c2324f"/></g>
+<ellipse cx="50.5" cy="83.5" rx="5.6" ry="4.6" fill="#6b4126"/><ellipse cx="69.5" cy="83.5" rx="5.6" ry="4.6" fill="#6b4126"/>
+</g></svg>`;
 function pipLines(){
   const h = new Date().getHours(), part = h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening';
-  return [`Good ${part}, Ananya. Anything worth keeping today?`, `I’ve tucked away ${visible().length} memories for you. I know where every one is.`, 'Type @ while writing to add a person, or # to add a tag.', 'Drag any memory onto a space in the sidebar to move it there.', 'Come back whenever you like. Nothing here runs out.', 'Pandas take things slowly. Your memories can wait for you.'];
+  return [`Good ${part}, Ananya. Anything worth keeping today?`, `I’ve tucked away ${visible().length} memories for you. I know where every one is.`, 'Type @ while writing to add a person, or # to add a tag.', 'Drag any memory onto a space in the sidebar to move it there.', 'Come back whenever you like. Nothing here runs out.', 'Otters keep a favourite stone tucked under one arm. I keep yours.', 'Otters hold hands while they sleep, so they don’t drift apart. Your people are here too.'];
 }
-const pal = () => { const l = pipLines(); return `<section class="pal" aria-label="Pip, who looks after your memories"><div class="bubble"><p id="pipline" aria-live="polite">${E(l[state.pip % l.length])}</p><button class="link" type="button" data-a="proof">Hard day? Ask me for proof</button></div><button class="pipbtn" id="pip" type="button" data-a="pip" aria-label="Pip. Tap for another note.">${PIP}</button></section>`; };
+const pal = () => { const l = pipLines(); return `<section class="pal" aria-label="Pip, who looks after your memories"><button class="pipbtn" id="pip" type="button" data-a="pip" aria-label="Pip. Tap for another note.">${PIP}</button><p id="pipline" aria-live="polite">${E(l[state.pip % l.length])}</p><button class="proof" type="button" data-a="proof">${I('quote')}<span>Hard day? Ask for proof</span>${I('next')}</button></section>`; };
 
 /* ---------- Popover: one Notion-style list for tags, spaces and / commands ---------- */
 let popOff = null;
@@ -986,7 +1102,7 @@ function listPop(anchor, o){
   const paint = () => {
     rows = o.rows(o.query ? (o.query() ?? '') : (q ? q.value.trim() : ''));
     idx = Math.min(idx, Math.max(rows.length - 1, 0));
-    list.innerHTML = rows.map((r,i) => `<button type="button" role="option" class="opt" data-i="${i}" aria-selected="${!!r.sel}" tabindex="-1">${r.html}${r.sel ? `<span class="ck">${I('check')}</span>` : ''}</button>`).join('') || `<p class="popempty">${E(o.empty || 'Nothing here')}</p>`;
+    list.innerHTML = rows.map((r,i) => `${r.group && r.group !== rows[i-1]?.group ? `<div class="popg" role="presentation">${E(r.group)}</div>` : ''}<button type="button" role="option" class="opt" data-i="${i}" aria-selected="${!!r.sel}" tabindex="-1">${r.html}${r.sel ? `<span class="ck">${I('check')}</span>` : ''}</button>`).join('') || `<p class="popempty">${E(o.empty || 'Nothing here')}</p>`;
     mark();
   };
   const from = anchor.dataset?.a, back = () => { if (!document.activeElement || document.activeElement === document.body) focusKey(from); };
@@ -1038,10 +1154,10 @@ function openWhoPop(anchor, target, src){
 }
 const evRow = (e, sel) => ({ev:e.id, sel, html:`${I('flag','style="width:16px;height:16px"')}<span class="sname">${E(e.name)}</span><small style="margin-left:auto;white-space:nowrap">${E(evDates(e))}</small>`});
 const eventRows = (v, cur) => { v = cleanName(v); const lv = v.toLowerCase(), out = [...EVENTS].sort((a,b) => b.from - a.from).filter(e => e.name.toLowerCase().includes(lv)).map(e => evRow(e, cur === e.id));
-  if (!EVENTS.some(e => e.name.toLowerCase() === lv)) out.push({newEv:v, html:`${I('plus','style="width:16px;height:16px"')}${v ? `<span class="popc">Name an event</span>${E(v)}` : 'Name an event'}`});
+  if (!EVENTS.some(e => e.name.toLowerCase() === lv)) out.push({newEv:v, html:`${I('plus','style="width:16px;height:16px"')}${v ? `<span class="popc">Name a chapter</span>${E(v)}` : 'Name a chapter'}`});
   return out; };
 function openEventPop(anchor, o, src){
-  listPop(anchor, {src, label:'Events', search:'Search or name an event', header:'Which event was this part of?', rows:v => eventRows(v, o.cur()),
+  listPop(anchor, {src, label:'Chapters', search:'Search or name a chapter', header:'Which chapter was this part of?', rows:v => eventRows(v, o.cur()),
     pick:r => r.newEv !== undefined ? eventForm(null, r.newEv, e => o.set(e.id)) : o.set(r.sel ? null : r.ev), after:o.after});
 }
 const spaceRows = cur => [{id:null, html:`<span class="dot" style="--c:var(--line-strong)"></span>No space`, sel:!cur}, ...SPACES.map(s => ({id:s.id, html:`<span class="dot" style="--c:${s.c}"></span>${E(s.name)}`, sel:cur === s.id}))];
@@ -1054,7 +1170,7 @@ const KINDS = {
 const SLASH = [
   {k:'photo', label:'Photo', hint:'Add a picture', icon:'image'},
   {k:'who', label:'Person', hint:'Or type @ and their name', icon:'person'},
-  {k:'event', label:'Event', hint:'A day or a stretch you’ve named', icon:'flag'},
+  {k:'event', label:'Chapter', hint:'A day or a stretch you’ve named', icon:'flag'},
   {k:'tag', label:'Tag', hint:'What it’s about. Or type #', icon:'tag'},
   {k:'space', label:'Space', hint:'Choose where it lives', icon:'folder'},
   {k:'quote', label:'Kind words', hint:'Something someone said to you', icon:'quote'},
@@ -1075,7 +1191,7 @@ function caretRect(w, at){
 // @ for a person or an event, # for a tag: typed in the words, picked from a list. A name stays in the sentence; a tag moves under it.
 function openMark(w, at){
   const ch = w.value[at], isP = ch === '@', known = () => isP ? [...PEOPLE, ...EVENTS.map(e => e.name)] : spaceTags();
-  listPop(w, {src:'mark', label:isP ? 'People and events' : 'Tags', header:isP ? 'Who or what is this about?' : 'What is it about?', empty:isP ? 'Type a name to add someone' : 'Type a word to create a tag', input:w, at:() => caretRect(w, at),
+  listPop(w, {src:'mark', label:isP ? 'People and chapters' : 'Tags', header:isP ? 'Who or what is this about?' : 'What is it about?', empty:isP ? 'Type a name to add someone' : 'Type a word to create a tag', input:w, at:() => caretRect(w, at),
     query: () => { const p = w.selectionStart, s = w.value.slice(at + 1, p); if (w.value[at] !== ch || p <= at || /^\s|\n/.test(s) || s.length > 40) return null;
       return /\s/.test(s) && !known().some(n => n.toLowerCase().startsWith(s.toLowerCase())) ? null : s; },
     rows: v => { if (isP){ const ps = peopleRows(v, n => draft.people.includes(n)), isNew = r => r.fresh || r.newEv !== undefined, all = [...(v ? ps : ps.slice(0, 5)), ...eventRows(v, draft.ev).slice(0, v ? 99 : 4)]; return [...all.filter(r => !isNew(r)), ...all.filter(r => isNew(r) && v)]; }
@@ -1285,17 +1401,21 @@ function fbar(){
   f.tags.forEach(t => out.push(['tag:' + t, '#' + t]));
   return out.length ? `<div class="fbar">${out.map(([k, l]) => `<button class="chip small" type="button" data-a="funset:${E(k)}" aria-label="Remove filter ${E(l)}">${E(l)}${I('close','style="width:13px;height:13px"')}</button>`).join('')}<button class="link" type="button" data-a="fclear">Clear</button></div>` : '';
 }
+// a page's filter offers only what its own memories hold, most used first; a picked choice always stays
+function pageMems(){ const v = state.view, all = visible(); return v === 'fav' ? all.filter(m => m.fav) : v === 'moments' ? all.filter(m => !m.quiet) : v.startsWith('space:') ? all.filter(m => m.s === v.slice(6)) : all; }
+const byUse = keys => { const c = new Map(); keys.forEach(k => c.set(k, (c.get(k) || 0) + 1)); return [...c].sort((a,b) => b[1] - a[1]).map(([k]) => k); };
+const keepPicked = (list, picked) => [...list, ...picked.filter(x => !list.includes(x))];
 function filterRows(v){
-  const f = curF(), ctx = pageCtx(), lv = v.toLowerCase(), ok = s => !lv || s.toLowerCase().includes(lv);
-  const tagCount = new Map(); visible().forEach(m => m.tags.forEach(t => tagCount.set(t, (tagCount.get(t) || 0) + 1)));
+  const f = curF(), ctx = pageCtx(), lv = v.toLowerCase(), ok = s => !lv || s.toLowerCase().includes(lv), base = pageMems();
+  const photos = base.filter(hasImg).length, ic = n => I(n,'style="width:16px;height:16px"');
   const rows = [];
-  if (!lv && fcount(ctx)) rows.push({k:'clear', html:`${I('close','style="width:16px;height:16px"')}Clear all filters`});
-  if (!ctx.fav && ok('favourites')) rows.push({k:'fav', sel:f.fav, html:`${I('heart','style="width:16px;height:16px"')}Only favourites`});
-  for (const k of ['photos','words']) if (ok(KIND_LABEL[k])) rows.push({k:'kind:' + k, sel:f.kind === k, html:`${I(k === 'photos' ? 'image' : 'list','style="width:16px;height:16px"')}${KIND_LABEL[k]}`});
-  if (!ctx.space) for (const s of SPACES) if (ok(s.name)) rows.push({k:'space:' + s.id, sel:f.spaces.includes(s.id), html:`<span class="dot" style="--c:${s.c}"></span>${E(s.name)}`});
-  for (const e of EVENTS) if (ok(e.name)) rows.push({k:'ev:' + e.id, ...evRow(e, f.evs.includes(e.id))});
-  for (const n of knownPeople()) if (ok(n) && visible().some(m => m.people.includes(n))) rows.push({k:'who:' + n, ...personRow(n, f.people.includes(n))});
-  for (const [t] of [...tagCount].sort((a,b) => b[1] - a[1])) if (ok(t)) rows.push({k:'tag:' + t, sel:f.tags.includes(t), html:pill(t)});
+  if (!lv && fcount(ctx)) rows.push({k:'clear', html:`${ic('close')}Clear all filters`});
+  if (!ctx.fav && (f.fav || base.some(m => m.fav)) && ok('favourites')) rows.push({k:'fav', group:'Show', sel:f.fav, html:`${ic('heart')}Only favourites`});
+  for (const k of ['photos','words']) if ((f.kind === k || (photos > 0 && photos < base.length)) && ok(KIND_LABEL[k])) rows.push({k:'kind:' + k, group:'Show', sel:f.kind === k, html:`${ic(k === 'photos' ? 'image' : 'list')}${KIND_LABEL[k]}`});
+  if (!ctx.space) for (const id of keepPicked(byUse(base.map(m => m.s).filter(Boolean)), f.spaces)) { const s = SPACES.find(x => x.id === id); if (s && ok(s.name)) rows.push({k:'space:' + s.id, group:'Spaces', sel:f.spaces.includes(s.id), html:`<span class="dot" style="--c:${s.c}"></span>${E(s.name)}`}); }
+  for (const id of keepPicked(byUse(base.flatMap(m => EVENTS.filter(e => inEvent(m, e)).map(e => e.id))), f.evs)) { const e = EVENTS.find(x => x.id === id); if (e && ok(e.name)) rows.push({k:'ev:' + e.id, group:'Chapters', ...evRow(e, f.evs.includes(e.id))}); }
+  for (const n of keepPicked(byUse(base.flatMap(m => m.people)), f.people)) if (ok(n)) rows.push({k:'who:' + n, group:'People', ...personRow(n, f.people.includes(n))});
+  for (const t of keepPicked(byUse(base.flatMap(m => m.tags)), f.tags)) if (ok(t)) rows.push({k:'tag:' + t, group:'Tags', sel:f.tags.includes(t), html:pill(t)});
   return rows;
 }
 function fToggle(k){
@@ -1311,7 +1431,8 @@ function fToggle(k){
 // re-draw the page under the open panel without closing it
 function refreshView(){ const y = scrollY; $('#view').innerHTML = viewHtml(); wireComposer(); foldLong(); layoutWalls(); startRem(); scrollTo(0, y); }
 function openFilter(anchor){
-  listPop(anchor, {src:'filterpop', label:'Filter', multi:true, search:'Filter by space, event, person or tag', header:'Show memories that match', empty:'No match',
+  const v = state.view, name = v.startsWith('space:') ? sp(v.slice(6))?.name : ({home:'Home', fav:'Favourites', moments:'Moments', search:'Search', journey:'Your journey'})[v];
+  listPop(anchor, {src:'filterpop', label:'Filter', multi:true, search:'Find a person, tag or chapter', header: name ? `In ${name}` : 'Show memories that match', empty:'Nothing to filter here yet',
     rows:filterRows, pick:r => { fToggle(r.k); refreshView(); }});
 }
 
@@ -1333,6 +1454,8 @@ function postMenu(m, anchor, src){
 }
 
 const quietly = m => { m.quiet = true; state.notThis.add(m.id); toast('It won’t come back on its own. You can still find it.', `<button class="chip" type="button" data-a="unquiet:${m.id}">Undo</button>`); };
+// a person or a chapter kept out: every memory with them, at once, with one Undo
+const quietAll = (list, what) => { const fresh = list.filter(x => !x.quiet); if (!fresh.length) return; fresh.forEach(x => { x.quiet = true; }); state.lastQuiet = fresh; toast(`Memories ${E(what)} won’t come back on their own. You can still find them.`, '<button class="chip" type="button" data-a="unquietall">Undo</button>'); };
 const unquiet = m => { m.quiet = false; state.notThis.delete(m.id); toast('It can come back again.'); };
 const refreshAll = m => { rerenderKeepScroll(); if ($('#dlg').open && !m.hidden) read(m.id); };
 
@@ -1353,7 +1476,9 @@ const resurfacable = () => visible().filter(m => !m.quiet && !state.notThis.has(
 /* ---------- Remember this? Up to ten older memories, sliding on by themselves ---------- */
 // Days from this calendar week in past years come first; the rest are random days. A memory a day.
 function remPicks(force){
-  const pool = resurfacable().filter(m => (now - m.when) > 30*864e5);
+  // a week that holds a memory kept out of Moments never comes back here, so a good memory never brings the hard one with it
+  const held = new Set(visible().filter(m => m.quiet).map(m => mondayOf(m.when).toDateString()));
+  const pool = resurfacable().filter(m => (now - m.when) > 30*864e5 && !held.has(mondayOf(m.when).toDateString()));
   // keep the same ten while she browses; only drop the ones that can no longer come back
   if (!force && state.rem){ state.rem = state.rem.filter(m => pool.includes(m)); if (state.rem.length) return state.rem; }
   const doy = d => Math.floor((d - new Date(d.getFullYear(),0,0)) / 864e5), today = doy(now);
@@ -1374,7 +1499,7 @@ function rememberCard(){
   state.ri %= list.length;
   const slide = (m, i) => {
     const text = m.type === 'quote' ? `“${m.text}”` : (m.title || m.text), why = whyOf(m);
-    return `<div class="rslide ${hasImg(m)?'':'textonly'} ${i === state.ri ? 'on' : ''}" style="--c:${cOf(m)}" aria-hidden="${i !== state.ri}">${hasImg(m) ? `<img src="${imgSrc(m)}" alt="" loading="lazy">` : ''}<div class="rbody"><span class="serif ${size(text)}">${E(text)}</span>${m.from ? `<small>— ${E(m.from)}</small>` : ''}<small>${why ? E(why) + '<br>' : ''}${E(stamp(m))}</small></div></div>`;
+    return `<div class="rslide ${hasImg(m)?'':'textonly'} ${i === state.ri ? 'on' : ''}" style="--c:${cOf(m)}" aria-hidden="${i !== state.ri}">${hasImg(m) ? `<span class="rblur"><img src="${imgSrc(m)}" alt="" loading="lazy"></span><span class="rpic"><img src="${imgSrc(m)}" alt="" loading="lazy"></span>` : ''}<div class="rbody"><span class="serif ${size(text)}">${E(text)}</span>${m.from ? `<small>— ${E(m.from)}</small>` : ''}<small>${why ? E(why) + '<br>' : ''}${E(stamp(m))}</small></div></div>`;
   };
   return `<section class="remember ${hasImg(list[state.ri])?'onphoto':''}" aria-label="Remember this?" aria-roledescription="slideshow">
     <div class="rtop">Remember this?<span class="rcount">${state.ri + 1} / ${list.length}</span><button class="rbtn ic" type="button" data-a="rmenu" aria-haspopup="dialog" aria-label="More">${I('more','stroke-width="3"')}</button></div>
@@ -1384,23 +1509,24 @@ function rememberCard(){
 }
 function remShow(i){
   const r = $('.remember'), list = state.rem; if (!r || !list?.length) return;
-  state.ri = (i + list.length) % list.length;
-  r.querySelectorAll('.rslide').forEach((s, j) => { s.classList.toggle('on', j === state.ri); s.setAttribute('aria-hidden', j !== state.ri); });
+  const was = state.ri; state.ri = (i + list.length) % list.length;
+  r.querySelectorAll('.rslide').forEach((s, j) => { s.classList.toggle('out', j === was && j !== state.ri); s.classList.toggle('on', j === state.ri); s.setAttribute('aria-hidden', j !== state.ri); });
   r.classList.toggle('onphoto', hasImg(list[state.ri]));
   r.querySelector('.rcount').textContent = `${state.ri + 1} / ${list.length}`;
 }
 let remTimer = null;
 const readMs = m => Math.min(14000, Math.max(8000, 4000 + ((m.title||'') + (m.text||'')).length * 45));
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
-// each slide stays long enough to read (8–14 s by length); holds while hovered, focused or paused
+// each slide stays 5 seconds; holds while hovered, focused or paused
+const REM_MS = 5000;
 function startRem(){
   clearTimeout(remTimer);
   const r = $('.remember');
   if (!r || reduceMotion.matches || getComputedStyle(r).display === 'none') return;
-  let left = readMs(state.rem[state.ri]);
+  let left = REM_MS;
   const step = () => { const r = $('.remember'); if (!r) return;
     if (!(state.rpaused || r.matches(':hover') || r.contains(document.activeElement) || $('#pop')?.dataset.src === 'rmenu')) left -= 1000;
-    if (left <= 0){ remShow(state.ri + 1); left = readMs(state.rem[state.ri]); }
+    if (left <= 0){ remShow(state.ri + 1); left = REM_MS; }
     remTimer = setTimeout(step, 1000); };
   remTimer = setTimeout(step, 1000);
 }
@@ -1412,7 +1538,7 @@ function doors(){
 }
 function vHome(freshId){
   return `<div class="page"><div class="grid-home"><div class="feed"><h1 class="sr">Home</h1>${composer()}${doors()}<div class="tbar">${fbtn()}</div>${fbar()}<div id="feed">${groupedFeed(applyF(visible()), freshId)}</div></div>
-  <aside class="rail" aria-label="Look back">${rememberCard()}${pal()}</aside></div></div>`;
+  <aside class="rail" aria-label="Look back">${rememberCard()}${state.showPip ? pal() : `<button class="door quietdoor" type="button" data-a="proof">${I('quote')}<span>Hard day? Ask for proof</span>${I('next')}</button>`}</aside></div></div>`;
 }
 function vPost(freshId){
   const done = state.done && visible().find(m => m.id === state.done); if (done) return receipt(done, done.id === freshId);
@@ -1422,10 +1548,10 @@ function vSpace(id){
   const s = sp(id), mode = state.spaceMode[id] || 'wall';
   const list = applyF(visible().filter(m => m.s === id), {space:true}).sort((a,b) => b.when - a.when);
   return `<div class="page ${mode==='list'?'listmode':''}">
-    <div class="shead"><h1 class="title sm"><span class="dot" style="--c:${s.c}"></span>${E(s.name)}</h1>
+    <div class="shead"><h1 class="title"><span class="dot" style="--c:${s.c}"></span>${E(s.name)}</h1>
     <div class="seg" role="group" aria-label="Layout"><button type="button" data-a="mode:${id}:list" aria-pressed="${mode==='list'}">${I('list')}List</button><button type="button" data-a="mode:${id}:wall" aria-pressed="${mode==='wall'}">${I('wall')}Wall</button></div>${fbtn()}</div>
-    <div style="max-width:680px">${composer()}</div>${fbar()}
-    <div class="wall" style="margin-top:16px">${list.map(mode === 'list' ? m => post(m) : m => wcard(m, {noSpace:true})).join('') || emptyF(`Post something above, or drag a memory onto “${E(s.name)}” in the sidebar.`)}</div></div>`;
+    <div class="spost">${composer()}</div>${fbar()}
+    <div class="wall">${list.map(mode === 'list' ? m => post(m) : m => wcard(m, {noSpace:true})).join('') || emptyF(`Post something above, or drag a memory onto “${E(s.name)}” in the sidebar.`)}</div></div>`;
 }
 const phead = (title, sub) => `<div class="phead"><div><h1 class="title">${title}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}</div>${fbtn()}</div>${fbar()}`;
 const vFav = () => `<div class="page">${phead('Favourites', 'The ones you come back to.')}<div class="wall" style="margin-top:20px">${applyF(visible().filter(m => m.fav), {fav:true}).sort((a,b) => b.when - a.when).map(m => wcard(m)).join('') || emptyF('Tap the heart on any memory to keep it here.')}</div></div>`;
@@ -1450,7 +1576,7 @@ function vMoments(){
   };
   const ws = weeks().slice(0, 24), months = [];
   ws.forEach((w, i) => { const k = w.start.toLocaleDateString('en-GB',{month:'long',year:'numeric'}); if (months.at(-1)?.k !== k) months.push({k, n:0, html:''}); months.at(-1).html += pin(w, i); months.at(-1).n++; });
-  return `<div class="page">${phead('Moments', 'Your weeks, one at a time. Open one to play it.')}${ws.length ? months.map(m => `<section class="mmonth"><h2 class="day">${monthHead(m.k)}</h2><div class="pins ${m.n < 4 ? 'few' : ''}">${m.html}</div></section>`).join('') : emptyF('Older memories show up here as weeks.')}
+  return `<div class="page">${phead('Moments', 'Your weeks, one at a time. Open one to play it.')}${ws.length ? months.map(m => `<section class="mmonth"><div class="mhead"><h2 class="day">${monthHead(m.k)}</h2><button class="link" type="button" data-a="playmonth:${m.k}">${I('play')}Play this month</button></div><div class="pins ${m.n < 4 ? 'few' : ''}">${m.html}</div></section>`).join('') : emptyF('Older memories show up here as weeks.')}
   <p class="helper" style="margin-top:44px">Older weeks live in <button class="link" type="button" data-a="go:journey">your journey</button>.</p></div>`;
 }
 
@@ -1540,24 +1666,26 @@ function vSettings(){
     <div class="row"><div class="grow"><b>Kept out of Moments</b><small>These stay in your collection but never come back on their own.</small>${heldList()}</div></div></div></section>
   <section class="sgroup"><h2>Spaces & tags</h2><div class="rows">${SPACES.map(s => `<div class="row"><div class="grow"><b style="display:flex;align-items:center;gap:8px"><span class="dot" style="--c:${s.c}"></span>${E(s.name)}</b><div class="tokens">${[...s.tags,...s.mine].map(pill).join('')}</div></div><button class="link" type="button" data-a="smenu:${s.id}">Edit</button></div>`).join('')}</div></section>
   <section class="sgroup"><h2>Appearance</h2><div class="rows">
-    <div class="row"><div class="grow"><b>Theme</b><small>Night is a calm midnight blue. Auto follows your device.</small></div><div class="seg" role="group" aria-label="Theme">${[['light','Light'],['night','Night'],['auto','Auto']].map(([k,t]) => `<button type="button" data-a="settheme:${k}" aria-pressed="${state.theme===k}">${t}</button>`).join('')}</div></div></div></section>
+    <div class="row"><div class="grow"><b>Theme</b><small>Day is warm paper. Night is a calm midnight blue. Auto follows your device.</small></div><div class="seg" role="group" aria-label="Theme">${[['light','Day'],['night','Night'],['auto','Auto']].map(([k,t]) => `<button type="button" data-a="settheme:${k}" aria-pressed="${state.theme===k}">${t}</button>`).join('')}</div></div>
+    <div class="row"><div class="grow"><b>Pip on Home</b><small>The panda beside your memories, with a tip now and then.</small></div>${sw('showPip',state.showPip,'Pip on Home')}</div></div></section>
   <section class="sgroup"><h2>Your data</h2><div class="rows">
     <div class="row"><div class="grow"><b>Download a copy</b><small>A ZIP of every memory and original photo, including hidden ones.</small></div><button class="btn ghost" type="button" data-a="soon:download">Download</button></div>
-    <div class="row"><div class="grow"><b class="danger">Delete account</b><small>Removes every memory and photo. Downloaded copies stay with you.</small></div><button class="link danger" type="button" data-a="soon:account">Delete…</button></div></div></section></div></div>`;
+    <div class="row"><div class="grow"><b class="danger">Delete account</b><small>Removes every memory and photo. Downloaded copies stay with you.</small></div><button class="link danger" type="button" data-a="soon:account">Delete…</button></div></div></section>
+  <section class="sgroup"><h2>Help</h2><div class="rows"><div class="row"><div class="grow"><b>Need to talk to someone?</b><small>Free, private help lines, any time. Your memories stay just as they are.</small></div><button class="btn ghost" type="button" data-a="talk">Find help</button></div></div></section></div></div>`;
 }
 
 /* ---------- Render ---------- */
 const navItem = (v, icon, label, extra='', cls='') => `<button class="${cls}" type="button" data-a="go:${v}" ${state.view===v?'aria-current="page"':''}>${icon}<span>${label}</span>${extra}</button>`;
 // shared by the sidebar and the phone's spaces sheet
-const spacesHtml = () => SPACES.map(s => `<div class="sitem"><button type="button" data-a="go:space:${s.id}" data-space-drop="${s.id}" ${state.view==='space:'+s.id?'aria-current="page"':''}><span class="dot" style="--c:${s.c}"></span><span class="sname">${E(s.name)}</span></button><button class="sdots" type="button" data-a="smenu:${s.id}" aria-label="Rename or recolour ${E(s.name)}" aria-haspopup="dialog">${I('more','stroke-width="3"')}</button></div>`).join('')
-    + `<button type="button" data-a="newspace" style="color:var(--ink-3)">${I('plus')}<span>New space</span></button>`;
+// folded, only the space she is on shows, so she never loses where she is
+const spacesHtml = (folded = false, add = true) => SPACES.filter(s => !folded || state.view === 'space:' + s.id).map(s => `<div class="sitem" style="--c:${s.c}" data-sitem="${s.id}"><button type="button" data-a="go:space:${s.id}" data-space-drop="${s.id}" ${folded ? '' : 'draggable="true"'} aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown" ${state.view==='space:'+s.id?'aria-current="page"':''}><span class="dot" style="--c:${s.c}"></span><span class="sname">${E(s.name)}</span></button><button class="sdots" type="button" data-a="smenu:${s.id}" aria-label="Rename or recolour ${E(s.name)}" aria-haspopup="dialog">${I('more','stroke-width="3"')}</button></div>`).join('')
+    + (folded || !add ? '' : `<button type="button" class="newspace" data-a="newspace">${I('plus')}<span>New space</span></button>`);
 const placesHtml = () => navItem('fav', I('heart'), 'Favourites') + spacesHtml();
 function navHtml(){
   const cmd = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K';
-  return navItem('post', I('plus'), 'Post', '', 'postnav') + navItem('home', I('home'), 'Home') + navItem('moments', I('moments'), 'Moments') + navItem('search', I('search'), 'Search', `<kbd>${cmd}</kbd>`) + navItem('fav', I('heart'), 'Favourites')
-    + `<div class="label">Spaces</div>` + spacesHtml();
+  return navItem('post', I('plus'), 'Post', '', 'postnav').replace('<button ', '<button title="Post · N" ') + navItem('home', I('home'), 'Home') + navItem('fav', I('heart'), 'Favourites') + navItem('search', I('search'), 'Search', `<kbd>${cmd}</kbd>`) + navItem('moments', I('moments'), 'Moments');
 }
-const nav2Html = () => navItem('journey', I('journey'), 'Your journey') + navItem('settings', I('settings'), 'Settings');
+const navsHtml = () => `<div class="sidehead"><button type="button" class="label" data-a="spacesfold" aria-expanded="${state.sideHidden ? false : !state.spacesFolded}" ${state.sideHidden ? 'title="Spaces"' : ''}>${I('spaces')}<span>Spaces</span>${I('chev')}</button><button type="button" class="sadd" data-a="newspace" aria-label="New space" title="New space">${I('plus')}</button></div>` + spacesHtml(state.spacesFolded, false);
 function tabsHtml(){
   const t = (v, icon, label) => `<button type="button" data-a="go:${v}" ${state.view===v?'aria-current="page"':''}>${icon}${label}</button>`;
   return t('home', I('home'), 'Home') + t('search', I('search'), 'Search') + `<button class="keep" type="button" data-a="go:post" ${state.view==='post'?'aria-current="page"':''}><span class="k">${I('plus')}</span>Post</button>` + t('moments', I('moments'), 'Moments') + t('journey', I('journey'), 'Journey');
@@ -1576,7 +1704,7 @@ function render(freshId){
   if ($('.sheet .nav')) $('.sheet .nav').innerHTML = placesHtml();
   document.body.classList.toggle('writing', v === 'post' && !!$('#composer'));
   foldLong(); layoutWalls(); startRem();
-  $('#nav').innerHTML = navHtml(); $('#nav2').innerHTML = nav2Html(); $('#tabs').innerHTML = tabsHtml();
+  $('#nav').innerHTML = navHtml(); $('#navs').innerHTML = navsHtml(); $('.me').classList.toggle('here', v === 'journey' || v === 'settings'); if (state.sideHidden) thinLabels(); $('#tabs').innerHTML = tabsHtml();
   wireComposer();
   if (v === 'post' && !$('.cinema,.first')) $('#words')?.focus();
   else if (v === 'search' && finePointer.matches && key === 'go:search'){ const q = $('#q'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
@@ -1590,7 +1718,10 @@ function go(v, push = true, carry = false){
   if (push || moved) state.done = null;
   if (!draft.picked && !carry) draft.space = pageSpace();
   if (push && moved) history.pushState({in:1}, '', '#' + v);
-  closeMenu(); closeSheet(); render(); scrollTo({top: push ? 0 : (state.sy[v] || 0)});
+  closeMenu(); closeSheet();
+  const paint = () => { render(); scrollTo({top: push ? 0 : (state.sy[v] || 0)}); };
+  // pages cross-fade while the sidebar stays still; nothing moves with reduced motion
+  if (moved && document.startViewTransition && !reduceMotion.matches) document.startViewTransition(paint); else paint();
 }
 history.scrollRestoration = 'manual';
 addEventListener('popstate', () => { if ($('.cinema')) exitCinema(); if ($('.first')) closeFirst(); if ($('#dlg').open) $('#dlg').close(); go(location.hash.slice(1) || 'home', false); });
@@ -1613,12 +1744,12 @@ function moveMem(id, sid){
 function tagMem(id, t){ const m = items.find(x => x.id === id); if (!m || m.tags.includes(t)) return; m.tags.push(t); rerenderKeepScroll(); toast(`Tagged “${t}”.`); }
 
 /* ---------- Reader ---------- */
-const readerTags = m => `${labels(m).join('')}<button class="addtag" type="button" data-a="rtag:${m.id}" aria-haspopup="listbox">${I('tag')}Tag</button><button class="addtag" type="button" data-a="rwho:${m.id}" aria-haspopup="listbox">${I('person')}Person</button><button class="addtag" type="button" data-a="revent:${m.id}" aria-haspopup="listbox">${I('flag')}Event</button>`;
-/* ---------- Name an event: one day, or a stretch of time ---------- */
+const readerTags = m => `${labels(m).join('')}<button class="addtag" type="button" data-a="rtag:${m.id}" aria-haspopup="listbox">${I('tag')}Tag</button><button class="addtag" type="button" data-a="rwho:${m.id}" aria-haspopup="listbox">${I('person')}Person</button><button class="addtag" type="button" data-a="revent:${m.id}" aria-haspopup="listbox">${I('flag')}Chapter</button>`;
+/* ---------- Name a chapter: one day, or a stretch of time ---------- */
 function eventForm(ev, name = '', done){
   const d = $('#dlg'), today = isoDay(new Date()), one = ev ? oneDay(ev) : true, back = d.open && $('#rtags') ? $('#rtags').dataset.m : null;
   if (!d.open) readerFrom = lastA;
-  $('#dlgc').innerHTML = `<form class="reader editform" id="evform"><h2 class="ptitle">${ev ? 'Edit this event' : 'Name an event'}</h2>
+  $('#dlgc').innerHTML = `<form class="reader editform" id="evform"><h2 class="ptitle">${ev ? 'Edit this chapter' : 'Name a chapter'}</h2>
     <label>Name<input class="minput" name="name" value="${E(ev?.name || name)}" maxlength="40" autocomplete="off" placeholder="Our wedding, the year in Pune…" required></label>
     <div class="seg" role="group" aria-label="How long it was" style="justify-self:start"><button type="button" data-one="1" aria-pressed="${one}">One day</button><button type="button" data-one="" aria-pressed="${!one}">A stretch of time</button></div>
     <div class="twhen"><label><span id="evfl">${one ? 'The day' : 'From'}</span><input class="minput" type="date" name="from" min="1900-01-01" max="${today}" value="${ev ? isoDay(ev.from) : ''}" required></label><label id="evto" ${one ? 'hidden' : ''}>Until (empty if it’s still going)<input class="minput" type="date" name="to" min="1900-01-01" max="${today}" value="${ev?.to && !one ? isoDay(ev.to) : ''}"></label></div>
@@ -1635,7 +1766,7 @@ function eventForm(ev, name = '', done){
     const stop = (x, msg) => { x.setCustomValidity(msg); x.reportValidity(); x.addEventListener('input', () => x.setCustomValidity(''), {once:true}); };
     const n = cleanName(el('name').value), from = el('from').value, to = single ? from : el('to').value;
     if (!n) return stop(el('name'), 'Give it a name.');
-    if (EVENTS.some(x => x !== ev && x.name.toLowerCase() === n.toLowerCase())) return stop(el('name'), 'You already have an event with this name.');
+    if (EVENTS.some(x => x !== ev && x.name.toLowerCase() === n.toLowerCase())) return stop(el('name'), 'You already have a chapter with this name.');
     if (!dayOk(from)) return stop(el('from'), 'Pick a day up to today.');
     if (to && (!dayOk(to) || to < from)) return stop(el('to'), 'It can’t end before it starts.');
     const x = ev || {id:'e' + (++serial + 100), c:`var(--${COLOURS[EVENTS.length % COLOURS.length][0]})`};
@@ -1650,8 +1781,15 @@ function read(id){
   if (!d.open) readerFrom = lastA;
   $('#dlgc').innerHTML = `<div class="reader k-${m.type}" style="--c:${cOf(m)}"><div class="top"><div class="meta"><time>${E(fullStamp(m))}</time>${spaceTag(m)}${quietMark(m)}</div><button class="act" type="button" data-a="close" aria-label="Close">${I('close')}</button></div>
     <div class="readbody">${body(m)}</div><div class="taglist" id="rtags" data-m="${m.id}">${readerTags(m)}</div>
-    <div class="bar"><button class="btn ghost" type="button" data-a="fav:${m.id}" aria-pressed="${m.fav}">${I('heart', m.fav ? 'style="fill:var(--rose);stroke:var(--rose)"' : '')}${m.fav?'Favourite':'Add to favourites'}</button><button class="btn ghost" type="button" data-a="edit:${m.id}">${I('edit')}Edit</button><span style="flex:1"></span><button class="act dots" type="button" data-a="pmenu:${m.id}" aria-haspopup="dialog" aria-label="More for this memory">${I('more','stroke-width="3"')}</button></div></div>`;
+    <div class="bar"><button class="btn ghost" type="button" data-a="fav:${m.id}" aria-pressed="${m.fav}">${I('heart', m.fav ? 'style="fill:var(--rose);stroke:var(--rose)"' : '')}${m.fav?'Favourite':'Add to favourites'}</button><button class="btn ghost" type="button" data-a="edit:${m.id}">${I('edit')}Edit</button><span style="flex:1"></span><button class="act dots" type="button" data-a="pmenu:${m.id}" aria-haspopup="dialog" aria-label="More for this memory">${I('more','stroke-width="3"')}</button></div>${around(m)}</div>`;
   if (!d.open) d.showModal(); else focusKey(held);
+}
+// Around this time: only at the end of the memory, so it's there when she looks and never pushed at her
+function around(m){
+  if (m.quiet) return '';
+  const near = resurfacable().filter(x => x !== m && sameWeek(x.when, m.when)).sort((a,b) => Math.abs(a.when - m.when) - Math.abs(b.when - m.when)).slice(0, 3);
+  if (!near.length) return '';
+  return `<section class="around" aria-label="Around this time"><div class="aroundhead"><h3>Around this time</h3><button class="link" type="button" data-a="rplay:${mondayOf(m.when).toDateString()}">${I('play')}Play this week</button></div>${near.map(x => `<button type="button" data-a="read:${x.id}"><span>${E(gist(x))}</span><time>${E(stamp(x))}</time></button>`).join('')}</section>`;
 }
 let readerFrom = null, lastA = null;
 const formKey = f => JSON.stringify([...new FormData(f)]);
@@ -1734,8 +1872,9 @@ function askProof(){
 }
 function showProof(i){
   const n = NEEDS[i], pool = resurfacable().filter(n.pick).map(m => [Math.random() + (m.fav ? .6 : 0), m]).sort((a,b) => b[0] - a[0]).map(x => x[1]).slice(0, 5);
-  if (!pool.length){ toast('Nothing kept for this one yet. Try another.'); return; }
-  playList([...pool.slice(1), pool[0]], {calm:true, end:n.end, sub:'You kept the evidence. It’s here whenever you need it.'}); // the strongest one comes last
+  if (!pool.length){ toast('Nothing kept for that one yet. When it happens, keep it here. Try another for now.'); return; }
+  // fewer than five is never her fault, and never an empty screen
+  playList([...pool.slice(1), pool[0]], {calm:true, end:n.end, sub:pool.length < 5 ? 'Every time someone says it, keep it here. It’ll be waiting next time.' : 'You kept the evidence. It’s here whenever you need it.'}); // the strongest one comes last
 }
 // the same lines as Help in the real app
 function talk(){
@@ -1756,7 +1895,7 @@ function closeSheet(){ if ($('.sheet')){ $('#overlay').innerHTML = ''; behind(fa
 /* ---------- First visit ---------- */
 function firstVisit(){
   $('#overlay').innerHTML = `<div class="first" role="dialog" aria-modal="true" aria-label="Welcome"><div class="ftop"><div class="brand" style="padding:0"><span class="mark"><svg viewBox="0 0 24 24"><path d="M12 21C-8 8 6-2 12 7c6-9 20 1 0 14Z"/></svg></span>The Evidence</div><button class="link" type="button" data-a="fclose" style="color:var(--ink-2)">Skip for now</button></div>
-    <div class="stage" id="fstage"><h1>What’s one thing worth keeping?</h1><p>A kind message, a photo, a small win. Only you will ever see it.</p><label class="sr" for="fw">Your first memory</label><textarea id="fw" placeholder="Something someone said…"></textarea><div class="thumbs"></div>
+    <div class="stage" id="fstage"><p class="promise">Keep the good things. Have proof on the hard days.</p><h1>What’s one thing worth keeping?</h1><p>A kind message, a photo, a small win. Only you will ever see it.</p><label class="sr" for="fw">Your first memory</label><textarea id="fw" placeholder="Something someone said…"></textarea><div class="thumbs"></div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><button class="btn ghost" type="button" data-a="attach">${I('image')}Add a photo</button><button class="btn ink" id="fkeep" type="button" data-a="fkeep" disabled style="min-height:48px;padding:0 26px">Post</button></div></div>
     <div class="foot">It stays private and it stays quiet. Come back when you want to.</div></div>`;
   behind(true); $('#fw').focus(); $('#fw').addEventListener('input', updFirst); paintThumbs(); updFirst();
@@ -1771,14 +1910,26 @@ function firstKept(){
 
 /* ---------- Menus: account, and a space's rename + colour ---------- */
 function openMenu(){
-  closeMenu(); const m = document.createElement('div'); m.className = 'menu'; m.id = 'menu'; m.setAttribute('role','menu');
-  m.innerHTML = `<button role="menuitem" type="button" data-a="soon:help">${I('help')}Help & support</button><button role="menuitem" type="button" data-a="soon:signout">${I('out')}Sign out</button>`;
-  $('.side').appendChild(m); m.querySelector('button').focus();
+  closeMenu(); const m = document.createElement('div'); m.className = 'menu'; m.id = 'menu'; m.setAttribute('role','menu'); m.setAttribute('aria-label','You');
+  m.innerHTML = `<div class="mrow" role="group" aria-label="Appearance"><span>Appearance</span><div class="seg">${[['light','Day'],['night','Night'],['auto','Auto']].map(([k,t]) => `<button role="menuitemradio" type="button" data-a="mtheme:${k}" aria-checked="${state.theme===k}">${t}</button>`).join('')}</div></div>`
+    + `<button role="menuitem" type="button" data-a="go:journey" ${state.view==='journey'?'aria-current="page"':''}>${I('journey')}Your journey</button><button role="menuitem" type="button" data-a="go:settings" ${state.view==='settings'?'aria-current="page"':''}>${I('settings')}Settings</button><hr><button role="menuitem" type="button" data-a="soon:signout">${I('out')}Sign out</button>`;
+  $('.mewrap').appendChild(m); $('.me').setAttribute('aria-expanded', 'true'); m.querySelector('button').focus();
+}
+const delBtn = id => `<button class="mdelete" type="button" data-a="sdelete:${id}" ${SPACES.length === 1 ? 'disabled title="Keep at least one space."' : ''}>${I('trash')}Delete space</button>`;
+// delete a space: its memories stay, in no space; Undo puts it all back
+function deleteSpace(id){
+  const at = SPACES.findIndex(s => s.id === id), it = SPACES[at]; if (!it || SPACES.length === 1) return;
+  const held = items.filter(m => m.s === id); held.forEach(m => { m.s = null; });
+  SPACES.splice(at, 1); closeMenu();
+  state.undoSpace = {it, at, held};
+  if (state.view === 'space:' + id) go('home'); else rerenderKeepScroll();
+  toast(held.length ? `Deleted “${E(it.name)}”. Its memories are still here.` : `Deleted “${E(it.name)}”.`, '<button class="chip" type="button" data-a="undospace">Undo</button>');
 }
 function openSpaceMenu(id, anchor){
   closeMenu(); const s = sp(id); if (!s) return;
   const m = document.createElement('div'); m.className = 'smenu'; m.id = 'menu'; m.dataset.id = id; m.setAttribute('role','dialog'); m.setAttribute('aria-label', `Edit ${s.name}`);
   m.innerHTML = `<label class="mlabel" for="sname">Name</label><input id="sname" class="minput" value="${E(s.name)}" maxlength="24" autocomplete="off"><div class="mlabel" id="scl">Colour</div><div class="swatches" role="group" aria-labelledby="scl">${COLOURS.map(([c,n]) => `<button class="sw" type="button" data-a="scolor:${id}:${c}" style="--c:var(--${c})" aria-label="${n}" aria-pressed="${s.c===`var(--${c})`}"></button>`).join('')}</div>`;
+  m.insertAdjacentHTML('beforeend', `<hr class="mrule"><div id="sdel">${delBtn(id)}</div>`);
   document.body.appendChild(m);
   const r = anchor.getBoundingClientRect(), wide = innerWidth > 900;
   m.style.left = (wide ? Math.min(r.right + 8, innerWidth - 260) : Math.max(8, innerWidth - 260)) + 'px';
@@ -1788,7 +1939,11 @@ function openSpaceMenu(id, anchor){
   inp.addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); commit(); closeMenu(); } if (e.key === 'Escape'){ e.stopPropagation(); closeMenu(); } });
   inp.addEventListener('change', commit);
 }
-function closeMenu(){ $('#menu')?.remove(); }
+// thin: a rail of icons; each one says its name as a tooltip
+const thinLabels = () => document.querySelectorAll('#nav button').forEach(b => { if (!b.classList.contains('postnav')) b.title = b.querySelector('span')?.textContent || ''; });
+function setSide(thin){ state.sideHidden = thin; $('.app').classList.toggle('noside', thin); const t = $('.sidetoggle'); t.setAttribute('aria-expanded', !thin); t.setAttribute('aria-label', thin ? 'Open the sidebar' : 'Make the sidebar thin'); $('.me').setAttribute('aria-label', thin ? 'Ananya: appearance, your journey, settings' : ''); if (!thin) $('.me').removeAttribute('aria-label'); render(); }
+function moveSpace(id, before){ const it = SPACES.find(s => s.id === id); if (!it || id === before) return; SPACES.splice(SPACES.indexOf(it), 1); const at = before ? SPACES.findIndex(s => s.id === before) : -1; SPACES.splice(at < 0 ? SPACES.length : at, 0, it); rerenderKeepScroll(); }
+function closeMenu(){ $('#menu')?.remove(); $('.me')?.setAttribute('aria-expanded', 'false'); }
 
 /* ---------- Events ---------- */
 document.addEventListener('click', e => {
@@ -1820,6 +1975,9 @@ document.addEventListener('click', e => {
     case 'dimg': draft.imgs.splice(+rest, 1); paintThumbs(); updKeep(); if ($('.first')) updFirst(); break;
     case 'go': if ($('#dlg').open) $('#dlg').close(); go(rest); break;
     case 'menu': if (hadMenu !== 'acct') openMenu(); break;
+    case 'mtheme': setTheme(rest); rerenderKeepScroll(); document.querySelectorAll('[data-a^="mtheme:"]').forEach(x => x.setAttribute('aria-checked', x.dataset.a === 'mtheme:' + rest)); break;
+    case 'spacesfold': if (state.sideHidden) { state.spacesFolded = false; setSide(false); break; } state.spacesFolded = !state.spacesFolded; rerenderKeepScroll(); focusKey('spacesfold'); break;
+    case 'sidetoggle': setSide(!state.sideHidden); break;
     case 'filterpop': if (hadPop !== 'filterpop') openFilter(b); break;
     case 'funset': fToggle(rest); render(); break;
     case 'fclear': state.fs[state.view] = newF(); render(); break;
@@ -1835,7 +1993,10 @@ document.addEventListener('click', e => {
     case 'rstep': remShow(state.ri + +rest); break;
     case 'rpause': state.rpaused = !state.rpaused; b.setAttribute('aria-label', state.rpaused ? 'Play' : 'Pause'); b.innerHTML = I(state.rpaused ? 'play' : 'pause'); break;
     case 'rshuffle': remPicks(true); rerenderKeepScroll(); break;
-    case 'rmenu': if (hadPop !== 'rmenu') listPop(b, {src:'rmenu', label:'Remember this', header:'This slideshow', rows:() => [{k:'rnot', html:`${I('eyeoff','style="width:16px;height:16px"')}Not this one`}, {k:'rshuffle', html:`${I('shuffle','style="width:16px;height:16px"')}Pick ten others`}, {k:'full', html:`${I('play','style="width:16px;height:16px"')}Watch full screen`}],
+    case 'rnotwho': { const p = state.rem?.[state.ri]?.people[0]; if (p) quietAll(visible().filter(x => x.people.includes(p)), `with ${p}`); rerenderKeepScroll(); break; }
+    case 'rnotev': { const e = evOf(state.rem?.[state.ri]?.ev); if (e) quietAll(visible().filter(x => inEvent(x, e)), `from ${e.name}`); rerenderKeepScroll(); break; }
+    case 'unquietall': (state.lastQuiet || []).forEach(x => { x.quiet = false; }); state.lastQuiet = null; toast('They can come back again.'); rerenderKeepScroll(); break;
+    case 'rmenu': if (hadPop !== 'rmenu') listPop(b, {src:'rmenu', label:'Remember this', header:'This slideshow', rows:() => { const m = state.rem?.[state.ri], p = m?.people[0], e = evOf(m?.ev); return [{k:'rnot', html:`${I('eyeoff','style="width:16px;height:16px"')}Not this one`}, ...(p ? [{k:'rnotwho', html:`${I('person','style="width:16px;height:16px"')}Not memories with ${E(p)}`}] : []), ...(e ? [{k:'rnotev', html:`${I('flag','style="width:16px;height:16px"')}Not from ${E(e.name)}`}] : []), {k:'rshuffle', html:`${I('shuffle','style="width:16px;height:16px"')}Pick ten others`}, {k:'full', html:`${I('play','style="width:16px;height:16px"')}Watch full screen`}]; },
       pick:r => r.k === 'full' ? playList(state.rem.slice(state.ri).concat(state.rem.slice(0, state.ri))) : document.dispatchEvent(Object.assign(new Event('remact'), {k:r.k})) }); break;
     case 'lookback': playList(remPicks()); break;
     case 'fav': { const m = find(rest); m.fav = !m.fav; refreshAll(m); break; }
@@ -1844,6 +2005,9 @@ document.addEventListener('click', e => {
     case 'undo': find(rest).hidden = false; render(); $('#toast').innerHTML = ''; break;
     case 'mode': { const [id, m] = rest.split(':'); state.spaceMode[id] = m; render(); break; }
     case 'play': play(rest); break;
+    case 'rplay': $('#dlg').close(); play(rest); break;
+    case 'playmonth': { const list = resurfacable().filter(m => mondayOf(m.when).toLocaleDateString('en-GB',{month:'long',year:'numeric'}) === rest).sort((a,b) => a.when - b.when);
+      playList(list, {end: rest === now.toLocaleDateString('en-GB',{month:'long',year:'numeric'}) ? 'That’s your month so far.' : `That was ${rest.replace(/ \d{4}$/, '')}.`}); break; }
     case 'week': state.week = state.week === rest ? null : rest; rerenderKeepScroll(); { const p = $('#weekpanel'); if (p.getBoundingClientRect().top > innerHeight - 240) p.scrollIntoView({behavior:reduceMotion.matches ? 'auto' : 'smooth', block:'start'}); } break;
     case 'chapter': { state.chapter = state.chapter === rest ? null : rest; state.week = null; if (state.chapter) state.year = evEnd(evOf(rest)).getFullYear(); rerenderKeepScroll(); break; }
     case 'cpause': cin.paused = !cin.paused; drawCinema(); break;
@@ -1852,7 +2016,7 @@ document.addEventListener('click', e => {
     case 'cexit': exitCinema(); break;
     case 'cnot': { const m = cin.list[cin.at]; m.quiet = true; state.notThis.add(m.id); cin.list.splice(cin.at,1); if (!cin.list.length){ exitCinema(); break; } cin.t = 0; drawCinema(true); break; }
     case 'try': state.q = rest; state.recent = [rest, ...state.recent.filter(x => x !== rest)].slice(0, 5); render(); break;
-    case 'toggle': if (rest === 'moments') state.moments = !state.moments; b.setAttribute('aria-checked', b.getAttribute('aria-checked') !== 'true'); break;
+    case 'toggle': if (rest === 'moments') state.moments = !state.moments; if (rest === 'showPip') state.showPip = !state.showPip; b.setAttribute('aria-checked', b.getAttribute('aria-checked') !== 'true'); break;
     case 'settheme': setTheme(rest); rerenderKeepScroll(); break;
     case 'theme': setTheme(isNight() ? 'light' : 'night'); break;
     case 'first': firstVisit(); break;
@@ -1877,6 +2041,10 @@ document.addEventListener('click', e => {
     case 'kind': setKind(rest); break;
     case 'movepop': if (hadPop !== raw) { const m = find(rest); listPop(b, {src:raw, label:'Move to a space', header:'Move to', rows:() => spaceRows(m.s), pick:r => { moveMem(m.id, r.id); read(m.id); }}); } break;
     case 'smenu': if (hadMenu !== rest) openSpaceMenu(rest, b); break;
+    case 'sdelete': { const s = sp(rest); if (!s) break; if (items.some(m => m.s === rest)) $('#sdel').innerHTML = `<div class="mconfirm" role="alert"><p>Delete “${E(s.name)}”? Its memories stay. They just won’t be in a space.</p><div><button class="btn ghost" type="button" data-a="skeep:${rest}">Keep it</button><button class="btn danger" type="button" data-a="sdelok:${rest}">Delete</button></div></div>`; else deleteSpace(rest); break; }
+    case 'skeep': $('#sdel').innerHTML = delBtn(rest); break;
+    case 'sdelok': deleteSpace(rest); break;
+    case 'undospace': { const u = state.undoSpace; if (!u) break; SPACES.splice(u.at, 0, u.it); u.held.forEach(m => { m.s = u.it.id; }); state.undoSpace = null; toast(`“${E(u.it.name)}” is back.`); rerenderKeepScroll(); break; }
     case 'scolor': { const [id, c] = rest.split(':'); sp(id).c = `var(--${c})`; rerenderKeepScroll(); $('#menu')?.querySelectorAll('.sw').forEach(x => x.setAttribute('aria-pressed', x.dataset.a === raw)); break; }
     case 'newspace': { const id = 's' + (++serial); SPACES.push({id, name:'New space', c:'var(--sky)', prompt:'What do you want to keep here?', tags:[], mine:[]}); go('space:' + id); openSpaceMenu(id, document.querySelector(`[data-a="smenu:${id}"]`) || $('#view')); break; }
     case 'unmove': { const [id, s] = rest.split(':'); find(id).s = s || null; rerenderKeepScroll(); $('#toast').innerHTML = ''; break; }
@@ -1892,6 +2060,12 @@ document.addEventListener('remact', e => { const b = document.createElement('but
 document.addEventListener('input', e => { if (e.target.id === 'q'){ state.q = e.target.value; $('#results').innerHTML = searchResults(); layoutWalls(); } });
 document.addEventListener('change', e => { if (e.target.id === 'q'){ const v = e.target.value.trim(); if (v) state.recent = [v, ...state.recent.filter(x => x !== v)].slice(0, 5); } if (e.target.id === 'year'){ state.year = +e.target.value; state.week = null; state.chapter = null; render(); $('#year').focus(); } });
 document.addEventListener('keydown', e => {
+  const free = !$('.cinema,.first,.sheet') && !$('#dlg').open, typing = e.target.closest?.('input,textarea,select,[contenteditable]');
+  if ((e.metaKey||e.ctrlKey) && e.key === '\\' && free){ e.preventDefault(); setSide(!state.sideHidden); return; }
+  if (!e.metaKey && !e.ctrlKey && !e.altKey && e.key.toLowerCase() === 'n' && free && !typing && !$('#pop')){ e.preventDefault(); go('post'); return; }
+  const sb = e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown') && e.target.closest?.('.side [data-space-drop]');
+  if (sb && !state.spacesFolded){ e.preventDefault(); const id = sb.dataset.spaceDrop, i = SPACES.findIndex(s => s.id === id), up = e.key === 'ArrowUp';
+    if (up ? i > 0 : i < SPACES.length - 1){ moveSpace(id, up ? SPACES[i-1].id : (SPACES[i+2]?.id ?? null)); document.querySelector(`.side [data-space-drop="${id}"]`)?.focus(); } return; }
   if ((e.metaKey||e.ctrlKey) && e.key.toLowerCase() === 'k' && !$('.cinema,.first,.sheet') && !$('#dlg').open){ e.preventDefault(); go('search'); $('#q').focus(); }
   if (e.key === 'Escape'){ closePop(); closeMenu(); if ($('.cinema')) exitCinema(); else if ($('.first')) closeFirst(); else if ($('.sheet')){ closeSheet(); focusKey('places'); } }
   if (cin && !cin.calm && e.key === ' ' && !e.target.closest('button,input,textarea')){ e.preventDefault(); cin.paused = !cin.paused; drawCinema(); }
@@ -1899,7 +2073,24 @@ document.addEventListener('keydown', e => {
   if (cin && e.key === 'ArrowLeft') cinMove(-1);
 });
 $('#file').addEventListener('change', e => { addFiles(e.target.files); e.target.value = ''; });
+// When a JPEG says when it was taken (EXIF DateTimeOriginal, else DateTime). Null when it doesn't, so nothing is guessed.
+function exifDate(buf){
+  const v = new DataView(buf); if (v.byteLength < 4 || v.getUint16(0) !== 0xffd8) return null;
+  for (let at = 2; at + 4 <= v.byteLength; ){ const mk = v.getUint16(at), len = v.getUint16(at + 2);
+    if (mk === 0xffe1 && v.getUint32(at + 4) === 0x45786966){ const t = at + 10, le = v.getUint16(t) === 0x4949, u16 = o => v.getUint16(o, le), u32 = o => v.getUint32(o, le);
+      const ifd = o => { const m = new Map(); if (o + 2 > v.byteLength) return m; for (let i = 0, n = u16(o); i < n && o + 14 + i*12 <= v.byteLength; i++){ const e = o + 2 + i*12; m.set(u16(e), u32(e + 8)); } return m; };
+      const i0 = ifd(t + u32(t + 4)), sub = i0.get(0x8769), off = (sub !== undefined ? ifd(t + sub).get(0x9003) : undefined) ?? i0.get(0x0132);
+      if (off === undefined || t + off + 19 > v.byteLength) return null;
+      const m = /^(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d)/.exec(String.fromCharCode(...new Uint8Array(buf, t + off, 19)));
+      return m && m[1] !== '0000' ? {d:`${m[1]}-${m[2]}-${m[3]}`, t:`${m[4]}:${m[5]}`} : null; }
+    if ((mk & 0xff00) !== 0xff00 || mk === 0xffda) return null; at += 2 + len; }
+  return null;
+}
 async function addFiles(files){
+  const first = !draft.imgs.length, lead = [...files].find(f => f.type.startsWith('image/'));
+  // the first photo's own date fills the day she hasn't set; a photo that doesn't say leaves it at now
+  if (first && lead && !draft.when) try { const x = exifDate(await lead.slice(0, 262144).arrayBuffer());
+    if (x && dayOk(x.d) && x.d !== isoDay(new Date())) draft.when = {d:x.d, t:dayAt(x.d, x.t) <= new Date() ? x.t : '', night:false}; } catch {}
   for (const f of [...files]){ if (!f.type.startsWith('image/')) continue;
     const url = URL.createObjectURL(f), i = new Image(); i.src = url;
     try { await i.decode(); draft.imgs.push({url, dim:[i.naturalWidth, i.naturalHeight]}); } catch { toast(`“${f.name}” couldn’t be opened. Try a JPG or PNG.`); } }
@@ -1910,17 +2101,24 @@ async function addFiles(files){
 }
 /* ---------- Drag and drop: photos in, memories onto spaces, tags onto memories ---------- */
 let dragDepth = 0;
+// a space dragged in the sidebar: it lifts, and a rose line shows where it lands
+let spaceDrag = null;
+const clearMarks = () => document.querySelectorAll('.dropbefore,.dropafter,.lifted').forEach(x => x.classList.remove('dropbefore','dropafter','lifted'));
 addEventListener('dragstart', e => {
+  const sb = e.target.closest?.('.side [data-space-drop]');
+  if (sb){ spaceDrag = sb.dataset.spaceDrop; e.dataTransfer.setData('text/x-space', spaceDrag); e.dataTransfer.effectAllowed = 'move'; sb.parentElement.classList.add('lifted'); return; }
   const t = e.target.closest?.('[data-dtag],[data-ptag]'), m = e.target.closest?.('[data-mem]');
   if (t){ e.dataTransfer.setData('text/x-tag', t.dataset.dtag || t.dataset.ptag); e.dataTransfer.effectAllowed = 'copyMove'; document.body.classList.add('dragtag'); }
   else if (m){ e.dataTransfer.setData('text/x-mem', m.dataset.mem); e.dataTransfer.effectAllowed = 'move'; document.body.classList.add('dragmem'); }
 });
-addEventListener('dragend', () => { document.body.classList.remove('dragtag','dragmem'); document.querySelectorAll('.dropok').forEach(x => x.classList.remove('dropok')); });
+addEventListener('dragend', () => { spaceDrag = null; clearMarks(); document.body.classList.remove('dragtag','dragmem'); document.querySelectorAll('.dropok').forEach(x => x.classList.remove('dropok')); });
 addEventListener('dragenter', e => { if ([...e.dataTransfer.types].includes('Files')){ dragDepth++; document.body.classList.add('dragging'); } });
 addEventListener('dragleave', e => { if ([...e.dataTransfer.types].includes('Files') && --dragDepth <= 0){ dragDepth = 0; document.body.classList.remove('dragging'); } });
 addEventListener('dragover', e => {
   e.preventDefault();
   const ty = [...e.dataTransfer.types];
+  if (ty.includes('text/x-space')){ const row = e.target.closest?.('.side .sitem'); clearMarks(); document.querySelector(`.side [data-sitem="${spaceDrag}"]`)?.classList.add('lifted');
+    if (row){ const r = row.getBoundingClientRect(); row.classList.add(e.clientY > r.top + r.height / 2 ? 'dropafter' : 'dropbefore'); } return; }
   const t = ty.includes('text/x-mem') ? e.target.closest?.('[data-space-drop]') : ty.includes('text/x-tag') ? e.target.closest?.('[data-dtag],[data-mem],#composer') : null;
   document.querySelectorAll('.dropok').forEach(x => { if (x !== t) x.classList.remove('dropok'); });
   t?.classList.add('dropok');
@@ -1928,6 +2126,9 @@ addEventListener('dragover', e => {
 addEventListener('drop', e => {
   e.preventDefault(); dragDepth = 0; document.body.classList.remove('dragging','dragmem','dragtag');
   const ty = [...e.dataTransfer.types];
+  if (ty.includes('text/x-space')){ const row = e.target.closest?.('.side .sitem'), id = spaceDrag;
+    if (row && id){ const after = row.classList.contains('dropafter'), at = SPACES.findIndex(s => s.id === row.dataset.sitem); clearMarks(); moveSpace(id, after ? (SPACES[at+1]?.id ?? null) : row.dataset.sitem); }
+    clearMarks(); return; }
   if (ty.includes('text/x-mem')){ const s = e.target.closest?.('[data-space-drop]'); if (s) moveMem(+e.dataTransfer.getData('text/x-mem'), s.dataset.spaceDrop); }
   else if (ty.includes('text/x-tag')){
     const t = e.dataTransfer.getData('text/x-tag'), onTag = e.target.closest?.('[data-dtag]'), onMem = e.target.closest?.('[data-mem]');
@@ -1938,6 +2139,8 @@ addEventListener('drop', e => {
   else if (e.dataTransfer.files.length) addFiles(e.dataTransfer.files);
   document.querySelectorAll('.dropok').forEach(x => x.classList.remove('dropok'));
 });
+addEventListener('contextmenu', e => { const sb = e.target.closest?.('.side [data-space-drop]'); if (!sb) return; e.preventDefault(); openSpaceMenu(sb.dataset.spaceDrop, sb.parentElement.querySelector('.sdots')); });
+document.addEventListener('pointerover', e => { const sb = e.target.closest?.('.nav [data-space-drop]'); if (!sb) return; const n = sb.querySelector('.sname'); sb.title = n && n.scrollWidth > n.clientWidth ? n.textContent : ''; });
 addEventListener('paste', e => { const fs = [...(e.clipboardData?.files || [])]; if (fs.length) addFiles(fs); });
 const prefersDark = matchMedia('(prefers-color-scheme: dark)'), isNight = () => state.theme === 'night' || (state.theme === 'auto' && prefersDark.matches);
 function setTheme(t){

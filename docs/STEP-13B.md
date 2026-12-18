@@ -1,5 +1,9 @@
 # The Evidence · Step 13B · Customer prototype
 
+## Revision 3 · Quick saves and space layouts
+
+[Home](HOME.html) accepts a quick post without a tag or space. Organize it later or post within a space. People borrows the person, place and action from Good Humans. Little Moments uses the Happy Little Things wall. My Wins emphasizes the achievement and category. Short notes borrow from My Ideas. Remember this stays random and the right rail drops the session counters. The offline demo resets on reload.
+
 ## Revision 2 · Home and weekly Moments
 
 **[Open the revised Home prototype](HOME.html)** directly in a browser. It is a self-contained offline demonstration. All changes reset on reload. Use fictional examples. The earlier welcome and archive study below is preserved for comparison.

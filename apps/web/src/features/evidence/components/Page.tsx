@@ -43,7 +43,7 @@ export function FilterBar() {
     for (const id of f.spaces)
       chips.push([space(id)?.name ?? 'Space', { ...f, spaces: flip(f.spaces, id) }]);
   for (const id of f.events)
-    chips.push([event(id)?.name ?? 'Event', { ...f, events: flip(f.events, id) }]);
+    chips.push([event(id)?.name ?? 'Chapter', { ...f, events: flip(f.events, id) }]);
   for (const n of f.people) chips.push([n, { ...f, people: flip(f.people, n) }]);
   for (const t of f.tags) chips.push([`#${t}`, { ...f, tags: flip(f.tags, t) }]);
   if (!chips.length) return null;

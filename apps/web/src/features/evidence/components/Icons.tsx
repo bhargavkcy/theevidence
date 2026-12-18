@@ -2,7 +2,8 @@ import type { CSSProperties } from 'react';
 
 const PATHS = {
   home: 'M3 10l9-7 9 7v11h-6v-7H9v7H3Z',
-  moments: 'M3 5h18v14H3zM10 9v6l5-3z',
+  // two stacked photos: Moments is an album of weeks
+  moments: 'M7 5h14v11M3 9h14v10H3zM3 16.5l4-3.5 4 3.5 2.5-2 3.5 3',
   search: 'M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0M15.5 15.5 21 21',
   heart: 'M12 20.5C-6 9 5-1.5 12 6.5c7-8 18 2.5 0 14Z',
   plus: 'M12 5v14M5 12h14',
@@ -11,9 +12,15 @@ const PATHS = {
   tag: 'M3 3h8l10 10-8 8L3 11zM7.5 7.5h.01',
   flag: 'M5 21V4h13l-3 4.5L18 13H5',
   folder: 'M3 6h7l2 2h9v11H3z',
+  // a winding path with where she is at the end
   journey:
-    'M4 4h4v4H4zM10 4h4v4h-4zM16 4h4v4h-4zM4 10h4v4H4zM10 10h4v4h-4zM16 10h4v4h-4zM4 16h4v4H4zM10 16h4v4h-4z',
+    'M4 20c4 0 7-1 7-4s-4-3-4-6 3-4 7-4h2M19 6m-1.8 0a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0-3.6 0',
   more: 'M5 12h.1M12 12h.1M19 12h.1',
+  chev: 'M9 6l6 6-6 6',
+  up: 'M7 14l5-5 5 5',
+  // a rounded square with a circle in it: the same shape as each space's tile
+  spaces: 'M8 4h8a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V8a4 4 0 0 1 4-4zM12 12m-2.6 0a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0-5.2 0',
+  menu: 'M4 7h16M4 12h16M4 17h16',
   close: 'M6 6l12 12M18 6 6 18',
   shuffle:
     'M3 6h3c3 0 5 3 6 6s3 6 6 6h3m-3-3 3 3-3 3M3 18h3c1.5 0 2.7-.8 3.7-2M14.3 8c1-1.2 2.2-2 3.7-2h3m-3-3 3 3-3 3',

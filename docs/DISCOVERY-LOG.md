@@ -4805,3 +4805,9 @@ The desktop build is running. I spotted two layout issues: “Little Moments” 
 I hid the lake memory and checked 45 random picks, 45 right-rail advances, and all 39 remaining weekly slides. It didn’t reappear. The layout also passed the overflow checks at five widths from 320 to 1440 pixels. I’ll record the revised decisions and leave the prototype on Home.
 
 </details>
+
+## Quick saves and product naming ? 18 December 2026
+
+The founder asked for the original space-specific posts, no session counters, random Remember this and immediate capture of Dad?s words without filing. [Revision 3](STEP-13B.md) records the prototype change. The browser check showed the untagged example in Quick saves and the weekly slideshow.
+
+The founder rejected the first naming shortlist and requested a new pass focused on spoken recommendations, easy recall and word of mouth. The Evidence remains the working name.

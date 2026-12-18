@@ -124,7 +124,12 @@ export function Pop({ spec, onClose }: { spec: PopSpec; onClose: () => void }) {
       )}
       <div className="poph">{spec.header}</div>
       <div className="popl" role="listbox" aria-label={spec.label}>
-        {rows.map((r, i) => (
+        {rows.map((r, i) => [
+          r.group && r.group !== rows[i - 1]?.group && (
+            <div key={`g:${r.group}`} className="popg" role="presentation">
+              {r.group}
+            </div>
+          ),
           <button
             key={r.key}
             type="button"
@@ -142,8 +147,8 @@ export function Pop({ spec, onClose }: { spec: PopSpec; onClose: () => void }) {
                 <Icon name="check" />
               </span>
             )}
-          </button>
-        ))}
+          </button>,
+        ])}
         {!rows.length && <p className="popempty">{spec.empty ?? 'Nothing here'}</p>}
       </div>
     </div>

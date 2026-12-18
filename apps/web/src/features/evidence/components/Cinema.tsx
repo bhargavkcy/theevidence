@@ -278,7 +278,11 @@ export function AskProof({ close }: { close: () => void }) {
       list: [...rest, best], // the strongest one comes last
       calm: true,
       end,
-      sub: 'You kept the evidence. It’s here whenever you need it.',
+      // Fewer than five is never her fault, and never an empty screen.
+      sub:
+        rest.length < 4
+          ? 'Every time someone says it, keep it here. It’ll be waiting next time.'
+          : 'You kept the evidence. It’s here whenever you need it.',
     });
   };
   return (
@@ -293,7 +297,7 @@ export function AskProof({ close }: { close: () => void }) {
         </h1>
         <p role="status">
           {none
-            ? 'Nothing kept for that one yet. Try another.'
+            ? 'Nothing kept for that one yet. When it happens, keep it here. Try another for now.'
             : 'Five things you kept, just as you kept them. Take as long as you like.'}
         </p>
         {NEEDS.map((n) => (

@@ -9,13 +9,18 @@ import {
   dayAt,
   dayOk,
   fullStamp,
+  gist,
   isoDay,
+  mondayOf,
   oneDay,
+  sameWeek,
+  stamp,
   type Mem,
 } from '../lib/memory';
 import { Body, QuietMark, SpaceName, useLabels } from './Cards';
 import { Icon, tint } from './Icons';
 import { openEvents, openMemoryMenu, openPeople, openTags } from './lists';
+import { playWeek } from './Pages';
 
 type Field = HTMLInputElement | HTMLTextAreaElement;
 /** Say what is wrong on the field itself, and stop saying it once she types. */
@@ -66,7 +71,7 @@ export function Modal({
   return (
     <dialog
       ref={ref}
-      aria-label={dialog.kind === 'event' ? 'Event' : 'Memory'}
+      aria-label={dialog.kind === 'event' ? 'Chapter' : 'Memory'}
       onCancel={(e) => {
         e.preventDefault();
         if (!dirty.current) close();
@@ -98,14 +103,16 @@ export function Modal({
 }
 
 function Reader({ m, edit, close }: { m: Mem; edit: () => void; close: () => void }) {
-  const { space, change, mem } = useEvidence();
+  const { space, change, mem, mems, open, play } = useEvidence();
+  // Only at the end of the memory, so it's there when she looks for it and never pushed at her.
+  const near = m.back ? sameWeek(m, mems) : [];
   const labels = useLabels(m);
-  const add = (icon: 'tag' | 'person' | 'flag', label: string, open: (a: HTMLElement) => void) => (
+  const add = (icon: 'tag' | 'person' | 'flag', label: string, show: (a: HTMLElement) => void) => (
     <button
       className="addtag"
       type="button"
       aria-haspopup="listbox"
-      onClick={(e) => open(e.currentTarget)}
+      onClick={(e) => show(e.currentTarget)}
     >
       <Icon name={icon} />
       {label}
@@ -130,7 +137,7 @@ function Reader({ m, edit, close }: { m: Mem; edit: () => void; close: () => voi
         {labels}
         {add('tag', 'Tag', (a) => openTags(a, m))}
         {add('person', 'Person', (a) => openPeople(a, m))}
-        {add('flag', 'Event', (a) =>
+        {add('flag', 'Chapter', (a) =>
           openEvents(
             a,
             `event:${m.id}`,
@@ -165,6 +172,30 @@ function Reader({ m, edit, close }: { m: Mem; edit: () => void; close: () => voi
           <Icon name="more" />
         </button>
       </div>
+      {near.length > 0 && (
+        <section className="around" aria-label="Around this time">
+          <div className="aroundhead">
+            <h3>Around this time</h3>
+            <button
+              className="link"
+              type="button"
+              onClick={() => {
+                close();
+                play(playWeek(mondayOf(m.when), [m, ...sameWeek(m, mems, Infinity)]));
+              }}
+            >
+              <Icon name="play" />
+              Play this week
+            </button>
+          </div>
+          {near.map((x) => (
+            <button key={x.id} type="button" onClick={() => open({ kind: 'read', id: x.id })}>
+              <span>{gist(x)}</span>
+              <time dateTime={x.day}>{stamp(x)}</time>
+            </button>
+          ))}
+        </section>
+      )}
     </div>
   );
 }
@@ -282,7 +313,7 @@ function EventForm({
     const b = single ? a : (to.current?.value ?? '');
     if (!n) return refuse(title.current, 'Give it a name.');
     if (events.some((x) => x.id !== ev?.id && x.name.toLowerCase() === n.toLowerCase()))
-      return refuse(title.current, 'You already have an event with this name.');
+      return refuse(title.current, 'You already have a chapter with this name.');
     if (!dayOk(a)) return refuse(from.current, 'Pick a day up to today.');
     if (b && (!dayOk(b) || b < a)) return refuse(to.current, 'It can’t end before it starts.');
     const next: EventRecord = {
@@ -299,7 +330,7 @@ function EventForm({
   };
   return (
     <form className="reader editform" onSubmit={save}>
-      <h2 className="ptitle">{ev ? 'Edit this event' : 'Name an event'}</h2>
+      <h2 className="ptitle">{ev ? 'Edit this chapter' : 'Name a chapter'}</h2>
       <label>
         Name
         <input

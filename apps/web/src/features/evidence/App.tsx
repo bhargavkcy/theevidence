@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { ROUTES, type ShellOverlay } from '@evidence/config';
 import { DEVICE_ONLY } from '@/lib/device-only';
 import { isInNativeApp, onNativeMessage, sendToNative } from '@/features/native-bridge/bridge';
@@ -37,11 +38,14 @@ import {
   type PostDraft,
 } from './lib/draft';
 import { uid } from './lib/format';
+import { exifDate } from './lib/images';
 import { changeLibrary, forgetLibrary, getLibrary, loadLibrary, useLibrary } from './lib/library';
 import { withExtra, type Extra } from './lib/library-schema';
 import {
   cleanName,
   dateOf,
+  dayAt,
+  dayOk,
   flip,
   isoDay,
   isoTime,
@@ -55,7 +59,7 @@ import {
   type Mem,
 } from './lib/memory';
 import { loadSamples, unloadSamples } from './lib/samples';
-import { resetSettings, setSettings, useSettings } from './lib/settings';
+import { getSettings, resetSettings, setSettings, useSettings } from './lib/settings';
 import { useStore } from './lib/store';
 import type { Post } from './lib/types';
 
@@ -122,6 +126,7 @@ export default function App({ initialOverlay = null }: AppProps) {
   const store = useStore();
   const { posts, ready, loadError, create, update, refresh, removeSamples } = store;
   const settings = useSettings();
+  const sideHidden = settings.sideHidden;
   const library = useLibrary();
   const [libraryState, setLibraryState] = useState<'loading' | 'ok' | 'failed'>('loading');
   const [locked, setLocked] = useState(!!settings.lockHash);
@@ -212,14 +217,20 @@ export default function App({ initialOverlay = null }: AppProps) {
 
   /* ---------- Moving around ---------- */
   const show = useCallback((v: View, top: number, carry: boolean) => {
-    const space = pageSpace(v);
-    if (!getDraft().picked && !carry) setDraft({ space });
-    nextScroll.current = top;
-    setDone(null);
-    setFresh(null);
-    setPlaces(false);
-    setPopSpec(null);
-    setView(v);
+    const apply = () => {
+      const space = pageSpace(v);
+      if (!getDraft().picked && !carry) setDraft({ space });
+      nextScroll.current = top;
+      setDone(null);
+      setFresh(null);
+      setPlaces(false);
+      setPopSpec(null);
+      setView(v);
+    };
+    // Pages cross-fade while the sidebar stays still; nothing moves with reduced motion.
+    if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+      document.startViewTransition(() => flushSync(apply));
+    else apply();
   }, []);
   const go = useCallback<Evidence['go']>(
     (v, { carry = false, replace = false } = {}) => {
@@ -329,7 +340,7 @@ export default function App({ initialOverlay = null }: AppProps) {
     setFresh(id);
     if (kept.warning) say(kept.warning);
     else if (!detailed)
-      say('Posted, but its time, space and event couldn’t be saved. Edit it to add them.');
+      say('Posted, but its time, space and chapter couldn’t be saved. Edit it to add them.');
     else if (page !== 'post' && !welcome) {
       if (d.when)
         say(
@@ -419,6 +430,16 @@ export default function App({ initialOverlay = null }: AppProps) {
     );
     void change(id, { quiet: true });
   };
+  /** A person or a chapter kept out: every memory with them, at once, with one Undo. */
+  const quietenAll = (ids: string[], what: string) => {
+    const now = ids.filter((id) => byId.get(id)?.quiet === false);
+    if (!now.length) return;
+    say(
+      `Memories ${what} won’t come back on their own. You can still find them.`,
+      chip('Undo', () => now.forEach((id) => void live.current?.change(id, { quiet: false }))),
+    );
+    now.forEach((id) => void change(id, { quiet: true }));
+  };
   const remove = async (id: string) => {
     const was = getLibrary().extras[id];
     try {
@@ -454,12 +475,27 @@ export default function App({ initialOverlay = null }: AppProps) {
       say('A memory can hold up to 50 photos.');
       return;
     }
+    const first = !getDraft().photos.length;
     setDraft({
       photos: [
         ...getDraft().photos,
         ...photos.map((file) => ({ file, url: URL.createObjectURL(file) })),
       ],
     });
+    // The first photo's own date fills the day she hasn't set. A photo that doesn't say leaves it at now.
+    const [lead] = photos;
+    if (first && lead && !getDraft().when)
+      void lead
+        .slice(0, 256 * 1024)
+        .arrayBuffer()
+        .then((buf) => {
+          const taken = exifDate(buf);
+          if (!taken || getDraft().when || !dayOk(taken.day) || taken.day === isoDay(new Date()))
+            return;
+          const time = dayAt(taken.day, taken.time) <= new Date() ? taken.time : '';
+          setDraft({ when: { day: taken.day, time, night: false } });
+        })
+        .catch(() => undefined);
     if (welcome) return;
     if (!document.querySelector('[data-composer]')) {
       setDone(null);
@@ -505,12 +541,53 @@ export default function App({ initialOverlay = null }: AppProps) {
     change,
     move,
     quieten,
+    quietenAll,
     remove: (id) => void remove(id),
     saveSpace: (id, patch) =>
       saveLibrary((lib) => ({
         ...lib,
         spaces: ownSpaces(lib).map((s) => (s.id === id ? { ...s, ...patch } : s)),
       })),
+    removeSpace: (id) => {
+      const it = spaces.find((x) => x.id === id);
+      if (!it || spaces.length === 1) return;
+      const held = mems.filter((m) => m.space === id).map((m) => m.id);
+      const lib0 = ownSpaces(getLibrary());
+      const at0 = lib0.findIndex((x) => x.id === id);
+      const was = lib0[at0];
+      const next = lib0[at0 + 1]?.id;
+      saveLibrary((lib) => ({ ...lib, spaces: ownSpaces(lib).filter((x) => x.id !== id) }));
+      held.forEach((m) => void change(m, { space: null }));
+      if (view === `space:${id}`) go('home', { replace: true });
+      say(
+        held.length
+          ? `Deleted “${it.name}”. Its memories are still here.`
+          : `Deleted “${it.name}”.`,
+        chip('Undo', () => {
+          // put back only this space, where it was, so other changes since stay
+          void changeLibrary((lib) => {
+            const list = ownSpaces(lib).filter((x) => x.id !== id);
+            if (!was) return lib;
+            const at = list.findIndex((x) => x.id === next);
+            list.splice(at < 0 ? list.length : at, 0, was);
+            return { ...lib, spaces: list };
+          });
+          held.forEach((m) => void live.current?.change(m, { space: id }));
+        }),
+      );
+    },
+    moveSpace: (id, before) =>
+      saveLibrary((lib) => {
+        const list = ownSpaces(lib);
+        const it = list.find((s) => s.id === id);
+        if (!it || id === before) return lib;
+        const rest = list.filter((s) => s !== it);
+        const at = before ? rest.findIndex((s) => s.id === before) : -1;
+        return {
+          ...lib,
+          spaces: at < 0 ? [...rest, it] : [...rest.slice(0, at), it, ...rest.slice(at)],
+        };
+      }),
     newSpace: () => {
       const id = `s${uid()}`;
       saveLibrary((lib) => ({
@@ -630,7 +707,28 @@ export default function App({ initialOverlay = null }: AppProps) {
       if (getDraft().photos.length) e.preventDefault();
     };
     const key = (e: KeyboardEvent) => {
-      if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'k' || state.current.busy) return;
+      if (state.current.busy) return;
+      const mod = e.metaKey || e.ctrlKey;
+      if (mod && e.key === '\\') {
+        e.preventDefault();
+        setSettings({ sideHidden: !getSettings().sideHidden });
+        return;
+      }
+      const typing = (e.target as Element | null)?.closest?.(
+        'input,textarea,select,[contenteditable]',
+      );
+      if (
+        !mod &&
+        !e.altKey &&
+        e.key.toLowerCase() === 'n' &&
+        !typing &&
+        !document.querySelector('.pop')
+      ) {
+        e.preventDefault();
+        live.current?.go('post');
+        return;
+      }
+      if (!mod || e.key.toLowerCase() !== 'k') return;
       e.preventDefault();
       live.current?.go('search');
       requestAnimationFrame(() => document.getElementById('q')?.focus());
@@ -872,7 +970,7 @@ export default function App({ initialOverlay = null }: AppProps) {
       >
         Skip to your memories
       </a>
-      <div className="app" inert={covered}>
+      <div className={`app${sideHidden ? ' noside' : ''}`} inert={covered}>
         <Sidebar signOut={signOut} />
         <main className={here ? 'tinted' : ''} style={here ? tint(here.c) : {}}>
           <PhoneHeader openPlaces={() => setPlaces(true)} />

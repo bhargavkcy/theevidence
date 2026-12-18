@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { DEVICE_ONLY } from '@/lib/device-only';
 import { isInNativeApp } from '@/features/native-bridge/bridge';
 import { useEvidence, type View } from '../lib/context';
 import { MOD } from '../lib/format';
 import { COLOURS, type Space } from '../lib/memory';
-import { useSettings } from '../lib/settings';
+import { setSettings, useSettings } from '../lib/settings';
 import { Dot, Icon, Mark, tint, type IconName } from './Icons';
 
 const initial = (name: string) => [...name.trim()][0]?.toUpperCase() ?? '♥';
@@ -15,12 +15,14 @@ function NavItem({
   icon,
   label,
   className = '',
+  title,
   children,
 }: {
   v: View;
   icon: IconName;
   label: string;
   className?: string;
+  title?: string | undefined;
   children?: ReactNode;
 }) {
   const { view, go } = useEvidence();
@@ -28,6 +30,7 @@ function NavItem({
     <button
       type="button"
       className={className}
+      title={title}
       aria-current={view === v ? 'page' : undefined}
       onClick={() => go(v)}
     >
@@ -68,7 +71,14 @@ export function SpaceMenuButton({
 }
 
 function SpaceMenu({ s, at, close }: { s: Space; at: DOMRect; close: () => void }) {
-  const { saveSpace } = useEvidence();
+  const { saveSpace, removeSpace, mems, spaces } = useEvidence();
+  const [asking, setAsking] = useState(false);
+  const holds = mems.some((m) => m.space === s.id);
+  const last = spaces.length === 1;
+  const remove = () => {
+    close();
+    removeSpace(s.id);
+  };
   const box = useRef<HTMLDivElement>(null);
   const name = useRef<HTMLInputElement>(null);
   const done = useRef(close);
@@ -133,22 +143,107 @@ function SpaceMenu({ s, at, close }: { s: Space; at: DOMRect; close: () => void 
           />
         ))}
       </div>
+      <hr className="mrule" />
+      {asking ? (
+        <div className="mconfirm" role="alert">
+          <p>Delete “{s.name}”? Its memories stay. They just won’t be in a space.</p>
+          <div>
+            <button className="btn ghost" type="button" onClick={() => setAsking(false)}>
+              Keep it
+            </button>
+            <button className="btn danger" type="button" onClick={remove}>
+              Delete
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button
+          className="mdelete"
+          type="button"
+          disabled={last}
+          title={last ? 'Keep at least one space.' : undefined}
+          onClick={() => (holds ? setAsking(true) : remove())}
+        >
+          <Icon name="trash" />
+          Delete space
+        </button>
+      )}
     </div>
   );
 }
 
-/** Shared by the sidebar and the phone's spaces sheet. */
-function Spaces() {
-  const { spaces, view, go, newSpace } = useEvidence();
+/** Shared by the sidebar and the phone's spaces sheet. Folded, only the space she is on shows. */
+function Spaces({ folded = false, add = true }: { folded?: boolean; add?: boolean }) {
+  const { spaces, view, go, newSpace, moveSpace } = useEvidence();
+  const [drag, setDrag] = useState<string | null>(null);
+  const [mark, setMark] = useState<{ id: string; after: boolean } | null>(null);
+  const shown = folded ? spaces.filter((s) => view === `space:${s.id}`) : spaces;
+  const isSpace = (e: DragEvent) => e.dataTransfer.types.includes('text/x-space');
+  const refocus = (id: string) =>
+    requestAnimationFrame(() =>
+      document.querySelector<HTMLElement>(`.side [data-space-drop="${id}"]`)?.focus(),
+    );
   return (
     <>
-      {spaces.map((s) => (
-        <div className="sitem" key={s.id}>
+      {shown.map((s, i) => (
+        <div
+          className={`sitem${drag === s.id ? ' lifted' : ''}${mark?.id === s.id ? (mark.after ? ' dropafter' : ' dropbefore') : ''}`}
+          key={s.id}
+          style={tint(s.c)}
+          onDragOver={(e) => {
+            if (!isSpace(e)) return;
+            e.preventDefault();
+            const r = e.currentTarget.getBoundingClientRect();
+            setMark({ id: s.id, after: e.clientY > r.top + r.height / 2 });
+          }}
+          onDragLeave={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setMark(null);
+          }}
+          onDrop={(e) => {
+            const id = e.dataTransfer.getData('text/x-space');
+            if (!id || !mark) return;
+            e.preventDefault();
+            moveSpace(id, mark.after ? (spaces[i + 1]?.id ?? null) : s.id);
+            setMark(null);
+          }}
+        >
           <button
             type="button"
+            draggable={!folded}
             data-space-drop={s.id}
             aria-current={view === `space:${s.id}` ? 'page' : undefined}
+            aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
             onClick={() => go(`space:${s.id}`)}
+            onDragStart={(e) => {
+              e.dataTransfer.setData('text/x-space', s.id);
+              e.dataTransfer.effectAllowed = 'move';
+              setDrag(s.id);
+            }}
+            onDragEnd={() => {
+              setDrag(null);
+              setMark(null);
+            }}
+            // Right-click opens the same menu as the ⋯, as it would in any Mac sidebar.
+            onContextMenu={(e) => {
+              e.preventDefault();
+              e.currentTarget.parentElement
+                ?.querySelector<HTMLElement>('[data-space-menu]')
+                ?.click();
+            }}
+            // The full name, only when it doesn't fit.
+            onPointerEnter={(e) => {
+              const n = e.currentTarget.querySelector('.sname');
+              e.currentTarget.title = n && n.scrollWidth > n.clientWidth ? s.name : '';
+            }}
+            onKeyDown={(e) => {
+              if (!e.altKey || folded || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+              e.preventDefault();
+              const up = e.key === 'ArrowUp';
+              const before = up ? spaces[i - 1]?.id : (spaces[i + 2]?.id ?? null);
+              if (before === undefined || (!up && i === spaces.length - 1)) return;
+              moveSpace(s.id, before);
+              refocus(s.id);
+            }}
           >
             <Dot c={s.c} />
             <span className="sname">{s.name}</span>
@@ -158,10 +253,12 @@ function Spaces() {
           </SpaceMenuButton>
         </div>
       ))}
-      <button type="button" style={{ color: 'var(--ink-3)' }} onClick={newSpace}>
-        <Icon name="plus" />
-        <span>New space</span>
-      </button>
+      {!folded && add && (
+        <button type="button" className="newspace" onClick={newSpace}>
+          <Icon name="plus" />
+          <span>New space</span>
+        </button>
+      )}
     </>
   );
 }
@@ -181,9 +278,15 @@ const Brand = () => {
   );
 };
 
+export const THEMES = [
+  ['light', 'Day'],
+  ['dark', 'Night'],
+  ['system', 'Auto'],
+] as const;
+
 export function Sidebar({ signOut }: { signOut: () => Promise<void> }) {
-  const { name } = useSettings();
-  const { talk } = useEvidence();
+  const { name, spacesFolded, appearance, sideHidden: thin } = useSettings();
+  const { go, view, newSpace } = useEvidence();
   const [menu, setMenu] = useState(false);
   const me = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -195,66 +298,145 @@ export function Sidebar({ signOut }: { signOut: () => Promise<void> }) {
     document.addEventListener('pointerdown', away);
     return () => document.removeEventListener('pointerdown', away);
   }, [menu]);
+  const pick = (run: () => void) => () => {
+    setMenu(false);
+    run();
+  };
   return (
     <aside className="side" aria-label="Sidebar">
-      <Brand />
-      <nav className="nav" aria-label="Main">
-        <NavItem v="post" icon="plus" label="Post" className="postnav" />
-        <NavItem v="home" icon="home" label="Home" />
-        <NavItem v="moments" icon="moments" label="Moments" />
-        <NavItem v="search" icon="search" label="Search">
-          <kbd>{MOD === '⌘' ? '⌘K' : 'Ctrl K'}</kbd>
-        </NavItem>
-        <NavItem v="fav" icon="heart" label="Favourites" />
-        <div className="label">Spaces</div>
-        <Spaces />
+      <div className="stop">
+        <Brand />
+        <button
+          className="sidetoggle"
+          type="button"
+          aria-label={thin ? 'Open the sidebar' : 'Make the sidebar thin'}
+          aria-expanded={!thin}
+          title={`${thin ? 'Open the sidebar' : 'Make the sidebar thin'} · ${MOD} \\`}
+          onClick={() => setSettings({ sideHidden: !thin })}
+        >
+          <Icon name="menu" />
+        </button>
+        <nav className="nav" aria-label="Main">
+          <NavItem v="post" icon="plus" label="Post" className="postnav" title="Post · N" />
+          <NavItem v="home" icon="home" label="Home" title={thin ? 'Home' : undefined} />
+          <NavItem
+            v="fav"
+            icon="heart"
+            label="Favourites"
+            title={thin ? 'Favourites' : undefined}
+          />
+          <NavItem v="search" icon="search" label="Search" title={thin ? 'Search' : undefined}>
+            <kbd>{MOD === '⌘' ? '⌘K' : 'Ctrl K'}</kbd>
+          </NavItem>
+          <NavItem
+            v="moments"
+            icon="moments"
+            label="Moments"
+            title={thin ? 'Moments' : undefined}
+          />
+        </nav>
+      </div>
+      <nav className="nav spaces" aria-label="Spaces">
+        <div className="sidehead">
+          <button
+            type="button"
+            className="label"
+            aria-expanded={thin ? false : !spacesFolded}
+            title={thin ? 'Spaces' : undefined}
+            onClick={() =>
+              setSettings(
+                thin ? { sideHidden: false, spacesFolded: false } : { spacesFolded: !spacesFolded },
+              )
+            }
+          >
+            <Icon name="spaces" />
+            <span>Spaces</span>
+            <Icon name="chev" />
+          </button>
+          <button
+            type="button"
+            className="sadd"
+            aria-label="New space"
+            title="New space"
+            onClick={newSpace}
+          >
+            <Icon name="plus" />
+          </button>
+        </div>
+        <Spaces folded={spacesFolded} add={false} />
       </nav>
       <div className="spacer" />
-      <nav className="nav nav2" aria-label="You">
-        <NavItem v="journey" icon="journey" label="Your journey" />
-        <NavItem v="settings" icon="settings" label="Settings" />
-      </nav>
-      <div
-        ref={me}
-        onKeyDown={(e) => {
-          if (e.key === 'Escape') setMenu(false);
-        }}
-      >
-        <button
-          className="me"
-          type="button"
-          aria-haspopup="menu"
-          aria-expanded={menu}
-          onClick={() => setMenu(!menu)}
+      <div className="sbottom">
+        <div
+          ref={me}
+          className="mewrap"
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') setMenu(false);
+          }}
         >
-          <span className="avatar">{initial(name)}</span>
-          <span className="sname" style={{ flex: 1 }}>
-            {name || 'You'}
-            <small>Only you can see this</small>
-          </span>
-          <Icon name="more" />
-        </button>
-        {menu && (
-          <div className="menu" role="menu">
-            <button
-              role="menuitem"
-              type="button"
-              onClick={() => {
-                setMenu(false);
-                talk();
-              }}
-            >
-              <Icon name="help" />
-              Need to talk to someone?
-            </button>
-            {!DEVICE_ONLY && (
-              <button role="menuitem" type="button" onClick={() => void signOut()}>
-                <Icon name="out" />
-                Sign out
+          <button
+            className={`me${view === 'journey' || view === 'settings' ? ' here' : ''}`}
+            type="button"
+            aria-haspopup="menu"
+            aria-expanded={menu}
+            aria-label={thin ? `${name || 'You'}: appearance, your journey, settings` : undefined}
+            onClick={() => setMenu(!menu)}
+          >
+            <span className="avatar">{initial(name)}</span>
+            <span className="sname" style={{ flex: 1 }}>
+              {name || 'You'}
+              <small>Only you can see this</small>
+            </span>
+            <Icon name="up" />
+          </button>
+          {menu && (
+            <div className="menu" role="menu" aria-label="You">
+              <div className="mrow" role="group" aria-label="Appearance">
+                <span>Appearance</span>
+                <div className="seg">
+                  {THEMES.map(([k, label]) => (
+                    <button
+                      key={k}
+                      role="menuitemradio"
+                      type="button"
+                      aria-checked={appearance === k}
+                      onClick={() => setSettings({ appearance: k })}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <button
+                role="menuitem"
+                type="button"
+                aria-current={view === 'journey' ? 'page' : undefined}
+                onClick={pick(() => go('journey'))}
+              >
+                <Icon name="journey" />
+                Your journey
               </button>
-            )}
-          </div>
-        )}
+              <button
+                role="menuitem"
+                type="button"
+                aria-current={view === 'settings' ? 'page' : undefined}
+                onClick={pick(() => go('settings'))}
+              >
+                <Icon name="settings" />
+                Settings
+              </button>
+              {!DEVICE_ONLY && (
+                <>
+                  <hr />
+                  <button role="menuitem" type="button" onClick={() => void signOut()}>
+                    <Icon name="out" />
+                    Sign out
+                  </button>
+                </>
+              )}
+            </div>
+          )}
+        </div>
       </div>
     </aside>
   );

@@ -4,6 +4,12 @@ export interface Settings {
   appearance: 'system' | 'light' | 'dark';
   /** 'Remember this?' on Home. */
   moments: boolean;
+  /** Pip on Home. Some people would rather not have a panda. */
+  pip: boolean;
+  /** The Spaces list in the sidebar is folded away. */
+  spacesFolded: boolean;
+  /** The whole sidebar is hidden (⌘\ or Ctrl+\). */
+  sideHidden: boolean;
   onboarded: boolean;
   /** The examples were put in once, so removing them is final. Used only with no backend. */
   examples: boolean;
@@ -21,6 +27,9 @@ const OLD_KEY = 'evidence.settings.v1';
 const DEFAULTS: Settings = {
   appearance: 'light',
   moments: true,
+  pip: true,
+  spacesFolded: false,
+  sideHidden: false,
   onboarded: false,
   examples: false,
   name: '',
@@ -75,6 +84,8 @@ export function resetSettings() {
   }
   subs.forEach((f) => f());
 }
+
+export const getSettings = () => state;
 
 export function useSettings(): Settings {
   return useSyncExternalStore(

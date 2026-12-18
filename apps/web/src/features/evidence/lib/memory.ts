@@ -304,9 +304,67 @@ export const passes = (m: Mem, f: Filter, events: EventRecord[]) =>
   (!f.people.length || f.people.some((n) => m.people.includes(n))) &&
   (!f.tags.length || f.tags.some((t) => m.tags.includes(t)));
 
+/** The memories a page holds before its own filter. */
+export function pageMems(view: string, mems: Mem[]): Mem[] {
+  if (view === 'fav') return mems.filter((m) => m.fav);
+  if (view === 'moments') return mems.filter((m) => m.back);
+  if (view.startsWith('space:')) return mems.filter((m) => m.space === view.slice(6));
+  return mems;
+}
+
+const byUse = (keys: string[]) => {
+  const count = new Map<string, number>();
+  for (const k of keys) count.set(k, (count.get(k) ?? 0) + 1);
+  return [...count].sort((a, b) => b[1] - a[1]).map(([k]) => k);
+};
+const keep = (list: string[], picked: string[]) => [
+  ...list,
+  ...picked.filter((x) => !list.includes(x)),
+];
+
+/**
+ * What a page's filter offers: only what its own memories hold, most used first.
+ * A choice already picked stays, so it can always be taken off. A switch that
+ * would change nothing (every memory has photos, say) isn't offered.
+ */
+export function filterChoices(base: Mem[], f: Filter, events: EventRecord[]) {
+  const photos = base.filter((m) => m.images.length).length;
+  return {
+    fav: f.fav || base.some((m) => m.fav),
+    kinds: (['photos', 'words'] as const).filter(
+      (k) => f.kind === k || (photos > 0 && photos < base.length),
+    ),
+    spaces: keep(byUse(base.flatMap((m) => (m.space ? [m.space] : []))), f.spaces),
+    events: keep(
+      byUse(base.flatMap((m) => events.filter((e) => inEvent(m, e)).map((e) => e.id))),
+      f.events,
+    ),
+    people: keep(byUse(base.flatMap((m) => m.people)), f.people),
+    tags: keep(topTags(base), f.tags),
+  };
+}
+
 /** How long a slide stays: long enough to read, 8 to 14 seconds. */
 export const readMs = (m: Mem) =>
   Math.min(14000, Math.max(8000, 4000 + (m.title + m.text).length * 45));
+
+/**
+ * Weeks that hold a memory she kept out of Moments. Nothing from those weeks comes back on its
+ * own, so a good memory never brings the hard one with it ("one year ago this week").
+ */
+export const heldWeeks = (mems: Mem[]) =>
+  new Set(mems.filter((m) => !m.back).map((m) => weekKey(m.when)));
+
+/** Memories from the same week as this one, nearest in time first, never the held ones. */
+export const sameWeek = (m: Mem, mems: Mem[], n = 3) =>
+  mems
+    .filter((x) => x.id !== m.id && x.back && weekKey(x.when) === weekKey(m.when))
+    .sort(
+      (a, b) =>
+        Math.abs(a.when.getTime() - m.when.getTime()) -
+        Math.abs(b.when.getTime() - m.when.getTime()),
+    )
+    .slice(0, n);
 
 /** Her tags, the most used first. */
 export function topTags(mems: Mem[]): string[] {

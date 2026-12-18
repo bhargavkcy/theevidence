@@ -3,11 +3,13 @@ import { now, useEvidence } from '../lib/context';
 import {
   bucket,
   gist,
+  heldWeeks,
+  inEvent,
   monthYear,
   newestFirst,
-  readMs,
   sizeOf,
   stamp,
+  weekKey,
   type Mem,
 } from '../lib/memory';
 import { useSettings } from '../lib/settings';
@@ -20,6 +22,8 @@ import { Empty, FilterBar, FilterButton, MonthHead } from './Page';
 import { Pip } from './Pip';
 
 const DAY = 864e5;
+/** Each Remember this? slide stays this long, then the next slides in. */
+const SLIDE_MS = 5000;
 
 /* ---------- Remember this? Up to ten older memories, sliding on by themselves ---------- */
 let kept: string[] | null = null; // the same ten for the whole visit
@@ -35,7 +39,10 @@ const nearToday = (m: Mem) => {
 
 /** Days from this week in past years come first; the rest are random. One memory a day. */
 function tenOlder(mems: Mem[], again = false): Mem[] {
-  const pool = mems.filter((m) => m.back && Date.now() - m.when.getTime() > 30 * DAY);
+  const held = heldWeeks(mems);
+  const pool = mems.filter(
+    (m) => m.back && Date.now() - m.when.getTime() > 30 * DAY && !held.has(weekKey(m.when)),
+  );
   // The ones already picked stay, unless they can no longer come back; new ones fill the gaps.
   const still = again ? [] : (kept ?? []).flatMap((id) => pool.find((m) => m.id === id) ?? []);
   if (still.length === 10) return still;
@@ -61,22 +68,26 @@ function whyNow(m: Mem): string {
 const wordsOf = (m: Mem) => (m.type === 'quote' ? `“${m.text}”` : m.title || m.text);
 
 function Remember({ list, again }: { list: Mem[]; again: () => void }) {
-  const { space, open, pop, play, quieten } = useEvidence();
+  const { space, open, pop, play, quieten, quietenAll, event } = useEvidence();
   const still = useStill();
   const ref = useRef<HTMLElement>(null);
   const [i, setI] = useState(at);
   const [paused, setPaused] = useState(false);
+  const [out, setOut] = useState<number | null>(null); // the one sliding away
   const n = i % list.length;
   const m = list[n];
   const show = (to: number) => {
+    setOut(n);
     at = (to + list.length) % list.length;
     setI(at);
   };
 
-  // Each stays long enough to read. It holds while hovered, focused, paused or its menu is open.
+  // By id: the list is rebuilt on every redraw, and that mustn't restart the count.
+  const shown = m?.id;
+  // Each stays 5 seconds. It holds while hovered, focused, paused or its menu is open.
   useEffect(() => {
-    if (still || !m || list.length < 2) return;
-    let left = readMs(m);
+    if (still || !shown || list.length < 2) return;
+    let left = SLIDE_MS;
     const t = setInterval(() => {
       const el = ref.current;
       if (
@@ -90,12 +101,13 @@ function Remember({ list, again }: { list: Mem[]; again: () => void }) {
         return;
       left -= 1000;
       if (left <= 0) {
+        setOut(n);
         at = (n + 1) % list.length;
         setI(at);
       }
     }, 1000);
     return () => clearInterval(t);
-  }, [list.length, m, n, paused, still]);
+  }, [list.length, shown, n, paused, still]);
 
   if (!m) return null;
   const menu = (anchor: HTMLElement) =>
@@ -106,6 +118,30 @@ function Remember({ list, again }: { list: Mem[]; again: () => void }) {
       header: 'This slideshow',
       rows: () => [
         actionRow('not', 'eyeoff', 'Not this one', () => quieten(m.id)),
+        ...m.people.slice(0, 1).map((p) =>
+          actionRow('notwho', 'person', `Not memories with ${p}`, () =>
+            quietenAll(
+              now()
+                .mems.filter((x) => x.people.includes(p))
+                .map((x) => x.id),
+              `with ${p}`,
+            ),
+          ),
+        ),
+        ...[event(m.ev)].flatMap((e) =>
+          e
+            ? [
+                actionRow('notev', 'flag', `Not from ${e.name}`, () =>
+                  quietenAll(
+                    now()
+                      .mems.filter((x) => inEvent(x, e))
+                      .map((x) => x.id),
+                    `from ${e.name}`,
+                  ),
+                ),
+              ]
+            : [],
+        ),
         actionRow('others', 'shuffle', 'Pick ten others', again),
         actionRow('full', 'play', 'Watch full screen', () =>
           play({
@@ -143,11 +179,20 @@ function Remember({ list, again }: { list: Mem[]; again: () => void }) {
         return (
           <div
             key={x.id}
-            className={`rslide${photo ? '' : ' textonly'}${j === n ? ' on' : ''}`}
+            className={`rslide${photo ? '' : ' textonly'}${j === n ? ' on' : j === out ? ' out' : ''}`}
             style={tint(space(x.space)?.c)}
             aria-hidden={j !== n}
           >
-            {photo && <Photo im={photo} alt="" />}
+            {photo && (
+              <>
+                <span className="rblur">
+                  <Photo im={photo} alt="" />
+                </span>
+                <span className="rpic">
+                  <Photo im={photo} alt="" />
+                </span>
+              </>
+            )}
             <div className="rbody">
               <span className={`serif ${sizeOf(wordsOf(x))}`}>{wordsOf(x)}</span>
               {x.from && <small>— {x.from}</small>}
@@ -197,9 +242,21 @@ function Remember({ list, again }: { list: Mem[]; again: () => void }) {
   );
 }
 
+/** The way in for a hard day, when Pip isn't there to offer it. */
+function ProofDoor() {
+  const { ask } = useEvidence();
+  return (
+    <button className="door quietdoor" type="button" onClick={ask}>
+      <Icon name="quote" />
+      <span>Hard day? Ask for proof</span>
+      <Icon name="next" />
+    </button>
+  );
+}
+
 /** Phone: the slideshow becomes one real memory to open, with the way in for hard days under it. */
 function Doors({ list }: { list: Mem[] }) {
-  const { space, play, ask } = useEvidence();
+  const { space, play } = useEvidence();
   const [m] = list;
   const photo = m?.images[0];
   return (
@@ -221,18 +278,14 @@ function Doors({ list }: { list: Mem[] }) {
           <Icon name="next" />
         </button>
       )}
-      <button className="door quietdoor" type="button" onClick={ask}>
-        <Icon name="quote" />
-        <span>Hard day? Ask for proof</span>
-        <Icon name="next" />
-      </button>
+      <ProofDoor />
     </div>
   );
 }
 
 export function Home() {
   const { mems, filtered } = useEvidence();
-  const { moments } = useSettings();
+  const { moments, pip } = useSettings();
   const phone = useMedia('(max-width:900px)');
   const [, redraw] = useState(0);
   const older = moments ? tenOlder(mems) : [];
@@ -276,7 +329,7 @@ export function Home() {
                 }}
               />
             )}
-            <Pip />
+            {pip ? <Pip /> : <ProofDoor />}
           </aside>
         )}
       </div>

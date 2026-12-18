@@ -60,6 +60,7 @@ export function Welcome({ done }: { done: () => void }) {
         </div>
       ) : (
         <div className="stage">
+          <p className="promise">Keep the good things. Have proof on the hard days.</p>
           <h1>What’s one thing worth keeping?</h1>
           <p>A kind message, a photo, a small win. Only you will ever see it.</p>
           <textarea

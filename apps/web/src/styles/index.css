@@ -219,13 +219,38 @@ svg.i {
 .side {
   position: sticky;
   top: 0;
+  z-index: 5;
   height: 100svh;
   display: flex;
   flex-direction: column;
   padding: 20px 14px 14px;
   border-right: 1px solid var(--line);
   background: var(--side);
-  overflow-y: auto;
+  view-transition-name: side;
+}
+/* nothing in the sidebar scrolls: it stays still while the page changes beside it */
+::view-transition-group(side),
+::view-transition-new(side) {
+  animation: none;
+}
+::view-transition-old(side) {
+  display: none;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.18s;
+  animation-timing-function: var(--ease-out);
+}
+.stop {
+  position: relative;
+  flex: none;
+}
+.side .spacer {
+  flex: 1;
+  min-height: 12px;
+}
+.sbottom {
+  flex: none;
 }
 .brand {
   display: flex;
@@ -234,6 +259,14 @@ svg.i {
   padding: 4px 10px 20px;
   font: 500 22px/1 var(--display);
   letter-spacing: -0.015em;
+}
+.side .brand {
+  padding: 6px 44px 6px 10px;
+  margin-bottom: 8px;
+  transition: background 0.15s;
+}
+.side .brand:hover {
+  background: var(--sunk);
 }
 .mark {
   width: 30px;
@@ -249,8 +282,30 @@ svg.i {
   fill: #ff8fa5;
   stroke: none;
 }
-[data-theme='night'] .mark svg {
+[data-theme="night"] .mark svg {
   fill: #c2324f;
+}
+/* ☰ makes the sidebar thin or opens it again. Always there. */
+.sidetoggle {
+  position: absolute;
+  top: 5px;
+  right: 2px;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  color: var(--ink-2);
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.sidetoggle:hover {
+  background: var(--sunk);
+  color: var(--ink);
+}
+.app {
+  transition: grid-template-columns 0.22s var(--ease-out);
 }
 .nav {
   display: flex;
@@ -277,10 +332,19 @@ svg.i {
   background: var(--sunk);
   color: var(--ink);
 }
-.nav button[aria-current='page'] {
+.nav button:not(.postnav):active {
+  background: var(--line);
+}
+.nav button[aria-current="page"] {
   background: var(--rose-wash);
   color: var(--rose);
   font-weight: 600;
+}
+/* an icon is a step quieter than its word; hover and the current page bring it level */
+.nav
+  button:not(.postnav):not(.sdots):not([aria-current="page"]):not(:hover)
+  > svg.i {
+  color: var(--ink-3);
 }
 .nav .postnav {
   background: var(--rose);
@@ -290,25 +354,92 @@ svg.i {
   min-height: 44px;
 }
 .nav .postnav:hover,
-.nav .postnav[aria-current='page'] {
+.nav .postnav[aria-current="page"] {
   background: var(--rose-hover);
   color: var(--on-rose);
 }
 .nav kbd {
   margin-left: auto;
-  font: 500 12px var(--body);
+  font: 500 11.5px var(--body);
+  font-variant-numeric: tabular-nums;
   color: var(--ink-3);
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 1px 6px;
+  background: var(--sunk);
+  border-radius: 4px;
+  padding: 2px 6px;
+}
+/* Spaces: a heading row in the icon column (the tile icon, + to add), then the spaces as small colour tiles */
+.nav.spaces {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.sidehead {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-right: 2px;
 }
 .nav .label {
-  font: 600 13.5px var(--body);
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 36px;
+  padding: 7px 10px;
+  font: 600 13.5px/22px var(--body);
   color: var(--ink-3);
-  padding: 22px 10px 6px;
+  border-radius: 10px;
+}
+.nav .label:hover {
+  background: none;
+  color: var(--ink);
+}
+.nav .label > svg.i:first-child {
+  color: var(--ink-3);
+}
+.nav .label > svg.i:last-child {
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  stroke-width: 2.2;
+  opacity: 0;
+  transform: rotate(90deg);
+  transition:
+    transform 0.15s,
+    opacity 0.15s;
+}
+.nav .label:hover > svg.i:last-child,
+.nav .label:focus-visible > svg.i:last-child,
+.nav .label[aria-expanded="false"] > svg.i:last-child {
+  opacity: 1;
+}
+.nav .label[aria-expanded="false"] > svg.i:last-child {
+  transform: none;
+}
+.nav .sadd {
+  width: 28px;
+  min-height: 28px;
+  height: 28px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 8px;
+  color: var(--ink-3);
+}
+.nav .sadd svg.i {
+  width: 16px;
+  height: 16px;
 }
 .nav .dot {
   margin: 0 5px;
+}
+.side .sitem .dot {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  border-radius: 6px;
+  background:
+    radial-gradient(circle, var(--c) 0 3.6px, transparent 4.2px),
+    color-mix(in srgb, var(--c) 16%, transparent);
 }
 .sitem {
   position: relative;
@@ -323,52 +454,96 @@ svg.i {
 }
 .nav .sdots {
   position: absolute;
-  right: 4px;
+  right: 6px;
   top: 50%;
   transform: translateY(-50%);
-  width: 32px;
-  min-height: 32px;
-  height: 32px;
+  width: 28px;
+  min-height: 28px;
+  height: 28px;
   padding: 0;
   justify-content: center;
-  opacity: 0.35;
-  color: var(--ink-2);
-  transition: opacity 0.15s;
+  border-radius: 50%;
+  color: var(--ink-3);
 }
 .sitem:hover .sdots,
 .sitem:focus-within .sdots,
-.nav .sdots[aria-expanded='true'] {
-  opacity: 1;
+.nav .sdots[aria-expanded="true"] {
+  color: var(--ink);
+}
+/* the space she is on wears its own colour, softly */
+.sitem > button[aria-current="page"] {
+  background: color-mix(in srgb, var(--c) 14%, var(--surface));
+  color: var(--ink);
+}
+[data-theme="night"] .sitem > button[aria-current="page"] {
+  background: color-mix(in srgb, var(--c) 12%, var(--surface));
+}
+.nav .newspace {
+  color: var(--ink-3);
 }
 body.dragmem [data-space-drop] {
   outline: 1px dashed var(--line-strong);
   outline-offset: -1px;
 }
 .nav [data-space-drop].dropok {
-  background: var(--rose-wash);
-  color: var(--rose);
-  outline: 2px dashed var(--rose);
+  background: color-mix(in srgb, var(--c) 18%, var(--surface));
+  color: var(--ink);
+  outline: 0;
+}
+.sitem.lifted {
+  opacity: 0.45;
+}
+.sitem.dropbefore::before,
+.sitem.dropafter::after {
+  content: "";
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--rose);
+  pointer-events: none;
+}
+.sitem.dropbefore::before {
+  top: -2px;
+}
+.sitem.dropafter::after {
+  bottom: -2px;
 }
 .nav2 {
   border-top: 1px solid var(--line);
   padding-top: 10px;
-  margin-top: 14px;
+  margin-top: 10px;
 }
-.side .spacer {
-  flex: 1;
+.mewrap {
+  position: relative;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
 }
 .me {
   display: flex;
   align-items: center;
   gap: 10px;
   width: 100%;
-  padding: 10px;
+  min-height: 56px;
+  padding: 8px;
   border-radius: 12px;
-  margin-top: 6px;
   text-align: left;
+  line-height: 1.3;
 }
-.me:hover {
+.me:hover,
+.me[aria-expanded="true"] {
   background: var(--sunk);
+}
+.me.here .avatar {
+  box-shadow:
+    0 0 0 2px var(--side),
+    0 0 0 4px var(--rose);
+}
+.me > svg.i {
+  width: 16px;
+  height: 16px;
+  color: var(--ink-3);
 }
 .avatar {
   width: 34px;
@@ -381,7 +556,7 @@ body.dragmem [data-space-drop] {
   font: 500 16px var(--display);
   flex: none;
 }
-[data-theme='night'] .avatar {
+[data-theme="night"] .avatar {
   background: #4a2a32;
   color: #ffd5dd;
 }
@@ -389,12 +564,13 @@ body.dragmem [data-space-drop] {
   display: block;
   color: var(--ink-3);
   font-size: 13px;
+  line-height: 1.3;
 }
 .menu {
   position: absolute;
-  bottom: 72px;
-  left: 14px;
-  width: 220px;
+  bottom: calc(100% + 8px);
+  left: 0;
+  right: 0;
   background: var(--surface);
   border: 1px solid var(--line-strong);
   border-radius: 14px;
@@ -410,10 +586,199 @@ body.dragmem [data-space-drop] {
   padding: 9px 10px;
   border-radius: 9px;
   font-size: 15px;
+  text-align: left;
+  white-space: nowrap;
 }
 .menu button:hover {
   background: var(--sunk);
 }
+.menu button[aria-current="page"] {
+  color: var(--rose);
+  font-weight: 600;
+}
+.menu hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 6px 4px;
+}
+/* the menu is exactly as wide as the sidebar; Appearance sits above its three choices */
+.menu .mrow {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  padding: 4px 4px 6px;
+  font-size: 13.5px;
+  color: var(--ink-3);
+}
+.menu .mrow > span {
+  padding-left: 6px;
+}
+.menu .mrow .seg {
+  display: flex;
+}
+.menu .seg button {
+  flex: 1;
+  justify-content: center;
+}
+.menu .seg button {
+  width: auto;
+  min-height: 28px;
+  padding: 3px 9px;
+  font-size: 13px;
+  border-radius: 7px;
+}
+.menu .seg button[aria-checked="true"] {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+/* the space menu: name, colour, and Delete space */
+.smenu .mrule {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 14px -14px 8px;
+}
+.mdelete {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 8px;
+  margin: 0 -6px;
+  border-radius: 8px;
+  color: var(--danger);
+  font-size: 14.5px;
+  font-weight: 500;
+}
+.mdelete:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--danger) 9%, transparent);
+}
+.mdelete:disabled {
+  color: var(--ink-3);
+  cursor: default;
+}
+.mdelete svg.i {
+  width: 16px;
+  height: 16px;
+}
+.mconfirm p {
+  margin: 2px 0 10px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+.mconfirm div {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.mconfirm .btn {
+  min-height: 34px;
+  padding: 6px 14px;
+  font-size: 14px;
+}
+/* thin: a rail of icons, with the profile at the bottom */
+.app.noside {
+  grid-template-columns: 68px minmax(0, 1fr);
+}
+.noside .side {
+  padding: 14px 10px 12px;
+  align-items: center;
+}
+.noside .side .brand,
+.noside .side .sitem,
+.noside .side .sadd,
+.noside .side .label > svg.i:last-child,
+.noside .side kbd,
+.noside .side .me > .sname,
+.noside .side .me > svg.i {
+  display: none;
+}
+.noside .side .stop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+.noside .side .sidetoggle {
+  position: static;
+  margin: 0 0 12px;
+}
+.noside .side .nav {
+  align-items: center;
+  width: 100%;
+}
+.noside .side .nav.spaces {
+  margin-top: 8px;
+  padding-top: 8px;
+  width: 44px;
+}
+.noside .side .sidehead {
+  padding: 0;
+}
+.noside .side .nav .label {
+  flex: none;
+  color: var(--ink-2);
+}
+.noside .side .nav .label:hover {
+  background: var(--sunk);
+}
+.noside .side .nav button {
+  width: 44px;
+  justify-content: center;
+  padding-left: 0;
+  padding-right: 0;
+}
+.noside .side .nav button > span,
+.noside .side .label > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.noside .side .mewrap {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+.noside .side .menu {
+  right: auto;
+  width: 240px;
+}
+.noside .side .me {
+  width: auto;
+  min-height: 0;
+  padding: 5px;
+  border-radius: 50%;
+}
+@media (pointer: fine) {
+  .side .nav button:not(.postnav):not(.sdots):not(.label):not(.sadd) {
+    min-height: 36px;
+    padding-top: 7px;
+    padding-bottom: 7px;
+    line-height: 22px;
+  }
+}
+@media (max-height: 640px) {
+  .side {
+    overflow-y: auto;
+  }
+}
+@media (max-width: 900px) {
+  .sidetoggle {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app {
+    transition: none;
+  }
+}
+
 .smenu {
   position: fixed;
   z-index: 66;
@@ -489,8 +854,9 @@ button.brand {
   gap: 40px;
   align-items: start;
 }
+/* the feed starts where every page starts and the column ends where every page ends */
 .feed {
-  max-width: 680px;
+  min-width: 0;
   width: 100%;
 }
 h1.title {
@@ -1027,6 +1393,17 @@ button.tg:hover {
   color: var(--ink-3);
   padding: 8px 8px 4px;
 }
+/* the filter's groups: Show, Spaces, Chapters, People, Tags */
+.popg {
+  font: 600 12px var(--body);
+  color: var(--ink-3);
+  padding: 8px 8px 4px;
+}
+.popg:not(:first-child) {
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
 .popl {
   overflow-y: auto;
   display: flex;
@@ -1484,12 +1861,27 @@ button.tg:hover {
   position: absolute;
   inset: 0;
   opacity: 0;
-  transition: opacity 0.8s ease;
+  transform: translateX(100%);
   pointer-events: none;
 }
-.rslide.on {
+/* each one stays 5 seconds, then slides left and the next comes in from the right */
+.rslide.on,
+.rslide.out {
   opacity: 1;
+  transition: transform 0.7s var(--ease-out);
+}
+.rslide.on {
+  transform: none;
   pointer-events: auto;
+}
+.rslide.out {
+  transform: translateX(-100%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .rslide.on,
+  .rslide.out {
+    transition: none;
+  }
 }
 .rslide img {
   position: absolute;
@@ -1638,50 +2030,112 @@ button.tg:hover {
   color: var(--ink-3);
 }
 
-/* Pip, the panda who keeps things */
-.pal {
-  display: flex;
-  align-items: flex-end;
-  gap: 4px;
+/* Remember this?, photo slides: the whole photo, framed on a soft blur of itself, with the words beneath it, never on top */
+.remember {
+  aspect-ratio: 3/4;
 }
-.bubble {
+@media (max-height: 700px) {
+  .remember {
+    aspect-ratio: 4/5;
+  }
+}
+.rslide:not(.textonly) {
+  display: flex;
+  flex-direction: column;
+  padding: 52px 14px 60px;
+  background: #1d1517;
+}
+.rslide:not(.textonly)::after {
+  display: none;
+}
+.rslide .rblur {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.rslide .rblur img {
+  filter: blur(22px) brightness(0.36) saturate(1.1);
+  transform: scale(1.25);
+}
+.rslide .rpic {
   position: relative;
   flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.rslide .rpic img {
+  position: static;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.rslide:not(.textonly) .rbody {
+  position: relative;
+  bottom: auto;
+  padding: 12px 6px 0;
+}
+.rslide:not(.textonly) .rbody .serif {
+  font-size: 19px;
+  -webkit-line-clamp: 3;
+}
+
+/* Pip, the otter who keeps things: one card, with the way in for a hard day along its bottom */
+.pal {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px 12px;
+  padding: 12px;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 16px 16px 4px 16px;
-  padding: 12px 16px 10px;
-  margin-bottom: 34px;
+  border-radius: 20px;
   box-shadow: var(--shadow);
 }
-.bubble .link {
-  display: block;
-  text-align: left;
-  margin-top: 4px;
-  font-size: 14px;
-  padding: 0;
-}
-.bubble p {
+.pal p {
   margin: 0;
   font-size: 14.5px;
   line-height: 1.45;
   color: var(--ink-2);
-  min-height: 2.9em;
+}
+.pal .proof {
+  grid-column: 1/-1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--rose-wash);
+  color: var(--rose);
+  font-weight: 600;
+  font-size: 14.5px;
+  text-align: left;
+  transition: background 0.15s;
+}
+.pal .proof:hover {
+  background: color-mix(in srgb, var(--rose) 16%, var(--surface));
+}
+.pal .proof span {
+  flex: 1;
+}
+.pal .proof svg {
+  width: 18px;
+  height: 18px;
 }
 .pipbtn {
-  flex: none;
-  width: 86px;
+  width: 88px;
   height: 92px;
   border-radius: 16px;
 }
 .pipbtn svg {
-  width: 86px;
+  width: 88px;
   height: 92px;
   display: block;
   overflow: visible;
 }
 .pipbtn .tail {
-  transform-origin: 70px 96px;
+  transform-origin: 78px 104px;
   animation: sway 4.8s ease-in-out infinite;
 }
 @keyframes sway {
@@ -1690,7 +2144,7 @@ button.tg:hover {
   }
 }
 .pipbtn .eye {
-  transform-origin: 60px 47px;
+  transform-origin: 60px 46px;
   animation: blink 5.5s infinite;
 }
 @keyframes blink {
@@ -1711,16 +2165,12 @@ button.tg:hover {
     transform: translateY(-10px);
   }
 }
-.pipbtn .bamboo {
-  transform-origin: 85px 98px;
+.pipbtn.hop .stone {
+  animation: lift 0.55s ease-in-out;
 }
-.pipbtn.hop .bamboo {
-  animation: nib 0.55s ease-in-out;
-}
-@keyframes nib {
-  30%,
-  70% {
-    transform: rotate(-12deg);
+@keyframes lift {
+  40% {
+    transform: translateY(-4px);
   }
 }
 
@@ -1729,17 +2179,26 @@ button.tg:hover {
   display: flex;
   align-items: center;
   gap: 14px;
-  margin-bottom: 16px;
+  margin-bottom: 24px;
   flex-wrap: wrap;
 }
 .shead h1 {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
 }
+/* the same tile as the sidebar, at title size */
 .shead h1 .dot {
-  width: 11px;
-  height: 11px;
+  width: 34px;
+  height: 34px;
+  margin: 0;
+  border-radius: 10px;
+  background:
+    radial-gradient(circle, var(--c) 0 6px, transparent 6.8px),
+    color-mix(in srgb, var(--c) 16%, transparent);
+}
+.listmode .spost {
+  max-width: 680px;
 }
 .shead h1 {
   flex: 1;
@@ -1774,7 +2233,7 @@ button.tg:hover {
   display: flex;
   align-items: flex-start;
   gap: 14px;
-  margin-top: 18px;
+  margin-top: 24px;
 }
 .wcol {
   flex: 1 1 0;
@@ -3525,6 +3984,97 @@ body.dragging .drop {
     animation: none !important;
     transition: none !important;
   }
+}
+
+/* Moments: Play this month sits beside each month heading. */
+.mhead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 16px;
+}
+.mmonth .mhead .day {
+  margin: 0;
+}
+.mhead .link,
+.aroundhead .link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.mhead .link svg,
+.aroundhead .link svg {
+  width: 14px;
+  height: 14px;
+}
+/* First visit: the promise, in one line above the question. */
+.first .promise {
+  font: 500 13.5px/1.4 var(--body);
+  color: var(--ink-3);
+}
+/* Reader: Around this time, at the end of the memory. */
+.around {
+  margin-top: 20px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 2px;
+}
+.aroundhead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+.around h3 {
+  margin: 0;
+  font: 500 17px/1.3 var(--display);
+}
+.around > button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 44px;
+  padding: 8px 10px;
+  margin: 0 -10px;
+  border-radius: var(--r-md);
+  text-align: left;
+  color: var(--ink);
+}
+.around > button:hover {
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+}
+.around time {
+  color: var(--ink-3);
+  font-size: 13.5px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Home with Pip turned off: the way in for a hard day stays in the right column. */
+.rail > .quietdoor {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: none;
+  text-align: left;
+  color: var(--ink-2);
+  font-size: 14.5px;
+}
+.rail > .quietdoor span {
+  flex: 1;
+}
+.rail > .quietdoor svg {
+  width: 18px;
+  height: 18px;
 }
 
 /* ---------- Only in the app ---------- */
