@@ -974,7 +974,7 @@ export default function App({ initialOverlay = null }: AppProps) {
       <div className={`app${sideHidden ? ' noside' : ''}`} inert={covered}>
         <Sidebar signOut={signOut} />
         <main className={here ? 'tinted' : ''} style={here ? tint(here.c) : {}}>
-          <PhoneHeader openPlaces={() => setPlaces(true)} />
+          <PhoneHeader />
           <div id="view" tabIndex={-1} style={{ outline: 0 }}>
             {page === 'home' && <Home />}
             {page === 'post' && <PostPage done={done} setDone={setDone} />}
@@ -989,7 +989,7 @@ export default function App({ initialOverlay = null }: AppProps) {
         </main>
       </div>
       <div inert={covered}>
-        <Tabs />
+        <Tabs openPlaces={() => setPlaces(true)} />
       </div>
       {places && <PlacesSheet close={() => setPlaces(false)} />}
       {full?.kind === 'play' && (

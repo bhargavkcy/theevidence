@@ -450,7 +450,7 @@ export function Composer({ onPosted }: { onPosted?: (id: string) => void }) {
     const rows: [string, string, string, IconName, () => void][] = [
       ['photo', 'Photo', 'Add a picture', 'image', () => now().pickFiles()],
       ['who', 'Person', 'Or type @ and their name', 'person', with_('person', addPerson)],
-      ['event', 'Chapter', 'A day or a stretch you’ve named', 'flag', with_('more', addEvent)],
+      ['event', 'Chapter', 'A day or a stretch you’ve named', 'chapter', with_('more', addEvent)],
       ['tag', 'Tag', 'What it’s about. Or type #', 'tag', with_('tag', addTag)],
       ['space', 'Space', 'Choose where it lives', 'folder', with_('space', addSpace)],
       ['quote', 'Kind words', 'Something someone said to you', 'quote', kind('quote')],
@@ -633,7 +633,7 @@ export function Composer({ onPosted }: { onPosted?: (id: string) => void }) {
       <div className="props">
         {named && (
           <span className="tg person" title={eventDates(named)}>
-            <Icon name="flag" />
+            <Icon name="chapter" />
             {named.name}
             <Remove what={named.name} run={() => setEvent(null)} />
           </span>

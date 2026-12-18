@@ -213,11 +213,13 @@ The palette is Iguana Green `#73b682`, Blue-Gray `#62a8cb`, Deep Saffron `#ff993
 **Filter (every page with memories):** one Filter button at the top right of Home, Moments, Favourites, every space, Journey and Chapters. The panel is 272px wide and lines its right edge up with the button, so it never leaves the page. It opens a searchable Notion-style panel headed with the page's name ("In Kind Words"), offering **only what that page's own memories hold**, worked out fresh each time it opens, most used first, in labelled groups: Show (Only favourites, With photos, Words only), Spaces, Chapters, People, Tags. A space page has no Spaces group, and Favourites has no Only favourites. A switch that would change nothing isn't offered (no With photos when every memory has photos). A choice already picked always stays so it can be taken off. Active filters show as removable chips under the header, and the button shows a brand-coloured count. Each page keeps its own filter, like a Notion view. Clicking a tag, a person or an event on a memory filters the page you are on.
 
 **Phone (900px and below):**
-- **Navigation:** a bottom tab bar with Home, Search, a centre + Post button, Moments and Journey. The avatar opens Settings.
+- **Navigation:** a bottom tab bar with Home, Spaces, a centre + Post button, Moments and Journey. The header has Mira on the left, then Search and the avatar on the right. Tapping Mira while on Home reloads it. The avatar opens Settings; tapping it again closes Settings and returns to the page she was on.
+- **Feels like an app:** no scrollbar and no whole-page bounce. The header grows by the status bar's height (`env(safe-area-inset-top)`), so nothing shows above it.
 - **Writing is full screen:** tapping the post box opens the Post page with × and Post at the top and the tools just above the keyboard. × goes back and keeps the draft; the box on Home then shows her words and a Continue button.
-- **Home:** the post box comes first. "Remember this?" becomes a slim strip under it showing one real memory, which opens the ten full screen. "Hard day? Ask for proof" sits under that.
-- **Touch:** every control is at least 44px, including the slideshow buttons.
-- **Spaces:** the Spaces button in the header opens a sheet with Favourites, every space (with its ⋯ menu) and New space.
+- **Home:** the post box comes first. "Remember this?" becomes a slim strip under it showing one real memory: tapping the strip opens the ten full screen from that one, and its arrow (its own 44px button) shows the next memory instead. "Hard day? Ask for proof" sits under that. Both follow the "Remember this?" switch in Settings: off hides both. The switch is off by default on a phone and on by default on a computer, until she flips it; her choice then holds on that device.
+- **Touch:** every control is at least 44px, including the slideshow buttons. Tags, people names and switches keep their look and get a larger invisible tap area. Journey shows a quarter as two rows of seven weeks, so each week is about 50px wide. The Post prompts sit on 44px lines. A text box is at least 44px tall with 16px text, so the iPhone never zooms in.
+- **Settings** has no Spaces and tags section on a phone; spaces are edited from the Spaces sheet.
+- **Spaces:** the Spaces tab opens a sheet with Favourites, every space (with its ⋯ menu) and New space.
 
 **Spacing** follows a 4px base: 4, 8, 12, 16, 24, 32, 40.
 
@@ -268,7 +270,7 @@ Photos are cropped with `object-fit: cover` inside the card's corners.
 - **A one-day event** knows its day, so it fills the day in, with no time. Taking the event off takes that day off too. A day she picked herself always stays.
 - **A stretch of time** opens the calendar on those weeks and asks "Which day?". If today is inside the stretch, the memory stays at now. Never guess the day.
 - **Naming one:** "Name an event" in the list opens a small form: Name, One day or A stretch of time, the day, or From and Until (empty if it's still going). Days in the future are refused, and so are two events with one name.
-- **Showing:** a quiet link if it is named in her words; otherwise a plain label with a small flag, before people and tags. Dates read `1 May 2026`, `1 – 9 May 2026`, `May 2026 – Jul 2026` or `May 2026 – now`.
+- **Showing:** a quiet link if it is named in her words; otherwise a plain label with a small calendar, before people and tags. Dates read `1 May 2026`, `1 – 9 May 2026`, `May 2026 – Jul 2026` or `May 2026 – now`.
 - **What belongs to it:** memories tagged with it, and memories from its days. Search, Filter and Journey all use that rule, except that search matches the name only on tagged ones.
 - **Removing the name** never touches a memory, and has Undo.
 
@@ -305,7 +307,7 @@ Photos are cropped with `object-fit: cover` inside the card's corners.
 - **Tags:** under the body, in the bottom row. Clicking a tag filters the current page by it.
 - **Kept out of Moments:** memories marked this way show a quiet line saying so.
 
-**Reader:** the date in short form ("Thu 17 Dec 2026 · 10:40 PM"; no time if she gave none), the memory large, then one row between two lines: Favourite, Edit, Move to a space, Keep out of Moments (Let it back in Moments), and Delete at the far right. No ⋯ menu. At the very end, "Around this time", folded until she clicks its heading (a chevron turns), lists up to three memories from the same week (nearest first, never ones kept out of Moments) with "Play this week". It sits after everything else, so it's there when she looks and never pushed at her. It isn't shown on a memory kept out of Moments. Edit changes the words, who said it, the day, and the time if she knows it. Tag, Person and Event add any of them from here. Esc or a stray click never throws away an unsaved edit; only Cancel does.
+**Reader:** the date in short form ("Thu 17 Dec 2026 · 10:40 PM"; no time if she gave none), the memory large, then one row of icons only between two lines, 12px apart (8px on a phone): Favourite (heart), Edit (pencil), Move to a space (a folder with an arrow), Keep out of Moments (an eye crossed out; an open eye to let it back), and Delete (red bin) alone at the far right. The words are kept for screen readers and as tooltips. Tag, Person and Chapter after the tags are icons only too. Desktop: 40px buttons with 20px icons, 36px add buttons, 24px corners. Phone: 44px with 22px icons, 44px add buttons, 28px corners. The window is rounded on every side and draws no scrollbar. Its top row (date and time, the space, and × on the same line) stays pinned while a long memory scrolls under it. In "Around this time" each memory shows its date and time on a small line above at most two lines of its words. No ⋯ menu. At the very end, "Around this time", folded until she clicks its heading (a chevron turns), lists up to three memories from the same week (nearest first, never ones kept out of Moments) with "Play this week". It sits after everything else, so it's there when she looks and never pushed at her. It isn't shown on a memory kept out of Moments. Edit changes the words, who said it, the day, and the time if she knows it. Tag, Person and Event add any of them from here. Esc or a stray click never throws away an unsaved edit; only Cancel does.
 
 **Full-screen weeks:** play on a timer with pause, and finish on a closing line ("That was 7 – 13 Dec.") rather than stopping dead.
 
@@ -326,13 +328,13 @@ Photos are cropped with `object-fit: cover` inside the card's corners.
 - **Motion:** Pip blinks and the scarf's end sways.
 - **Click:** Pip hops, a wing lifts, and the note moves to the next line (a greeting, a gentle count, a feature tip). The proof row never changes.
 - **Reduced motion:** all of this stops when the person has asked for reduced motion.
-- **Pip on Home** can be turned off in Settings, under Appearance. Ask for proof never goes with Pip: on desktop the right column then shows the same quiet "Hard day? Ask for proof" row the phone has.
+- **Pip on Home** can be turned off in Settings, under Appearance. Ask for proof never goes with Pip: on desktop the right column then shows the same quiet "Hard day? Ask for proof" row the phone has. It follows the "Remember this?" switch instead: turning that off hides Ask for proof everywhere on Home.
 
 **Toast:** a dark pill at the bottom centre. It confirms in plain words and offers Undo for moves and deletes. After posting a memory with no space from Home, it offers the spaces sorted by how well their name and tags match the words.
 
 **Sidebar.** Taken from the sidebar review (docs/SIDEBAR-REVIEW.md, approved 18 Dec 2026).
 - **Rows:** 36px with a mouse, 44px on a touch screen. Text 15px/500 in `ink-2`; its icon one step quieter in `ink-3`, level with the text on hover and on the current page. Pressing a row darkens it to `line`.
-- **Icons:** Moments is two stacked photos (an album); Your journey is a winding path ending in a dot; Spaces is a rounded square with a circle in it, the same shape as each space's tile. 18px, stroke 1.7, round caps. Icons come from React Icons (the Lucide set, `react-icons/lu`); the preview inlines the same paths. Every icon, space tile and the avatar share one centre line.
+- **Icons:** Moments is two stacked photos (an album); a chapter is a calendar with a range marked on it (a day or a stretch of time), never a flag; Your journey is a winding path ending in a dot; Spaces is a rounded square with a circle in it, the same shape as each space's tile. 18px, stroke 1.7, round caps. Icons come from React Icons (the Lucide set, `react-icons/lu`); the preview inlines the same paths. Every icon, space tile and the avatar share one centre line.
 - **Current page:** brand wash, brand text, weight 600. A space's own row instead takes its colour at 14% (12% in Night) with `ink` text at 600.
 - **Space ⋯:** always visible in `ink-3` (about 5.7:1, never faded with opacity), `ink` when the row is hovered or focused, and a 28px round `sunk` background on its own hover.
 - **Spaces heading:** a 36px row like the others, with the tile icon, in `ink-3` at 13.5px/600, and + at its right. A small chevron appears on hover or focus (and stays while folded) and folds the list away. Folded, only the space she is on still shows. Remembered on this device.

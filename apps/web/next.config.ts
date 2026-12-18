@@ -31,7 +31,10 @@ const nextConfig: NextConfig = {
         headers: [
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'Referrer-Policy', value: 'same-origin' },
-          { key: 'X-Frame-Options', value: 'DENY' },
+          // In dev only, the device wall (tools/devices, port 3100) may show the app in phone frames.
+          process.env.NODE_ENV === 'production'
+            ? { key: 'X-Frame-Options', value: 'DENY' }
+            : { key: 'Content-Security-Policy', value: "frame-ancestors 'self' http://localhost:3100" },
           { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
         ],
       },

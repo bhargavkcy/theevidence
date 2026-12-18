@@ -12,7 +12,7 @@ import {
   weekKey,
   type Mem,
 } from '../lib/memory';
-import { useSettings } from '../lib/settings';
+import { useRemember, useSettings } from '../lib/settings';
 import { useMedia, useStill } from '../lib/useMedia';
 import { Card, Photo, usePaged } from './Cards';
 import { Composer } from './Composer';
@@ -131,7 +131,7 @@ function Remember({ list, again }: { list: Mem[]; again: () => void }) {
         ...[event(m.ev)].flatMap((e) =>
           e
             ? [
-                actionRow('notev', 'flag', `Not from ${e.name}`, () =>
+                actionRow('notev', 'chapter', `Not from ${e.name}`, () =>
                   quietenAll(
                     now()
                       .mems.filter((x) => inEvent(x, e))
@@ -254,19 +254,27 @@ function ProofDoor() {
   );
 }
 
-/** Phone: the slideshow becomes one real memory to open, with the way in for hard days under it. */
+/** Phone: the slideshow becomes one real memory to open, with the way in for hard days under it.
+ *  The arrow shows the next memory; the rest of the card opens the slideshow from this one. */
 function Doors({ list }: { list: Mem[] }) {
   const { space, play } = useEvidence();
-  const [m] = list;
-  const photo = m?.images[0];
+  const [n, setN] = useState(0);
+  if (!list.length) return null; // "Remember this?" is off: the hard-day door goes with it
+  const at = n % list.length;
+  const m = list[at] as Mem;
+  const photo = m.images[0];
   return (
     <div className="doors">
-      {m && (
+      <div className="door" style={tint(space(m.space)?.c)}>
         <button
-          className="door"
+          className="dopen"
           type="button"
-          style={tint(space(m.space)?.c)}
-          onClick={() => play({ list, end: 'That’s all of them for now.' })}
+          onClick={() =>
+            play({
+              list: [...list.slice(at), ...list.slice(0, at)],
+              end: 'That’s all of them for now.',
+            })
+          }
         >
           <span className="th">
             {photo ? <Photo im={photo} alt="" /> : <span aria-hidden="true">“</span>}
@@ -275,9 +283,18 @@ function Doors({ list }: { list: Mem[] }) {
             <small>{whyNow(m) || monthYear(m.when)}</small>
             <b>{gist(m)}</b>
           </span>
-          <Icon name="next" />
         </button>
-      )}
+        {list.length > 1 && (
+          <button
+            className="dnext"
+            type="button"
+            aria-label="Next memory"
+            onClick={() => setN(at + 1)}
+          >
+            <Icon name="next" />
+          </button>
+        )}
+      </div>
       <ProofDoor />
     </div>
   );
@@ -285,7 +302,8 @@ function Doors({ list }: { list: Mem[] }) {
 
 export function Home() {
   const { mems, filtered } = useEvidence();
-  const { moments, pip } = useSettings();
+  const { pip } = useSettings();
+  const moments = useRemember();
   const phone = useMedia('(max-width:900px)');
   const [, redraw] = useState(0);
   const older = moments ? tenOlder(mems) : [];
@@ -331,7 +349,7 @@ export function Home() {
                 }}
               />
             )}
-            {pip ? <Pip /> : <ProofDoor />}
+            {pip ? <Pip /> : moments && <ProofDoor />}
           </aside>
         )}
       </div>

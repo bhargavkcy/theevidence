@@ -293,7 +293,7 @@ svg.i {
   fill: #ff9933;
   stroke: none;
 }
-[data-theme="night"] .mark svg {
+[data-theme='night'] .mark svg {
   fill: #ff9933;
 }
 /* ☰ makes the sidebar thin or opens it again. Always there. */
@@ -346,15 +346,13 @@ svg.i {
 .nav button:not(.postnav):active {
   background: var(--line);
 }
-.nav button[aria-current="page"] {
+.nav button[aria-current='page'] {
   background: var(--brand-wash);
   color: var(--brand);
   font-weight: 600;
 }
 /* an icon is a step quieter than its word; hover and the current page bring it level */
-.nav
-  button:not(.postnav):not(.sdots):not([aria-current="page"]):not(:hover)
-  > svg.i {
+.nav button:not(.postnav):not(.sdots):not([aria-current='page']):not(:hover) > svg.i {
   color: var(--ink-3);
 }
 .nav .postnav {
@@ -365,7 +363,7 @@ svg.i {
   min-height: 44px;
 }
 .nav .postnav:hover,
-.nav .postnav[aria-current="page"] {
+.nav .postnav[aria-current='page'] {
   background: var(--brand-hover);
   color: var(--on-brand);
 }
@@ -421,10 +419,10 @@ svg.i {
 }
 .nav .label:hover > svg.i:last-child,
 .nav .label:focus-visible > svg.i:last-child,
-.nav .label[aria-expanded="false"] > svg.i:last-child {
+.nav .label[aria-expanded='false'] > svg.i:last-child {
   opacity: 1;
 }
-.nav .label[aria-expanded="false"] > svg.i:last-child {
+.nav .label[aria-expanded='false'] > svg.i:last-child {
   transform: none;
 }
 .nav .sadd {
@@ -478,15 +476,15 @@ svg.i {
 }
 .sitem:hover .sdots,
 .sitem:focus-within .sdots,
-.nav .sdots[aria-expanded="true"] {
+.nav .sdots[aria-expanded='true'] {
   color: var(--ink);
 }
 /* the space she is on wears its own colour, softly */
-.sitem > button[aria-current="page"] {
+.sitem > button[aria-current='page'] {
   background: color-mix(in srgb, var(--c) 14%, var(--surface));
   color: var(--ink);
 }
-[data-theme="night"] .sitem > button[aria-current="page"] {
+[data-theme='night'] .sitem > button[aria-current='page'] {
   background: color-mix(in srgb, var(--c) 12%, var(--surface));
 }
 .nav .newspace {
@@ -506,7 +504,7 @@ body.dragmem [data-space-drop] {
 }
 .sitem.dropbefore::before,
 .sitem.dropafter::after {
-  content: "";
+  content: '';
   position: absolute;
   left: 10px;
   right: 10px;
@@ -543,7 +541,7 @@ body.dragmem [data-space-drop] {
   line-height: 1.3;
 }
 .me:hover,
-.me[aria-expanded="true"] {
+.me[aria-expanded='true'] {
   background: var(--sunk);
 }
 .me.here .avatar {
@@ -567,7 +565,7 @@ body.dragmem [data-space-drop] {
   font: 500 16px var(--display);
   flex: none;
 }
-[data-theme="night"] .avatar {
+[data-theme='night'] .avatar {
   background: #3a2814;
   color: #ffc48a;
 }
@@ -603,7 +601,7 @@ body.dragmem [data-space-drop] {
 .menu button:hover {
   background: var(--sunk);
 }
-.menu button[aria-current="page"] {
+.menu button[aria-current='page'] {
   color: var(--brand);
   font-weight: 600;
 }
@@ -639,7 +637,7 @@ body.dragmem [data-space-drop] {
   font-size: 13px;
   border-radius: 7px;
 }
-.menu .seg button[aria-checked="true"] {
+.menu .seg button[aria-checked='true'] {
   background: var(--surface);
   color: var(--ink);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
@@ -1210,7 +1208,8 @@ h1.title.sm {
 .postnav:active,
 .need:active,
 .act:active,
-.door:active {
+button.door:active,
+.door:has(.dopen:active) {
   transform: scale(0.97);
 }
 .btn.primary {
@@ -3065,6 +3064,7 @@ dialog[open] {
 }
 .reader {
   padding: 20px 30px 22px;
+  background: var(--surface);
   max-height: 90svh;
   overflow: auto;
   overscroll-behavior: contain;
@@ -3076,12 +3076,22 @@ dialog[open] {
   border: 0;
 }
 
+/* The date, time and × stay pinned while a long memory scrolls under them. */
 .reader .top {
+  position: sticky;
+  top: -20px; /* pinned to the window's edge, not inside its padding */
+  z-index: 2;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  margin-bottom: 6px;
   gap: 12px;
+  margin: -20px -30px 6px;
+  padding: 20px 30px 6px;
+  background: inherit;
+}
+.reader .top .act {
+  flex: none;
+  margin-top: -2px; /* centred on the date line */
 }
 .reader .q {
   font-size: 32px;
@@ -3141,11 +3151,67 @@ dialog[open] {
 }
 .reader .bar {
   display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
+  gap: 12px;
   margin-top: 20px;
   padding-top: 16px;
   border-top: 1px solid var(--line);
+}
+/* Memory window: one row of icons, Delete alone at the far end so it is never hit by mistake. The words stay
+   for screen readers and as tooltips. Phones get the same row at 44px (see the phone section). */
+.reader .lbl {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.reader .bar > span {
+  display: none;
+}
+.reader .bar .btn {
+  width: 40px;
+  height: 40px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink-2);
+}
+.reader .bar .btn:hover,
+.reader .bar .btn:active {
+  background: var(--sunk);
+}
+.reader .bar .btn svg {
+  width: 20px;
+  height: 20px;
+}
+.reader .bar .btn.danger {
+  margin-left: auto;
+  color: var(--danger);
+}
+.reader .addtag {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 50%;
+}
+.reader .addtag svg {
+  width: 17px;
+  height: 17px;
+}
+/* rounded on every side: no scrollbar drawn over the corners */
+dialog,
+.reader {
+  border-radius: 24px;
+}
+.reader {
+  scrollbar-width: none;
+}
+.reader::-webkit-scrollbar {
+  display: none;
 }
 .toast {
   width: max-content;
@@ -3653,7 +3719,8 @@ body.dragging .drop {
     text-align: left;
     transition: transform 0.14s var(--ease-out);
   }
-  .door > span:nth-child(2) {
+  .door > span:nth-child(2),
+  .dopen > span:nth-child(2) {
     flex: 1;
     min-width: 0;
   }
@@ -3690,6 +3757,30 @@ body.dragging .drop {
     height: 100%;
     object-fit: cover;
   }
+  /* Remember this: the card opens the slideshow, its arrow shows the next memory. */
+  div.door {
+    padding-right: 4px;
+  }
+  .dopen {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex: 1;
+    min-width: 0;
+    text-align: left;
+  }
+  .dnext {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    flex: none;
+    border-radius: 50%;
+    transition: transform 0.14s var(--ease-out);
+  }
+  .dnext:active {
+    transform: scale(0.9);
+  }
   .door.quietdoor {
     background: none;
     border: 1px solid var(--line-strong);
@@ -3722,7 +3813,8 @@ body.dragging .drop {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 12px 16px 4px;
+    /* under the iPhone status bar, the bar grows by its height so nothing shows above it */
+    padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 4px;
     position: sticky;
     top: 0;
     z-index: 20;
@@ -3730,6 +3822,50 @@ body.dragging .drop {
   }
   main.tinted .mtop {
     background: color-mix(in srgb, var(--c) var(--room), var(--paper));
+  }
+  .mtop .tool[aria-current='page'] {
+    color: var(--brand);
+  }
+  /* Phone spacing: the month heading sits close to the cards above it, and settings text reads as one block. */
+  .doors + .tbar {
+    margin-top: 18px;
+  }
+  .row small {
+    display: block;
+    margin-top: 2px;
+    line-height: 1.45;
+  }
+  /* Touch: every target reaches 44px (Apple's minimum) without changing how it looks. */
+  button.tg::after {
+    inset: -10px -3px;
+  }
+  .pn::after {
+    inset: -11px -8px;
+  }
+  /* room between a person's name and the tags under it, so each gets its own tap */
+  .from {
+    margin-bottom: 12px;
+  }
+  .switch::before {
+    content: '';
+    position: absolute;
+    inset: -9px -4px;
+  }
+  .starters {
+    line-height: 44px;
+  }
+  /* 16px stops iPhone zooming the page when the box is tapped */
+  .minput {
+    min-height: 44px;
+    font-size: 16px;
+  }
+  /* An app shows no scrollbar and doesn't bounce the whole page. */
+  html {
+    scrollbar-width: none;
+    overscroll-behavior-y: none;
+  }
+  html::-webkit-scrollbar {
+    display: none;
   }
   .mtop > div {
     display: flex;
@@ -3820,6 +3956,16 @@ body.dragging .drop {
   }
   .reader {
     padding: 14px 20px 18px;
+  }
+  .reader .top {
+    top: -14px;
+    margin: -14px -20px 6px;
+    padding: 14px 20px 6px;
+  }
+  .reader .top .act {
+    width: 44px;
+    height: 44px;
+    margin: -7px -10px 0 0;
   }
   .reader .q.short {
     font-size: 36px;
@@ -3982,8 +4128,9 @@ body.dragging .drop {
   .pwho {
     font-size: 13px;
   }
+  /* a quarter wraps into two rows of seven, so each week is about 50px wide: easy to tap */
   .yrow {
-    grid-template-columns: repeat(14, minmax(0, 1fr));
+    grid-template-columns: repeat(7, minmax(0, 1fr));
   }
   .yrow .q4 {
     display: none;
@@ -4011,10 +4158,28 @@ body.dragging .drop {
     min-width: 45%;
   }
   .reader .bar {
-    gap: 6px;
+    gap: 8px;
   }
+  /* Memory window on a phone: the same icon row at touch size. */
   .reader .bar .btn {
-    padding: 8px 11px;
+    width: 44px;
+    height: 44px;
+  }
+  .reader .bar .btn svg {
+    width: 22px;
+    height: 22px;
+  }
+  .reader .addtag {
+    width: 44px;
+    height: 44px;
+  }
+  .reader .addtag svg {
+    width: 19px;
+    height: 19px;
+  }
+  dialog,
+  .reader {
+    border-radius: 28px;
   }
   .reader .bar > span {
     display: none;
@@ -4103,11 +4268,13 @@ body.dragging .drop {
   margin: 0;
   font: 500 17px/1.3 var(--display);
 }
+/* Date and time on a small line above the words, so the words get the full width. */
 .around > button {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
   min-height: 44px;
   padding: 8px 10px;
   margin: 0 -10px;
@@ -4118,9 +4285,16 @@ body.dragging .drop {
 .around > button:hover {
   background: color-mix(in srgb, var(--ink) 5%, transparent);
 }
+.around > button > span {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
 .around time {
+  order: -1;
   color: var(--ink-3);
-  font-size: 13.5px;
+  font-size: 12.5px;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
@@ -4226,7 +4400,7 @@ body.dragging .drop {
   color: var(--ink-3);
   transition: transform 0.15s;
 }
-.aroundtoggle[aria-expanded="true"] svg.i {
+.aroundtoggle[aria-expanded='true'] svg.i {
   transform: rotate(90deg);
 }
 .btn.ghost.danger {

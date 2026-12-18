@@ -90,7 +90,7 @@ const eventRow = (e: EventRecord, sel: boolean, run: () => void): PopRow => ({
   key: `ev:${e.id}`,
   node: (
     <>
-      {iconed('flag', e.name)}
+      {iconed('chapter', e.name)}
       <small style={{ marginLeft: 'auto', whiteSpace: 'nowrap' }}>{eventDates(e)}</small>
     </>
   ),

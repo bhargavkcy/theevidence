@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useEvidence } from '../lib/context';
-import { useSettings } from '../lib/settings';
+import { useRemember, useSettings } from '../lib/settings';
 import { Icon } from './Icons';
 
 let line = 0;
@@ -9,6 +9,7 @@ let line = 0;
 export function Pip() {
   const { mems, ask } = useEvidence();
   const { name } = useSettings();
+  const moments = useRemember();
   const [at, setAt] = useState(line);
   const h = new Date().getHours();
   const part = h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening';
@@ -123,11 +124,13 @@ export function Pip() {
         </svg>
       </button>
       <p aria-live="polite">{lines[at % lines.length]}</p>
-      <button className="proof" type="button" onClick={ask}>
-        <Icon name="quote" />
-        <span>Hard day? Ask for proof</span>
-        <Icon name="next" />
-      </button>
+      {moments && (
+        <button className="proof" type="button" onClick={ask}>
+          <Icon name="quote" />
+          <span>Hard day? Ask for proof</span>
+          <Icon name="next" />
+        </button>
+      )}
     </section>
   );
 }

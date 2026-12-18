@@ -186,7 +186,7 @@ export function useLabels(m: Mem): ReactNode[] {
             title={eventDates(e)}
             onClick={() => toggleFilter('events', e.id)}
           >
-            <Icon name="flag" />
+            <Icon name="chapter" />
             {e.name}
           </button>,
         ]

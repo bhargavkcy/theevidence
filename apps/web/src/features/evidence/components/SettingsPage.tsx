@@ -7,9 +7,10 @@ import { todayISO } from '../lib/format';
 import { changeLibrary, forgetLibrary, useLibrary } from '../lib/library';
 import { mergeLibrary } from '../lib/library-schema';
 import { gist, newestFirst, stamp } from '../lib/memory';
-import { hashPin, setSettings, useSettings, type Settings } from '../lib/settings';
+import { hashPin, setSettings, useRemember, useSettings, type Settings } from '../lib/settings';
 import { unloadSamples, withoutSamples } from '../lib/samples';
 import { useStore } from '../lib/store';
+import { useMedia } from '../lib/useMedia';
 import { Dot } from './Icons';
 import { Tag } from './lists';
 import { SpaceMenuButton } from './Shell';
@@ -118,6 +119,8 @@ export function SettingsPage({
   addSamples: () => Promise<void>;
 }) {
   const s = useSettings();
+  const phone = useMedia('(max-width:900px)');
+  const remember = useRemember();
   const { mems, spaces, spaceTags, change, say, talk } = useEvidence();
   const { posts, importPosts, eraseAll, removeSamples } = useStore();
   const library = useLibrary();
@@ -211,12 +214,12 @@ export function SettingsPage({
         >
           <Row
             title="“Remember this?” on Home"
-            about="Ten older memories that slide by slowly. Pauses when you hover or press pause."
+            about="Ten older memories that slide by slowly, and “Hard day? Ask for proof”. Pauses when you hover or press pause."
           >
             <Switch
-              on={s.moments}
+              on={remember}
               label="Remember this on Home"
-              set={(moments) => setSettings({ moments })}
+              set={(on) => setSettings({ remember: on })}
             />
           </Row>
           <Row
@@ -251,26 +254,29 @@ export function SettingsPage({
           />
         </Group>
 
-        <Group title="Spaces & tags">
-          {spaces.map((x) => (
-            <div className="row" key={x.id}>
-              <div className="grow">
-                <b style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <Dot c={x.c} />
-                  {x.name}
-                </b>
-                <div className="tokens">
-                  {spaceTags(x.id).map((t) => (
-                    <Tag key={t} t={t} />
-                  ))}
+        {/* Phones edit spaces from the Spaces tab instead. */}
+        {!phone && (
+          <Group title="Spaces & tags">
+            {spaces.map((x) => (
+              <div className="row" key={x.id}>
+                <div className="grow">
+                  <b style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <Dot c={x.c} />
+                    {x.name}
+                  </b>
+                  <div className="tokens">
+                    {spaceTags(x.id).map((t) => (
+                      <Tag key={t} t={t} />
+                    ))}
+                  </div>
                 </div>
+                <SpaceMenuButton s={x} className="link">
+                  Edit
+                </SpaceMenuButton>
               </div>
-              <SpaceMenuButton s={x} className="link">
-                Edit
-              </SpaceMenuButton>
-            </div>
-          ))}
-        </Group>
+            ))}
+          </Group>
+        )}
 
         <Group title="Appearance">
           <Row
