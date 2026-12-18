@@ -27,7 +27,8 @@ if(a==='dark'||(a==='system'&&matchMedia('(prefers-color-scheme: dark)').matches
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body>
+      {/* Browser extensions (Grammarly, ColorZilla…) add attributes to <body> before React loads. */}
+      <body suppressHydrationWarning>
         <script dangerouslySetInnerHTML={{ __html: THEME }} />
         {children}
       </body>
