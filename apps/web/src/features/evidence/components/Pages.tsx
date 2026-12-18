@@ -44,19 +44,27 @@ export function PostPage({
       <p className="sub">Say it before it fades. Only you will ever see it.</p>
       <Composer onPosted={setDone} />
       <p className="starters">
+        {/* each choice keeps its comma or full stop, so a wrap never strands one on its own line */}
         Or start with{' '}
-        <button type="button" onClick={() => start('quote')}>
-          something someone said
-        </button>
-        ,{' '}
-        <button type="button" onClick={() => start('win')}>
-          something you did
-        </button>
-        , or{' '}
-        <button type="button" onClick={() => start('person')}>
-          someone who matters
-        </button>
-        .
+        <span>
+          <button type="button" onClick={() => start('quote')}>
+            something someone said
+          </button>
+          ,
+        </span>{' '}
+        <span>
+          <button type="button" onClick={() => start('win')}>
+            something you did
+          </button>
+          ,
+        </span>{' '}
+        or{' '}
+        <span>
+          <button type="button" onClick={() => start('person')}>
+            someone who matters
+          </button>
+          .
+        </span>
       </p>
     </div>
   );

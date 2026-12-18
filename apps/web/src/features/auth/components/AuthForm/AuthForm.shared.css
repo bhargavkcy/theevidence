@@ -110,3 +110,12 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+
+/* Touch: a 44px target without moving the sentence around it. */
+@media (pointer: coarse) {
+  .auth-form__switch a {
+    display: inline-block;
+    padding: 14px 2px;
+    margin: -14px -2px;
+  }
+}

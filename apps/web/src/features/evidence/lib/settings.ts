@@ -4,7 +4,7 @@ export interface Settings {
   appearance: 'system' | 'light' | 'dark';
   /** 'Remember this?' on Home. */
   moments: boolean;
-  /** Pip on Home. Some people would rather not have a panda. */
+  /** Pip on Home. Some people would rather not have a duck. */
   pip: boolean;
   /** The Spaces list in the sidebar is folded away. */
   spacesFolded: boolean;

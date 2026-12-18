@@ -5,7 +5,7 @@ import {
   gist,
   heldWeeks,
   inEvent,
-  monthYear,
+  dateOf,
   newestFirst,
   sizeOf,
   stamp,
@@ -272,7 +272,7 @@ function Doors({ list }: { list: Mem[] }) {
             {photo ? <Photo im={photo} alt="" /> : <span aria-hidden="true">“</span>}
           </span>
           <span>
-            <small>{whyNow(m) || monthYear(m.when)}</small>
+            <small>{whyNow(m) || dateOf(m.when)}</small>
             <b>{gist(m)}</b>
           </span>
           <Icon name="next" />

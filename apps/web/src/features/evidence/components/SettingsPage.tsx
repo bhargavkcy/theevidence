@@ -509,7 +509,7 @@ export function SettingsPage({
               ))}
             </div>
           </Row>
-          <Row title="Pip on Home" about="The panda beside your memories, with a tip now and then.">
+          <Row title="Pip on Home" about="The duck beside your memories, with a tip now and then.">
             <Switch on={s.pip} label="Pip on Home" set={(pip) => setSettings({ pip })} />
           </Row>
         </Group>
