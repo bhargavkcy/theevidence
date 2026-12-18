@@ -6,6 +6,7 @@ import { createApp } from '../src/app';
 import { loadEnv } from '../src/config/env';
 import { ensureIndexes, wrapDb, type Database } from '../src/database/mongo';
 import type { AttemptLimits } from '../src/middleware/attempt-limit';
+import type { VoiceEngine } from '../src/modules/voice/voice.engine';
 
 export const WEB_ORIGIN = 'http://localhost:3000';
 
@@ -17,6 +18,7 @@ export interface TestContext {
 
 export async function startTestApp(
   attemptLimits: AttemptLimits = { perIp: 10_000, perEmail: 10_000, windowMs: 60_000 },
+  voice: VoiceEngine | null = null,
 ): Promise<TestContext> {
   const mongod = await MongoMemoryServer.create();
   const client = new MongoClient(mongod.getUri(), { ignoreUndefined: true });
@@ -30,7 +32,7 @@ export async function startTestApp(
     WEB_ORIGINS: WEB_ORIGIN,
   });
   return {
-    app: createApp({ env, db, attemptLimits }),
+    app: createApp({ env, db, attemptLimits, voice }),
     db,
     stop: async () => {
       await client.close();

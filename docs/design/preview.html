@@ -772,6 +772,10 @@ html::-webkit-scrollbar{display:none}.mtop .avatar{width:44px;height:44px;border
 @media (max-width:900px){.selwrap select{min-height:44px}}
 @media (max-width:380px){.ctools{flex-wrap:wrap}.mtop .brand{font-size:18px;gap:8px}}
 @media (hover:none){.act{width:44px;height:44px}}
+dialog.sharesheet{width:min(720px,94vw);border-radius:24px}.sharebox{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto 1fr;grid-template-areas:'pic head' 'pic side';gap:8px 26px;padding:22px 24px 24px}.sharehead{grid-area:head;display:flex;align-items:center;justify-content:space-between;gap:12px}.sharehead h2{margin:0;font:600 17px var(--body);color:var(--ink)}.sharepic{grid-area:pic;height:440px;aspect-ratio:9/16;display:grid;place-items:center;overflow:hidden;border-radius:14px;background:var(--sunk)}.sharebox.square .sharepic{height:auto;width:300px;aspect-ratio:1;align-self:start}.sharepic img{display:block;width:100%;height:100%;object-fit:contain}.sharewait{width:26px;height:26px;border-radius:50%;border:2px solid var(--line-strong);border-top-color:var(--brand);animation:sharespin .8s linear infinite}@keyframes sharespin{to{transform:rotate(1turn)}}.shareside{grid-area:side;display:flex;flex-direction:column;align-items:flex-start;gap:16px;padding-top:6px}.shareopt{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;font-size:14.5px;color:var(--ink-2)}.sharenote{margin:0;font-size:13.5px;line-height:1.45;color:var(--ink-3)}.shareerr{color:var(--danger)}.sharebtns{display:flex;flex-direction:column;gap:10px;width:100%;margin-top:auto}.sharebtns .btn svg{width:18px;height:18px}
+@media (max-width:900px){dialog.sharesheet{width:100%;max-width:100%;max-height:94svh;margin:auto 0 0;border:0;border-radius:28px 28px 0 0;overflow:auto;overscroll-behavior:contain}.sharebox{grid-template-columns:1fr;grid-template-rows:auto;grid-template-areas:'head' 'pic' 'side';gap:14px;padding:14px 20px calc(18px + env(safe-area-inset-bottom,0px))}.sharehead .act{width:44px;height:44px;margin:-6px -10px -6px 0}.sharepic{height:min(50svh,460px);justify-self:center}.sharebox.square .sharepic{width:min(100%,50svh);justify-self:center}.shareside{align-items:stretch;padding-top:0}.shareside .seg{align-self:center}.sharebtns{flex-direction:row}.sharebtns .btn{flex:1;min-height:48px}}
+.tool.mic{width:40px;padding:0;justify-content:center}.ctools:has(.vstrip)>:not(.vstrip){display:none}.vstrip{flex:1;display:flex;align-items:center;flex-wrap:wrap;gap:10px;min-height:40px}.vdot{width:10px;height:10px;border-radius:50%;background:var(--accent);animation:vpulse 1.4s ease-in-out infinite}@keyframes vpulse{50%{opacity:.35}}.vtime{min-width:38px;font:600 14.5px var(--body);font-variant-numeric:tabular-nums;color:var(--ink)}.vlevel{display:inline-flex;align-items:center;gap:3px;height:22px}.vlevel i{width:3px;border-radius:2px;background:var(--brand);height:calc(4px + 18px*var(--lv,0));transition:height .08s linear}.vlevel i:nth-child(2),.vlevel i:nth-child(4){height:calc(4px + 12px*var(--lv,0))}.vlevel i:first-child,.vlevel i:last-child{height:calc(4px + 7px*var(--lv,0))}.vstrip .seg button{min-height:32px}.vdone svg{width:16px;height:16px}.dvoice{display:inline-flex;align-items:center;gap:4px;margin:8px 8px 0 0;padding:4px;border-radius:var(--r-full);background:var(--sunk)}.vplay{display:flex;align-items:center;gap:10px;max-width:320px;margin:2px 0 12px;position:relative;z-index:2}.dvoice .vplay{margin:0;min-width:200px}.vplay button{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--brand);color:var(--on-brand)}.vplay button svg{width:15px;height:15px}.vbar{position:relative;flex:1;min-width:60px;height:4px;overflow:hidden;border-radius:2px;background:var(--line)}.vbar::after{content:'';position:absolute;inset:0;background:var(--accent);transform-origin:left;transform:scaleX(var(--p,0))}.vlen{font-size:13px;font-variant-numeric:tabular-nums;color:var(--ink-3)}
+@media (max-width:900px){.tool.mic,.vplay button{width:44px;height:44px}.vstrip{gap:8px}.vstrip .seg{order:5;flex-basis:100%;justify-content:center;display:flex}.vdone{min-height:44px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -850,6 +854,10 @@ const P = {
   quote:'<path d="M16 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z"></path><path d="M5 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z"></path>',
   text:'<path d="M17 6.1H3"></path><path d="M21 12.1H3"></path><path d="M15.1 18H3"></path>'
 };
+P.share = '<path d="M12 2v13"></path><path d="m16 6-4-4-4 4"></path><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path>';
+P.mic = '<path d="M12 19v3"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><rect x="9" y="2" width="6" height="13" rx="3"></rect>';
+P.check2 = '<path d="M20 6 9 17l-5-5"></path>';
+P.download = '<path d="M12 15V3"></path><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m7 10 5 5 5-5"></path>';
 const I = (k, extra='') => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true" ${extra}>${P[k]}</svg>`;
 
 /* ---------- Spaces & tags (defaults + her own) ---------- */
@@ -1094,7 +1102,30 @@ function words(m){
   }
 }const gist = m => { const t = m.title || m.text || 'A photo'; return t.length > 70 ? t.slice(0,70).replace(/\s\S*$/,'') + '…' : t; };
 const photos = m => hasImg(m) ? `<div class="photo">${imgEl(m, m.text || m.title || 'Photo')}</div>${m.imgs?.length > 1 ? `<div class="more-photos">${m.imgs.slice(1).map((u,i) => `<img src="${u}" alt="Photo ${i+2}">`).join('')}</div>` : ''}` : '';
-const body = m => m.type === 'photo' ? photos(m) + words(m) : words(m) + photos(m);
+/* ---------- Voice (Voice.tsx). The preview pretends to record: no microphone is used. ---------- */
+const vlen = ms => { const t = Math.round(ms / 1000); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
+const vplay = (id, ms) => `<span class="vplay"><button type="button" data-a="vplay:${id}" aria-label="Play the voice note">${I('play')}</button><i class="vbar" aria-hidden="true"></i><span class="vlen">${vlen(ms)}</span></span>`;
+let vrec = null;
+function micStart(b){
+  const tools = b.closest('.ctools'); if (!tools || vrec) return;
+  vrec = {t0: Date.now(), mode: 'text', tools, phoneBox: !b.closest('#composer')};
+  tools.insertAdjacentHTML('beforeend', `<div class="vstrip" role="group" aria-label="Recording"><span class="vdot" aria-hidden="true"></span><span class="vtime">0:00</span><span class="vlevel" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><div class="seg" role="group" aria-label="Save as"><button type="button" data-a="vmode:text" aria-pressed="true">Text</button><button type="button" data-a="vmode:voice" aria-pressed="false">Voice</button></div><span class="grow"></span><button class="act" type="button" data-a="vcancel" aria-label="Cancel recording">${I('close')}</button><button class="btn primary vdone" type="button" data-a="vdone">${I('check2')}Done</button></div>`);
+  vrec.tick = setInterval(() => { const st = tools.querySelector('.vstrip'); if (!st) return; st.querySelector('.vtime').textContent = vlen(Date.now() - vrec.t0); st.querySelector('.vlevel').style.setProperty('--lv', (0.25 + Math.random() * 0.7).toFixed(2)); }, 140);
+}
+function micEnd(save){
+  if (!vrec) return; clearInterval(vrec.tick); const r = vrec; vrec = null; r.tools.querySelector('.vstrip')?.remove();
+  if (!save) return;
+  const ms = Math.max(1000, Date.now() - r.t0);
+  if (r.mode === 'voice'){ draft.voice = ms; saveDraft(); toast('Your voice note is ready to post.'); }
+  else { const said = 'We walked to the lake after dinner. Arjun found the good bench, and we stayed until the stars came out.'; draft.text = draft.text.trim() ? draft.text.trim() + ' ' + said : said; saveDraft(); }
+  if (r.phoneBox) write(); else { rerenderComposer(); }
+}
+function vToggle(b){
+  const bar = b.parentElement.querySelector('.vbar'); if (b._t){ clearInterval(b._t); b._t = null; b.innerHTML = I('play'); return; }
+  const ms = +b.closest('.vplay').querySelector('.vlen').textContent.split(':').reduce((a, x) => a * 60 + +x, 0) * 1000; let p = +(bar.style.getPropertyValue('--p') || 0); if (p >= 1) p = 0;
+  b.innerHTML = I('pause'); b._t = setInterval(() => { p = Math.min(1, p + 100 / ms); bar.style.setProperty('--p', p); if (p >= 1){ clearInterval(b._t); b._t = null; b.innerHTML = I('play'); } }, 100);
+}
+const body = m => (m.voice ? vplay(m.id, m.voice) : '') + (m.type === 'photo' ? photos(m) + words(m) : words(m) + photos(m));
 const openBtn = m => `<button class="open" type="button" data-a="read:${m.id}" aria-label="Open: ${E(gist(m))}"></button>`;
 const quietMark = m => m.quiet ? `<span class="quiet">${I('eyeoff','style="width:14px;height:14px"')}Kept out of Moments</span>` : '';
 // a card shows only the opening of a long memory, so blank lines between its paragraphs close up there
@@ -1320,7 +1351,7 @@ function composer(){
   const s = sp(draft.space), k = KINDS[draft.kind], page = state.view === 'post', empty = draftEmpty(draft);
   const ask = k.ph || (page && !phone.matches ? 'Start anywhere. One line is enough.' : s ? s.prompt : 'What’s worth keeping today?');
   // on a phone the box is a way in: writing opens on its own full screen
-  if (phone.matches && !page) return `<div class="composer" role="group" aria-label="Post a memory"><button class="restask ${draft.text.trim() ? 'has' : ''}" type="button" data-a="write">${E(draft.text.trim().slice(0,200) || ask)}</button><div class="ctools"><button class="tool" type="button" data-a="attach">${I('image')}<span>Photo</span></button><span class="grow"></span><button class="btn primary" type="button" data-a="write">${empty ? 'Post' : 'Continue'}</button></div></div>`;
+  if (phone.matches && !page) return `<div class="composer" role="group" aria-label="Post a memory"><button class="restask ${draft.text.trim() ? 'has' : ''}" type="button" data-a="write">${E(draft.text.trim().slice(0,200) || ask)}</button><div class="ctools"><button class="tool" type="button" data-a="attach">${I('image')}<span>Photo</span></button><span class="grow"></span><button class="tool mic" type="button" data-a="mic" aria-label="Record your voice" title="Record your voice">${I('mic')}</button><button class="btn primary" type="button" data-a="write">${empty ? 'Post' : 'Continue'}</button></div></div>`;
   return `<form class="composer ${page || !empty ? 'live' : ''}" id="composer" aria-label="Post a memory">
     <button class="act shut" type="button" data-a="shut" aria-label="Close. Your words are kept.">${I('close')}</button>
     <div class="whenrow" id="when"></div>
@@ -1338,6 +1369,7 @@ function composer(){
       <button class="tool more" type="button" data-a="spacepop" aria-haspopup="listbox">${s ? `<span class="dot" style="--c:${s.c}"></span><span class="sname">${E(s.name)}</span>` : I('folder') + '<span>Space</span>'}</button>
       <button class="tool more" type="button" data-a="slashbtn" aria-haspopup="listbox" aria-label="More to add" title="More to add">${I('more','stroke-width="3"')}</button>
       <span class="grow"></span><span class="left" id="left" aria-hidden="true"></span><span class="sr" id="leftsr" role="status"></span>
+      <button class="tool mic" type="button" data-a="mic" aria-label="Record your voice" title="Record your voice">${I('mic')}</button>
       <button class="btn primary" id="keep" type="submit" disabled>Post</button>
     </div></form>`;
 }
@@ -1378,14 +1410,14 @@ function paintProps(){
 function updKeep(){
   const k = $('#keep'), w = $('#words'); saveDraft(); if (!k || !w) return;
   const r = LIMIT - w.value.trim().length, n = v => v.toLocaleString('en-US'), l = $('#left');
-  k.disabled = r < 0 || (!w.value.trim() && !draft.imgs.length);
+  k.disabled = r < 0 || (!w.value.trim() && !draft.imgs.length && !draft.voice);
   const msg = r < 0 ? `Shorten by ${n(-r)} to post` : r > 1000 ? '' : `${n(r > 100 ? Math.ceil(r/100)*100 : r)} ${r === 1 ? 'character' : 'characters'} left`;
   l.textContent = msg; l.classList.toggle('over', r < 0);
   const say = r < 0 ? 'Too long to post. Nothing has been cut.' : r > 100 ? msg : 'Fewer than 100 characters left'; if ($('#leftsr').textContent !== say) $('#leftsr').textContent = say;
   if (!CSS.supports('field-sizing','content')){ w.style.height = 'auto'; w.style.height = w.scrollHeight + 'px'; }
   const f = $('#full'); if (f) f.hidden = w.scrollHeight <= w.clientHeight + 4;
 }
-function paintThumbs(){ document.querySelectorAll('.thumbs').forEach(t => t.innerHTML = draft.imgs.map((u,i) => `<span class="thumb"><img src="${u.url}" alt="Photo ${i+1} to post"><button type="button" data-a="dimg:${i}" aria-label="Remove photo ${i+1}">${I('close')}</button></span>`).join('')); }
+function paintThumbs(){ document.querySelectorAll('.thumbs').forEach(t => t.innerHTML = (draft.voice ? `<span class="dvoice">${vplay('draft', draft.voice)}<button class="tgx" type="button" data-a="vdrop" aria-label="Remove the voice note">${I('close')}</button></span>` : '') + draft.imgs.map((u,i) => `<span class="thumb"><img src="${u.url}" alt="Photo ${i+1} to post"><button type="button" data-a="dimg:${i}" aria-label="Remove photo ${i+1}">${I('close')}</button></span>`).join('')); }
 function wireComposer(){
   const f = $('#composer'); if (!f) return;
   const w = $('#words');
@@ -1419,10 +1451,11 @@ function spacesFor(m){
 const NOT_YET = 'Not posted yet. Your words are safe here.';
 // true once it is posted; nothing is cleared until then
 function keep(text){
-  if ((!text && !draft.imgs.length) || text.length > LIMIT) return false;
+  if ((!text && !draft.imgs.length && !draft.voice) || text.length > LIMIT) return false;
   if (!navigator.onLine){ const p = $('#postmsg'); if (p) p.innerHTML = NOT_YET + ' <button class="link" type="submit">Try again</button>'; return false; }
   const k = draft.kind, extra = ($('#extra')?.value || '').trim(), w = draft.when;
   const m = {id:++serial, when:w ? dayAt(w.d, w.t, w.night) : new Date(), noTime:!!w && !w.t, night:!!w?.night, s:draft.space, fav:false, quiet:draft.quiet, tags:[...draft.tags], people:[...draft.people], ev:draft.ev};
+  if (draft.voice) m.voice = draft.voice;
   if (draft.imgs.length){ m.imgs = draft.imgs.map(x => x.url); m.imgUrl = m.imgs[0]; m.dim = draft.imgs[0].dim; }
   if (k === 'quote' && text){ m.type = 'quote'; m.text = text; m.from = extra; }
   else if ((k === 'win' || k === 'person') && text){ const [first, ...rest] = text.split('\n'); m.type = k; m.title = first.trim(); m.text = rest.join('\n').trim(); if (k === 'person') m.met = extra; }
@@ -1507,12 +1540,13 @@ function openFilter(anchor){
 function postMenu(m, anchor, src){
   const row = (k, icon, label, cls='') => ({k, html:`${I(icon,'style="width:16px;height:16px"')}<span class="${cls}">${label}</span>`});
   listPop(anchor, {src, label:'Memory actions', header:'This memory', rows:() => [
-    ...($('#dlg').open ? [] : [row('open','eye','Open')]), row('fav','heart', m.fav ? 'Remove from favourites' : 'Add to favourites'), row('tag','tag','Add a tag'),
+    ...($('#dlg').open ? [] : [row('open','eye','Open')]), row('fav','heart', m.fav ? 'Remove from favourites' : 'Add to favourites'), row('share','share','Share'), row('tag','tag','Add a tag'),
     row('move','wall','Move to a space'), row('quiet', m.quiet ? 'eye' : 'eyeoff', m.quiet ? 'Let it come back in Moments' : 'Keep out of Moments'),
     row('delete','trash','Delete','danger')],
     pick:r => {
       if (r.k === 'open') read(m.id);
       else if (r.k === 'fav'){ m.fav = !m.fav; refreshAll(m); toast(m.fav ? 'Added to favourites.' : 'Removed from favourites.'); }
+      else if (r.k === 'share') shareSheet(m);
       else if (r.k === 'tag'){ read(m.id); $('[data-a^="rtag:"]')?.click(); }
       else if (r.k === 'move'){ listPop(anchor, {src:'move', label:'Move to a space', header:'Move to', rows:() => spaceRows(m.s), pick:x => { moveMem(m.id, x.id); refreshAll(m); }}); }
       else if (r.k === 'quiet'){ if (m.quiet) unquiet(m); else quietly(m); refreshAll(m); }
@@ -1807,6 +1841,74 @@ addEventListener('popstate', () => { if ($('.cinema')) exitCinema(); if ($('.fir
 const rerenderKeepScroll = () => { const y = scrollY; render(); scrollTo(0, y); };
 
 let toastTimer, toastMs = 0;
+/* ---------- Share: one memory as a keepsake postcard (lib/shareCard.ts, ShareSheet.tsx) ---------- */
+function wrapLines(measure, text, width){ const lines = []; let line = ''; for (const w of text.split(/\s+/).filter(Boolean)){ const next = line ? line + ' ' + w : w; if (line && measure(next) > width){ lines.push(line); line = w; } else line = next; } if (line) lines.push(line); return lines; }
+function fitWords(measure, text, width, maxLines, sizes){
+  for (const px of sizes){ const lines = wrapLines(s => measure(s, px), text, width); if (lines.length <= maxLines(px)) return {px, lines}; }
+  const px = sizes[sizes.length-1], lines = wrapLines(s => measure(s, px), text, width).slice(0, Math.max(1, maxLines(px))), words = lines.pop().split(' ');
+  while (words.length > 1 && measure(words.join(' ') + '…', px) > width) words.pop();
+  lines.push(words.join(' ') + '…'); return {px, lines};
+}
+const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+async function drawCard(m, shape, showWho){
+  const SERIF = 'Gambetta, Georgia, serif', SANS = '"Figtree", system-ui, sans-serif';
+  await Promise.all([document.fonts.load('500 40px ' + SERIF), document.fonts.load('400 20px ' + SANS), document.fonts.load('600 20px ' + SANS)]).catch(() => {});
+  const photo = hasImg(m) ? await loadImg(imgSrc(m)).catch(() => null) : null;
+  const story = shape === 'story', W = 1080, H = story ? 1920 : 1080, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const g = cv.getContext('2d'), rr = (x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
+  g.fillStyle = '#efeee9'; g.fillRect(0, 0, W, H);
+  const stamp_ = (cx, cy, k) => { g.save(); g.translate(cx, cy); g.scale(k, k); g.rotate(6 * Math.PI / 180); g.fillStyle = '#fff0e0'; g.strokeStyle = '#c99a24'; g.lineWidth = 4; g.setLineDash([10, 7]); rr(-56, -68, 112, 136, 8); g.fill(); g.stroke(); g.setLineDash([]); g.fillStyle = '#ff9933'; g.beginPath(); g.moveTo(0, 26); g.bezierCurveTo(-46, -4, -30, -46, 0, -22); g.bezierCurveTo(30, -46, 46, -4, 0, 26); g.fill(); g.restore(); };
+  story ? stamp_(W - 150, 150, 1) : stamp_(W - 84, 78, 0.7);
+  const cw = story ? 880 : 860, pad = story ? 64 : 52, inner = cw - pad * 2, photoH = photo ? Math.round(inner * 3 / 4 * (story ? 1 : 0.62)) : 0;
+  const said = (m.title || m.text || '').trim(), words = said && m.type === 'quote' ? '“' + said + '”' : said, who = showWho ? (m.from || '').trim() : '';
+  const measure = (t, px) => { g.font = '500 ' + px + 'px ' + SERIF; return g.measureText(t).width; };
+  const sizes = story ? [64, 56, 48, 42, 36] : photo ? [44, 38, 34, 30] : [56, 48, 42, 36, 32], room = story ? (photo ? 560 : 1100) : photo ? 300 : 620;
+  const fit = words ? fitWords(measure, words, inner, px => Math.max(1, Math.floor(room / (px * 1.32))), sizes) : {px: sizes[0], lines: []};
+  const lh = Math.round(fit.px * 1.32), gap = 40, footH = 60, ch = pad + (photo ? photoH + gap : 0) + fit.lines.length * lh + (who ? 64 : 0) + gap + footH + pad;
+  g.save(); g.translate(W / 2, H / 2); g.rotate(-1.5 * Math.PI / 180); g.translate(-cw / 2, -ch / 2);
+  g.shadowColor = 'rgba(39,38,38,0.16)'; g.shadowBlur = 48; g.shadowOffsetY = 18; g.fillStyle = '#fffefb'; rr(0, 0, cw, ch, 28); g.fill(); g.shadowColor = 'transparent';
+  let y = pad;
+  if (photo){ g.save(); rr(pad, y, inner, photoH, 16); g.clip(); const k = Math.max(inner / photo.width, photoH / photo.height), dw = photo.width * k, dh = photo.height * k; g.drawImage(photo, pad + (inner - dw) / 2, y + (photoH - dh) / 2, dw, dh); g.restore(); y += photoH + gap; }
+  g.fillStyle = '#272626'; g.font = '500 ' + fit.px + 'px ' + SERIF; for (const l of fit.lines){ y += lh; g.fillText(l, pad, y - lh * 0.24); }
+  if (who){ g.fillStyle = '#4c5150'; g.font = '400 ' + (story ? 32 : 28) + 'px ' + SANS; y += 52; g.fillText('— ' + who, pad, y - 6); y += 12; }
+  y += gap; g.strokeStyle = '#cfcec7'; g.lineWidth = 2; g.setLineDash([8, 8]); g.beginPath(); g.moveTo(pad, y); g.lineTo(pad + inner, y); g.stroke(); g.setLineDash([]);
+  const fy = y + footH / 2 + 10; g.textBaseline = 'middle'; g.fillStyle = '#5f6766'; g.font = '400 ' + (story ? 30 : 26) + 'px ' + SANS; g.fillText(stamp(m), pad, fy);
+  g.textAlign = 'right'; g.fillStyle = '#2a4954'; g.font = '600 ' + (story ? 34 : 30) + 'px ' + SANS; g.fillText('Mira', pad + inner, fy);
+  const mw = g.measureText('Mira').width, sq = story ? 30 : 26; rr(pad + inner - mw - 12 - sq, fy - sq / 2, sq, sq, 7); g.fill(); g.restore();
+  return new Promise((ok, no) => { try { cv.toBlob(b => b ? ok(b) : no(new Error('no image')), 'image/jpeg', 0.92); } catch (e){ no(e); } });
+}
+function shareSheet(m){
+  if (!m) return;
+  closePop?.();
+  const phone = matchMedia('(max-width:900px)').matches, name = 'Mira ' + dateOf(m.when) + '.jpg';
+  let canShare = false; try { canShare = !!navigator.canShare?.({files:[new File([new Blob()], 'x.jpg', {type:'image/jpeg'})]}); } catch {}
+  const st = {shape:'story', who:true, blob:null, url:'', err:''}, d = document.createElement('dialog'), from = document.activeElement;
+  d.className = 'sharesheet'; d.setAttribute('aria-label', 'Share this memory'); document.body.append(d);
+  const close = () => { d.close(); d.remove(); if (st.url) URL.revokeObjectURL(st.url); from?.focus?.({preventScroll:true}); };
+  const first = phone && canShare;
+  const paint = () => {
+    d.innerHTML = `<div class="sharebox ${st.shape}"><div class="sharehead"><h2>Share this memory</h2><button class="act" type="button" data-s="x" aria-label="Close">${I('close')}</button></div>
+      <div class="sharepic">${st.url ? `<img src="${st.url}" alt="The picture you are about to share">` : '<span class="sharewait" aria-hidden="true"></span>'}</div>
+      <div class="shareside"><div class="seg" role="group" aria-label="Shape"><button type="button" data-s="story" aria-pressed="${st.shape === 'story'}">Story</button><button type="button" data-s="square" aria-pressed="${st.shape === 'square'}">Square</button></div>
+      ${m.from ? `<div class="shareopt"><span>Show who said it</span><button class="switch" type="button" role="switch" data-s="who" aria-checked="${st.who}" aria-label="Show who said it"></button></div>` : ''}
+      ${phone ? '' : `<p class="sharenote">${canShare ? 'Download saves a picture you can post anywhere. Share opens your computer’s share menu.' : 'Download saves a picture you can post anywhere.'}</p>`}
+      ${st.err ? `<p class="sharenote shareerr" role="alert">${st.err}</p>` : ''}
+      <div class="sharebtns"><button class="btn ${first ? 'ghost' : 'primary'}" type="button" data-s="save" ${st.blob ? '' : 'disabled'}>${I('download')}Download</button>${canShare ? `<button class="btn ${first ? 'primary' : 'ghost'}" type="button" data-s="share" ${st.blob ? '' : 'disabled'}>${I('share')}Share</button>` : ''}</div></div></div>`;
+  };
+  const make = () => { st.err = ''; drawCard(m, st.shape, st.who && !!m.from).then(b => { if (st.url) URL.revokeObjectURL(st.url); st.blob = b; st.url = URL.createObjectURL(b); paint(); }).catch(() => { st.err = 'Couldn’t make the picture. Try again.'; paint(); }); };
+  d.addEventListener('cancel', e => { e.preventDefault(); close(); });
+  d.addEventListener('click', async e => {
+    if (e.target === d) return close();
+    const k = e.target.closest('[data-s]')?.dataset.s; if (!k) return;
+    e.stopPropagation();
+    if (k === 'x') close();
+    else if (k === 'story' || k === 'square'){ st.shape = k; paint(); make(); }
+    else if (k === 'who'){ st.who = !st.who; paint(); make(); }
+    else if (k === 'save' && st.blob){ const a = Object.assign(document.createElement('a'), {href:st.url, download:name}); document.body.append(a); a.click(); a.remove(); }
+    else if (k === 'share' && st.blob){ try { await navigator.share({files:[new File([st.blob], name, {type:'image/jpeg'})]}); } catch (x){ if (x?.name !== 'AbortError'){ st.err = 'Couldn’t share just now. You can download it instead.'; paint(); } } }
+  });
+  paint(); d.showModal(); make();
+}
 const toastGo = () => { clearTimeout(toastTimer); toastTimer = setTimeout(() => $('#toast').innerHTML = '', toastMs); };
 function toast(msg, extra=''){
   ($('#dlg').open ? $('#dlg') : document.body).append($('#toast')); // a modal dialog would otherwise cover it
@@ -1860,7 +1962,7 @@ function read(id){
   if (!d.open) readerFrom = lastA;
   $('#dlgc').innerHTML = `<div class="reader k-${m.type}" style="--c:${cOf(m)}"><div class="top"><div class="meta"><time>${E(dayStamp(m))}</time>${spaceTag(m)}${quietMark(m)}</div><button class="act" type="button" data-a="close" aria-label="Close">${I('close')}</button></div>
     <div class="readbody">${body(m)}</div><div class="taglist" id="rtags" data-m="${m.id}">${readerTags(m)}</div>
-    ${(() => { const fl = m.fav ? 'Favourite' : 'Add to favourites', ql = m.quiet ? 'Let it back in Moments' : 'Keep out of Moments', L = t => `aria-label="${t}" title="${t}"`, W = t => `<span class="lbl">${t}</span>`; return `<div class="bar"><button class="btn ghost" type="button" data-a="fav:${m.id}" aria-pressed="${m.fav}" ${L(fl)}>${I('heart', m.fav ? 'style="fill:var(--accent);stroke:var(--accent)"' : '')}${W(fl)}</button><button class="btn ghost" type="button" data-a="edit:${m.id}" ${L('Edit')}>${I('edit')}${W('Edit')}</button><button class="btn ghost" type="button" data-a="rmove:${m.id}" aria-haspopup="listbox" ${L('Move to a space')}>${I('move')}${W('Move to a space')}</button><button class="btn ghost" type="button" data-a="rquiet:${m.id}" ${L(ql)}>${I(m.quiet ? 'eye' : 'eyeoff')}${W(ql)}</button><span style="flex:1"></span><button class="btn ghost danger" type="button" data-a="rdel:${m.id}" ${L('Delete')}>${I('trash')}${W('Delete')}</button></div>`; })()}${around(m)}</div>`;
+    ${(() => { const fl = m.fav ? 'Favourite' : 'Add to favourites', ql = m.quiet ? 'Let it back in Moments' : 'Keep out of Moments', L = t => `aria-label="${t}" title="${t}"`, W = t => `<span class="lbl">${t}</span>`; return `<div class="bar"><button class="btn ghost" type="button" data-a="fav:${m.id}" aria-pressed="${m.fav}" ${L(fl)}>${I('heart', m.fav ? 'style="fill:var(--accent);stroke:var(--accent)"' : '')}${W(fl)}</button><button class="btn ghost" type="button" data-a="share:${m.id}" aria-haspopup="dialog" ${L('Share')}>${I('share')}${W('Share')}</button><button class="btn ghost" type="button" data-a="edit:${m.id}" ${L('Edit')}>${I('edit')}${W('Edit')}</button><button class="btn ghost" type="button" data-a="rmove:${m.id}" aria-haspopup="listbox" ${L('Move to a space')}>${I('move')}${W('Move to a space')}</button><button class="btn ghost" type="button" data-a="rquiet:${m.id}" ${L(ql)}>${I(m.quiet ? 'eye' : 'eyeoff')}${W(ql)}</button><span style="flex:1"></span><button class="btn ghost danger" type="button" data-a="rdel:${m.id}" ${L('Delete')}>${I('trash')}${W('Delete')}</button></div>`; })()}${around(m)}</div>`;
   if (!d.open) d.showModal(); else focusKey(held);
 }
 // Around this time: only at the end of the memory, so it's there when she looks and never pushed at her
@@ -1922,7 +2024,7 @@ function drawCinema(fresh){
     : c.calm ? prev + `<button class="cbtn main" type="button" data-a="cnext">Next${I('next')}</button>`
     : prev + `<button class="cbtn main" type="button" data-a="cpause">${c.paused?I('play')+'Play':I('pause')+'Pause'}</button><button class="cbtn" type="button" data-a="cnext" aria-label="Next">${I('next')}</button>`;
   $('#overlay').innerHTML = `${c.calm ? '' : '<div class="cinescrim" data-a="cinscrim">'}<div class="cinema ${c.calm ? 'paper' : ''}" style="--c:${done ? 'var(--kw)' : cOf(m)}" role="dialog" aria-modal="true" aria-label="${c.calm ? 'Your proof' : 'Moments'}">
-    <div class="ctop"><div class="progress" aria-hidden="true">${c.list.map((_,i) => `<i class="${i<c.at?'done':i===c.at?'at':''}">${i===c.at?'<b id="bar"></b>':''}</i>`).join('')}</div>${done ? '' : '<button class="ghostbtn" type="button" data-a="cnot">Not this one</button>'}<button class="cbtn" type="button" data-a="cexit" aria-label="Close">${I('close')}</button></div>
+    <div class="ctop"><div class="progress" aria-hidden="true">${c.list.map((_,i) => `<i class="${i<c.at?'done':i===c.at?'at':''}">${i===c.at?'<b id="bar"></b>':''}</i>`).join('')}</div>${done ? '' : '<button class="ghostbtn" type="button" data-a="cnot">Not this one</button><button class="cbtn" type="button" data-a="cshare" aria-label="Share" title="Share">' + I('share') + '</button>'}<button class="cbtn" type="button" data-a="cexit" aria-label="Close">${I('close')}</button></div>
     <div class="slide ${fresh ? 'in' : ''}" aria-live="polite">${slide}</div><div class="cctrl">${ctrl}</div></div>${c.calm ? '' : '</div>'}`;
   ((key && $(`.cinema [data-a="${key}"]:not(:disabled)`)) || $('.cinema .cbtn.main')).focus({preventScroll:true});
 }
@@ -2097,6 +2199,14 @@ document.addEventListener('click', e => {
     case 'week': state.week = state.week === rest ? null : rest; rerenderKeepScroll(); { const p = $('#weekpanel'); if (p.getBoundingClientRect().top > innerHeight - 240) p.scrollIntoView({behavior:reduceMotion.matches ? 'auto' : 'smooth', block:'start'}); } break;
     case 'chapter': { state.chapter = state.chapter === rest ? null : rest; state.week = null; if (state.chapter) state.year = evEnd(evOf(rest)).getFullYear(); rerenderKeepScroll(); break; }
     case 'cpause': cin.paused = !cin.paused; drawCinema(); break;
+    case 'cshare': cin.paused = true; drawCinema(); shareSheet(cin.list[cin.at]); break;
+    case 'share': shareSheet(find(rest)); break;
+    case 'mic': micStart(b); break;
+    case 'vmode': if (vrec){ vrec.mode = rest; vrec.tools.querySelectorAll('.vstrip .seg button').forEach(x => x.setAttribute('aria-pressed', x.dataset.a === 'vmode:' + rest)); } break;
+    case 'vcancel': micEnd(false); break;
+    case 'vdone': micEnd(true); break;
+    case 'vdrop': draft.voice = 0; saveDraft(); paintThumbs(); updKeep(); break;
+    case 'vplay': e.stopPropagation(); vToggle(b); break;
     case 'cnext': cinMove(1); break;
     case 'cprev': cinMove(-1); break;
     case 'cexit': exitCinema(); break;

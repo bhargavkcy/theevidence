@@ -81,6 +81,9 @@ async function answer(url: URL, init: RequestInit): Promise<Response> {
   if (area === 'auth' && id === 'me')
     return Response.json({ user: { id: 'this-browser', email: '', displayName: '' } });
 
+  // No server here: voice notes take their words from the browser instead.
+  if (area === 'voice')
+    return fail(503, API_ERROR.unavailable, 'Voice notes are written on this device.');
   if (area === 'posts' && method === 'GET') {
     await purge();
     return Response.json({ posts: await all<Post>('post') });

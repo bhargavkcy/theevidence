@@ -17,6 +17,8 @@ export const API_ERROR = {
   payloadTooLarge: 'PAYLOAD_TOO_LARGE',
   unsupportedMedia: 'UNSUPPORTED_MEDIA',
   tooManyRequests: 'TOO_MANY_REQUESTS',
+  /** A feature the server has not been set up for, such as voice notes without their keys. */
+  unavailable: 'UNAVAILABLE',
   internal: 'INTERNAL_ERROR',
 } as const;
 export type ApiErrorCode = (typeof API_ERROR)[keyof typeof API_ERROR];

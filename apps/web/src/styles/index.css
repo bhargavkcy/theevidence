@@ -4322,6 +4322,307 @@ body.dragging .drop {
   height: 18px;
 }
 
+/* ---------- Share: one memory as a keepsake postcard ---------- */
+dialog.sharesheet {
+  width: min(720px, 94vw);
+  border-radius: 24px;
+}
+.sharebox {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto 1fr;
+  grid-template-areas: 'pic head' 'pic side';
+  gap: 8px 26px;
+  padding: 22px 24px 24px;
+}
+.sharehead {
+  grid-area: head;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.sharehead h2 {
+  margin: 0;
+  font: 600 17px var(--body);
+  color: var(--ink);
+}
+.sharepic {
+  grid-area: pic;
+  height: 440px;
+  aspect-ratio: 9 / 16;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--sunk);
+}
+.sharebox.square .sharepic {
+  height: auto;
+  width: 300px;
+  aspect-ratio: 1;
+  align-self: start;
+}
+.sharepic img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.sharewait {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid var(--line-strong);
+  border-top-color: var(--brand);
+  animation: sharespin 0.8s linear infinite;
+}
+@keyframes sharespin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+.shareside {
+  grid-area: side;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  padding-top: 6px;
+}
+.shareopt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  font-size: 14.5px;
+  color: var(--ink-2);
+}
+.sharenote {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--ink-3);
+}
+.shareerr {
+  color: var(--danger);
+}
+.sharebtns {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  margin-top: auto;
+}
+.sharebtns .btn svg {
+  width: 18px;
+  height: 18px;
+}
+@media (max-width: 900px) {
+  dialog.sharesheet {
+    width: 100%;
+    max-width: 100%;
+    max-height: 94svh;
+    margin: auto 0 0;
+    border: 0;
+    border-radius: 28px 28px 0 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  .sharebox {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto;
+    grid-template-areas: 'head' 'pic' 'side';
+    gap: 14px;
+    padding: 14px 20px calc(18px + env(safe-area-inset-bottom, 0px));
+  }
+  .sharehead .act {
+    width: 44px;
+    height: 44px;
+    margin: -6px -10px -6px 0;
+  }
+  .sharepic {
+    height: min(50svh, 460px);
+    justify-self: center;
+  }
+  .sharebox.square .sharepic {
+    width: min(100%, 50svh);
+    justify-self: center;
+  }
+  .shareside {
+    align-items: stretch;
+    padding-top: 0;
+  }
+  .shareside .seg {
+    align-self: center;
+  }
+  .sharebtns {
+    flex-direction: row;
+  }
+  .sharebtns .btn {
+    flex: 1;
+    min-height: 48px;
+  }
+}
+
+/* ---------- Voice: the mic beside Post, the recording strip, and playback ---------- */
+.tool.mic {
+  width: 40px;
+  padding: 0;
+  justify-content: center;
+}
+.ctools:has(.vstrip) > :not(.vstrip) {
+  display: none;
+}
+.vstrip {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-height: 40px;
+}
+.vdot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: vpulse 1.4s ease-in-out infinite;
+}
+@keyframes vpulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+.vtime {
+  min-width: 38px;
+  font: 600 14.5px var(--body);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.vlevel {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 22px;
+}
+.vlevel i {
+  width: 3px;
+  border-radius: 2px;
+  background: var(--brand);
+  height: calc(4px + 18px * var(--lv, 0));
+  transition: height 0.08s linear;
+}
+.vlevel i:nth-child(2),
+.vlevel i:nth-child(4) {
+  height: calc(4px + 12px * var(--lv, 0));
+}
+.vlevel i:first-child,
+.vlevel i:last-child {
+  height: calc(4px + 7px * var(--lv, 0));
+}
+.vwait {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid var(--line-strong);
+  border-top-color: var(--brand);
+  animation: sharespin 0.8s linear infinite;
+}
+.vstrip .seg button {
+  min-height: 32px;
+}
+.vstrip .seg button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.vdone svg {
+  width: 16px;
+  height: 16px;
+}
+.dvoice {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 8px 8px 0 0;
+  padding: 4px 4px 4px 4px;
+  border-radius: var(--r-full);
+  background: var(--sunk);
+}
+.vplay {
+  position: relative;
+  z-index: 2; /* above the card's open-it button, so play is tappable */
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 320px;
+  margin: 2px 0 12px;
+}
+.dvoice .vplay {
+  margin: 0;
+  min-width: 200px;
+}
+.vplay button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--brand);
+  color: var(--on-brand);
+}
+.vplay button:disabled {
+  background: var(--sunk);
+  color: var(--ink-3);
+}
+.vplay button svg {
+  width: 15px;
+  height: 15px;
+}
+.vbar {
+  position: relative;
+  flex: 1;
+  min-width: 60px;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--line);
+}
+.vbar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--accent);
+  transform-origin: left;
+  transform: scaleX(var(--p, 0));
+}
+.vlen {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-3);
+}
+@media (max-width: 900px) {
+  .tool.mic,
+  .vplay button {
+    width: 44px;
+    height: 44px;
+  }
+  .vstrip {
+    gap: 8px;
+  }
+  .vstrip .seg {
+    order: 5;
+    flex-basis: 100%;
+    justify-content: center;
+    display: flex;
+  }
+  .vdone {
+    min-height: 44px;
+  }
+}
+
 /* ---------- Only in the app ---------- */
 [hidden] {
   display: none !important;

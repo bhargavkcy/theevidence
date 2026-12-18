@@ -11,6 +11,7 @@ export type NativeAction =
   | { kind: 'openTab'; tab: TabKey }
   | { kind: 'requestNotifications' }
   | { kind: 'share'; message: string }
+  | { kind: 'shareImage'; dataUrl: string; name: string; save: boolean }
   | { kind: 'signedOut' };
 
 export function actionFor(message: WebToNativeMessage): NativeAction {
@@ -30,6 +31,10 @@ export function actionFor(message: WebToNativeMessage): NativeAction {
     case 'SHARE_CONTENT': {
       const { text, url } = message.payload;
       return { kind: 'share', message: url ? `${text}\n${url}` : text };
+    }
+    case 'SHARE_IMAGE': {
+      const { dataUrl, name, action } = message.payload;
+      return { kind: 'shareImage', dataUrl, name, save: action === 'save' };
     }
     case 'AUTH_REQUIRED':
       return { kind: 'signedOut' };

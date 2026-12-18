@@ -26,9 +26,10 @@ const ParamsSchema = z.object({
   variant: z.enum(['thumb', 'original']),
 });
 
-/** Originals can be HEIC with no browser-recognised type; anything non-image is stored opaque. */
+/** Originals can be HEIC with no browser-recognised type; anything not an image or a voice note
+ *  is stored opaque. The sandbox CSP below stops either from running script. */
 const storedMime = (mime: string): string =>
-  mime.startsWith('image/') ? mime : 'application/octet-stream';
+  /^(image|audio)\//.test(mime) ? mime : 'application/octet-stream';
 
 export function mediaRoutes({ db }: AppDeps): Router {
   const media = createMediaRepository(db);

@@ -111,6 +111,8 @@ export interface Evidence {
   pop: (spec: PopSpec) => void;
   open: (d: Dialog) => void;
   play: (show: Playlist) => void;
+  /** Opens the share sheet for one memory. */
+  share: (id: string) => void;
   ask: () => void;
   talk: () => void;
   addFiles: (files: File[]) => void;

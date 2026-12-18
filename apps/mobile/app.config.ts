@@ -11,6 +11,7 @@ import type { ExpoConfig } from 'expo/config';
 const APP_NAME = 'Mira';
 const CANVAS = '#f7f6f2';
 const HEART = '#ff9933';
+const MIC = 'Record a voice note to keep in Mira. It is only heard when you press the mic.';
 const config: ExpoConfig = {
   name: APP_NAME,
   slug: 'the-evidence',
@@ -23,12 +24,17 @@ const config: ExpoConfig = {
     // TODO(credentials): your Apple bundle identifier.
     bundleIdentifier: 'com.example.theevidence',
     supportsTablet: true,
+    infoPlist: {
+      NSMicrophoneUsageDescription: MIC,
+      NSSpeechRecognitionUsageDescription: 'Turn your voice notes into words.',
+    },
   },
   android: {
     // TODO(credentials): your Android application id.
     package: 'com.example.theevidence',
     // Screenshots and the app switcher must not show private moments.
     allowBackup: false,
+    permissions: ['android.permission.RECORD_AUDIO', 'android.permission.MODIFY_AUDIO_SETTINGS'],
   },
   plugins: [
     'expo-router',
@@ -38,10 +44,17 @@ const config: ExpoConfig = {
         photosPermission:
           'Choose photos to keep in Mira. They stay private to your account.',
         cameraPermission: false,
-        microphonePermission: false,
+        microphonePermission: MIC,
       },
     ],
     ['expo-notifications', { color: HEART }],
+    'expo-sharing',
+    [
+      'expo-media-library',
+      {
+        savePhotosPermission: 'Save the cards you make in Mira to your Photos.',
+      },
+    ],
   ],
   experiments: { typedRoutes: true },
 };

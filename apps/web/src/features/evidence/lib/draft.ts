@@ -17,10 +17,17 @@ export interface DraftPhoto {
   file: File;
   url: string;
 }
+export interface DraftVoice {
+  blob: Blob;
+  ms: number;
+  url: string;
+}
 export interface PostDraft {
   text: string;
   extra: string;
   photos: DraftPhoto[];
+  /** A voice note to keep, when she chose Voice. Not saved to this device until posted. */
+  voice: DraftVoice | null;
   tags: string[];
   people: string[];
   space: string | null;
@@ -36,6 +43,7 @@ const blank = (space: string | null): PostDraft => ({
   text: '',
   extra: '',
   photos: [],
+  voice: null,
   tags: [],
   people: [],
   space,
@@ -55,6 +63,7 @@ export const isEmpty = (d: PostDraft) =>
   !d.text.trim() &&
   !d.extra &&
   !d.photos.length &&
+  !d.voice &&
   !d.tags.length &&
   !d.people.length &&
   !d.quiet &&
@@ -72,7 +81,7 @@ export function setDraft(patch: Partial<PostDraft>) {
   if (owner) {
     try {
       if (isEmpty(draft)) localStorage.removeItem(KEY);
-      else localStorage.setItem(KEY, JSON.stringify({ owner, ...draft, photos: [] }));
+      else localStorage.setItem(KEY, JSON.stringify({ owner, ...draft, photos: [], voice: null }));
     } catch {
       /* storage blocked: the draft still lives in memory */
     }

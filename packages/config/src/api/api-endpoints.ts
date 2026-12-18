@@ -26,6 +26,9 @@ export const API_ENDPOINTS = {
   meta: {
     one: (key: string): string => `/meta/${enc(key)}`,
   },
+  voice: {
+    text: '/voice/text',
+  },
   account: {
     data: '/account/data',
   },

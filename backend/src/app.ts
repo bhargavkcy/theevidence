@@ -14,6 +14,7 @@ import { authRoutes } from './modules/auth/auth.routes';
 import { mediaRoutes } from './modules/media/media.routes';
 import { metaRoutes } from './modules/meta/meta.routes';
 import { postsRoutes } from './modules/posts/posts.routes';
+import { voiceRoutes } from './modules/voice/voice.routes';
 import type { AppDeps } from './types/deps';
 
 export function createApp(deps: AppDeps): Express {
@@ -40,6 +41,7 @@ export function createApp(deps: AppDeps): Express {
   api.use('/media', requireAuth, mediaRoutes(deps));
   api.use('/meta', requireAuth, metaRoutes(deps));
   api.use('/account', requireAuth, accountRoutes(deps));
+  api.use('/voice', requireAuth, voiceRoutes(deps));
   app.use(API_CONFIG.basePath, api);
 
   app.use(notFoundHandler);

@@ -11,6 +11,7 @@ export {
   MetaResponseSchema,
   MetaPutSchema,
   MediaUploadResponseSchema,
+  VoiceTextResponseSchema,
   MediaKeySchema,
 } from './api.schema';
 export type { ApiErrorBody } from './api.schema';

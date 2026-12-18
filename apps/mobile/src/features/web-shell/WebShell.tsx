@@ -119,6 +119,9 @@ export function WebShell({ origin, path }: { origin: string; path: string }) {
       javaScriptCanOpenWindowsAutomatically={false}
       setSupportMultipleWindows={false}
       mediaPlaybackRequiresUserAction
+      // Voice notes: the page may use the mic on its own origin; iOS still asks the person first.
+      allowsInlineMediaPlayback
+      mediaCapturePermissionGrantType="grantIfSameHostElsePrompt"
       allowsLinkPreview={false}
       // Feel native: no rubber-band zoom, pull to refresh where supported.
       pullToRefreshEnabled

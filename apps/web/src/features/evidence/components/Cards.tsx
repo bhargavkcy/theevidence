@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from 'react';
 import { useBlobUrl } from '../lib/blobUrl';
+import { VoicePlay } from './Voice';
 import { useEvidence } from '../lib/context';
 import {
   dateOf,
@@ -153,6 +154,7 @@ export function Body({ m, full = false }: { m: Mem; full?: boolean }) {
   const words = <Text m={m} full={full} />;
   return (
     <>
+      {m.voice && <VoicePlay id={m.voice.id} ms={m.voice.ms} />}
       {m.type !== 'photo' && words}
       {first && (
         <div className="photo">

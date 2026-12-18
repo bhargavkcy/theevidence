@@ -19,6 +19,7 @@ import {
 } from '../lib/memory';
 import { useMedia } from '../lib/useMedia';
 import { Dot, Icon, type IconName } from './Icons';
+import { DraftVoiceNote, VoiceTool } from './Voice';
 import { eventRows, isNew, openEvents, personRows, spaceRows, tagRows } from './lists';
 
 const KINDS: Record<
@@ -514,6 +515,7 @@ export function Composer({ onPosted }: { onPosted?: (id: string) => void }) {
             <span>Photo</span>
           </button>
           <span className="grow" />
+          <VoiceTool after={write} />
           <button className="btn primary" type="button" onClick={write}>
             {empty ? 'Post' : 'Continue'}
           </button>
@@ -536,7 +538,7 @@ export function Composer({ onPosted }: { onPosted?: (id: string) => void }) {
       : left > 100
         ? count
         : 'Fewer than 100 characters left';
-  const ready = left >= 0 && (!!d.text.trim() || d.photos.length > 0) && !busy;
+  const ready = left >= 0 && (!!d.text.trim() || d.photos.length > 0 || !!d.voice) && !busy;
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -753,6 +755,7 @@ export function Composer({ onPosted }: { onPosted?: (id: string) => void }) {
         <span className="sr" role="status">
           {count && spoken}
         </span>
+        <VoiceTool />
         <button className="btn primary postbtn" type="submit" disabled={!ready}>
           {busy ? 'Posting…' : 'Post'}
         </button>
@@ -771,6 +774,7 @@ export function Thumbs() {
   const { photos } = useDraft();
   return (
     <div className="thumbs">
+      <DraftVoiceNote />
       {photos.map((p, i) => (
         <span className="thumb" key={p.url}>
           <img src={p.url} alt={`Photo ${i + 1} to post`} />

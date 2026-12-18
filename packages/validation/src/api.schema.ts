@@ -22,6 +22,8 @@ export const RestoreResponseSchema = z.object({ post: PostSchema.nullable() });
 export const OkResponseSchema = z.object({ ok: z.literal(true) });
 export const MetaResponseSchema = z.object({ value: z.unknown() });
 export const MediaUploadResponseSchema = z.object({ key: z.string() });
+/** Words from a voice note: transcribed, then tidied. */
+export const VoiceTextResponseSchema = z.object({ text: z.string().max(20_000) });
 
 /** Body of PUT /meta/:key. The server caps its serialized size. */
 export const MetaPutSchema = z.object({ value: z.unknown() });

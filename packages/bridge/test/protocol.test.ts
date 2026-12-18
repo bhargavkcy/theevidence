@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  MAX_IMAGE_BYTES,
   MAX_MESSAGE_BYTES,
   encodeToNative,
   encodeToWeb,
@@ -98,5 +99,36 @@ describe('bridge protocol', () => {
     expect(originOf('http://localhost:3000/a')).toBe('http://localhost:3000');
     expect(originOf('http://192.168.1.20:80')).toBe('http://192.168.1.20');
     expect(originOf('ftp://x.io')).toBeNull();
+  });
+
+  describe('SHARE_IMAGE', () => {
+    const msg = (payload: object) =>
+      JSON.stringify({ source: 'the-evidence', version: 1, type: 'SHARE_IMAGE', payload });
+    const jpeg = 'data:image/jpeg;base64,' + 'A'.repeat(100 * 1024);
+
+    it('accepts a JPEG card larger than the normal cap', () => {
+      const r = parseWebToNative(msg({ dataUrl: jpeg, name: 'Mira 16 Dec 2026.jpg', action: 'share' }));
+      expect(r.ok).toBe(true);
+    });
+
+    it('rejects other image types, paths in the name and oversized cards', () => {
+      const ok = { dataUrl: jpeg, name: 'Mira.jpg', action: 'save' };
+      expect(parseWebToNative(msg({ ...ok, dataUrl: 'data:text/html;base64,AAAA' })).ok).toBe(false);
+      expect(parseWebToNative(msg({ ...ok, name: '../x.jpg' })).ok).toBe(false);
+      expect(parseWebToNative(msg({ ...ok, name: 'a/b.jpg' })).ok).toBe(false);
+      const huge = 'data:image/jpeg;base64,' + 'A'.repeat(MAX_IMAGE_BYTES + 10);
+      expect(parseWebToNative(msg({ ...ok, dataUrl: huge })).ok).toBe(false);
+    });
+
+    it('keeps the 16 KB cap for every other message', () => {
+      const big = JSON.stringify({
+        source: 'the-evidence',
+        version: 1,
+        type: 'SHARE_CONTENT',
+        payload: { text: 'hi' },
+        pad: 'x'.repeat(MAX_MESSAGE_BYTES),
+      });
+      expect(parseWebToNative(big)).toEqual({ ok: false, reason: 'too large' });
+    });
   });
 });

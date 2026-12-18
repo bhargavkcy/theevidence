@@ -239,6 +239,7 @@ export function openMemoryMenu(anchor: HTMLElement, id: string, inReader = false
         void now().change(id, { fav: !m.fav });
         now().say(m.fav ? 'Removed from favourites.' : 'Added to favourites.');
       }),
+      actionRow('share', 'share', 'Share', () => now().share(id)),
       actionRow('tag', 'tag', 'Add a tag', () => openTags(anchor, m)),
       actionRow('move', 'wall', 'Move to a space', () => openMove(anchor, m)),
       m.quiet

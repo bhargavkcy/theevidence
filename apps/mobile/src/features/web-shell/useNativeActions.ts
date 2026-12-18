@@ -5,7 +5,10 @@
  */
 
 import { useCallback } from 'react';
-import { Share } from 'react-native';
+import { Alert, Share } from 'react-native';
+import { File, Paths } from 'expo-file-system';
+import * as MediaLibrary from 'expo-media-library';
+import * as Sharing from 'expo-sharing';
 import { router } from 'expo-router';
 import * as Notifications from 'expo-notifications';
 import type { TabKey } from '@evidence/config';
@@ -20,6 +23,30 @@ export const TAB_HREF = {
   keep: '/keep',
   settings: '/settings',
 } as const satisfies Record<TabKey, string>;
+
+/** Writes the share card to the cache, then opens the share sheet or saves it to Photos. */
+async function shareImage(dataUrl: string, name: string, save: boolean): Promise<void> {
+  const file = new File(Paths.cache, name);
+  try {
+    file.create({ overwrite: true });
+    await file.write(dataUrl.slice(dataUrl.indexOf(',') + 1), { encoding: 'base64' });
+    if (save) {
+      const { granted } = await MediaLibrary.requestPermissionsAsync(true);
+      if (!granted) {
+        Alert.alert('Mira can’t save to Photos. You can allow it in Settings.');
+        return;
+      }
+      await MediaLibrary.Asset.create(file.uri);
+      Alert.alert('Saved to Photos.');
+    } else {
+      await Sharing.shareAsync(file.uri, { mimeType: 'image/jpeg', UTI: 'public.jpeg' });
+    }
+  } catch {
+    Alert.alert(
+      save ? 'Couldn’t save just now. Try again.' : 'Couldn’t share just now. Try again.',
+    );
+  }
+}
 
 export function useNativeActions(): (action: NativeAction) => void {
   const shell = useWebShell();
@@ -57,6 +84,9 @@ export function useNativeActions(): (action: NativeAction) => void {
           return;
         case 'share':
           void Share.share({ message: action.message });
+          return;
+        case 'shareImage':
+          void shareImage(action.dataUrl, action.name, action.save);
           return;
         case 'signedOut':
           sessionEnded();

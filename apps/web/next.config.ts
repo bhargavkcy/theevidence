@@ -35,7 +35,7 @@ const nextConfig: NextConfig = {
           process.env.NODE_ENV === 'production'
             ? { key: 'X-Frame-Options', value: 'DENY' }
             : { key: 'Content-Security-Policy', value: "frame-ancestors 'self' http://localhost:3100" },
-          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+          { key: 'Permissions-Policy', value: 'camera=(), microphone=(self), geolocation=()' },
         ],
       },
     ];

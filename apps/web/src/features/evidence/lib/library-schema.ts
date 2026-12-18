@@ -29,6 +29,13 @@ const ExtraSchema = z.object({
     .optional(),
   /** Event id. */
   e: z.string().optional(),
+  /** Voice note: its stored recording and how long it is. */
+  v: z
+    .object({
+      id: z.string().regex(/^[A-Za-z0-9_-]{1,100}$/),
+      ms: z.number().int().min(0).max(600_000),
+    })
+    .optional(),
 });
 
 export const LibrarySchema = z.object({

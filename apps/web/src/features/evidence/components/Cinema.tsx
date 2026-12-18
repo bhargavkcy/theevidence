@@ -67,7 +67,7 @@ const CloseButton = ({ close }: { close: () => void }) => (
 
 /** Weeks play on a timer in the dark; proof is read on warm paper at her own pace. */
 export function Player({ show, close }: { show: Playlist; close: () => void }) {
-  const { change, space } = useEvidence();
+  const { change, space, share } = useEvidence();
   const still = useStill();
   const [list, setList] = useState(show.list);
   const [at, setAt] = useState(0);
@@ -148,6 +148,20 @@ export function Player({ show, close }: { show: Playlist; close: () => void }) {
         {m && (
           <button className="ghostbtn" type="button" onClick={() => skip(m)}>
             Not this one
+          </button>
+        )}
+        {m && (
+          <button
+            className="cbtn"
+            type="button"
+            aria-label="Share"
+            title="Share"
+            onClick={() => {
+              setPaused(true); // she can press Play again when she is back
+              share(m.id);
+            }}
+          >
+            <Icon name="share" />
           </button>
         )}
         <CloseButton close={close} />

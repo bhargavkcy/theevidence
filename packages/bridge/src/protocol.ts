@@ -14,6 +14,8 @@ export const BRIDGE_SOURCE = 'the-evidence';
 export const BRIDGE_VERSION = 1;
 /** Anything larger is not a legitimate control message. */
 export const MAX_MESSAGE_BYTES = 16 * 1024;
+/** The one exception: SHARE_IMAGE carries a JPEG share card, and nothing else may be this large. */
+export const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
 
 const envelope = <T extends string, P extends z.ZodType>(type: T, payload: P) =>
   z.object({
@@ -60,6 +62,22 @@ export const WebToNativeSchema = z.discriminatedUnion('type', [
   ),
   envelope('NAVIGATE_TO_TAB', z.object({ tab: TabSchema })),
   envelope('AUTH_REQUIRED', empty),
+  envelope(
+    'SHARE_IMAGE',
+    z.object({
+      dataUrl: z
+        .string()
+        .max(MAX_IMAGE_BYTES)
+        .regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/),
+      // Becomes a file name on the phone: no folders, no hidden files.
+      name: z
+        .string()
+        .min(1)
+        .max(80)
+        .regex(/^[^./\\][^/\\]*$/),
+      action: z.enum(['share', 'save']),
+    }),
+  ),
 ]);
 export type WebToNativeMessage = z.infer<typeof WebToNativeSchema>;
 
@@ -72,9 +90,13 @@ export type OutgoingToNative = Outgoing<WebToNativeMessage>;
 
 export type ParseResult<M> = { ok: true; message: M } | { ok: false; reason: string };
 
-function parseWith<M>(schema: z.ZodType<M>, raw: unknown): ParseResult<M> {
+function parseWith<M>(
+  schema: z.ZodType<M>,
+  raw: unknown,
+  limit = MAX_MESSAGE_BYTES,
+): ParseResult<M> {
   if (typeof raw !== 'string') return { ok: false, reason: 'not a string' };
-  if (raw.length > MAX_MESSAGE_BYTES) return { ok: false, reason: 'too large' };
+  if (raw.length > limit) return { ok: false, reason: 'too large' };
   let data: unknown;
   try {
     data = JSON.parse(raw);
@@ -90,8 +112,14 @@ function parseWith<M>(schema: z.ZodType<M>, raw: unknown): ParseResult<M> {
 export const parseNativeToWeb = (raw: unknown): ParseResult<NativeToWebMessage> =>
   parseWith(NativeToWebSchema, raw);
 
-export const parseWebToNative = (raw: unknown): ParseResult<WebToNativeMessage> =>
-  parseWith(WebToNativeSchema, raw);
+export function parseWebToNative(raw: unknown): ParseResult<WebToNativeMessage> {
+  const parsed = parseWith(WebToNativeSchema, raw, MAX_IMAGE_BYTES + 1024);
+  // Only a share card may pass the normal cap.
+  const big = typeof raw === 'string' && raw.length > MAX_MESSAGE_BYTES;
+  if (big && !(parsed.ok && parsed.message.type === 'SHARE_IMAGE'))
+    return { ok: false, reason: 'too large' };
+  return parsed;
+}
 
 const wrap = (message: OutgoingToWeb | OutgoingToNative): string =>
   JSON.stringify({ source: BRIDGE_SOURCE, version: BRIDGE_VERSION, ...message });

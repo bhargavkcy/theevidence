@@ -19,6 +19,7 @@ import type { Post } from '@evidence/core';
 import {
   ApiErrorSchema,
   MediaUploadResponseSchema,
+  VoiceTextResponseSchema,
   MetaResponseSchema,
   OkResponseSchema,
   PostListResponseSchema,
@@ -253,6 +254,21 @@ export function createApiClient(options: ApiClientOptions) {
           return failure(res.status, CLIENT_ERROR.badResponse, 'The image could not be read.');
         }
       },
+    },
+
+    voice: {
+      /** Multipart body with `file` (the recording) and `names` (her people, comma-separated). */
+      text: async (form: FormData): Promise<ApiResult<string>> =>
+        map(
+          await request({
+            method: 'POST',
+            path: API_ENDPOINTS.voice.text,
+            form,
+            schema: VoiceTextResponseSchema,
+            timeoutMs: API_CONFIG.uploadTimeoutMs,
+          }),
+          (d) => d.text,
+        ),
     },
 
     meta: {

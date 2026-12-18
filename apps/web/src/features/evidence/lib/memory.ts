@@ -29,6 +29,8 @@ export interface Mem {
   people: string[];
   ev: string | null;
   images: ImageRef[];
+  /** A voice note kept with it. */
+  voice: { id: string; ms: number } | null;
   from: string;
   met: string;
   title: string;
@@ -216,6 +218,7 @@ export function toMem(p: Post, lib: Library, spaces: Space[]): Mem {
     people: p.people,
     ev: lib.events.some((e) => e.id === x.e) ? (x.e ?? null) : null,
     images: p.images,
+    voice: x.v ?? null,
     // Older kind words kept who said it as a person.
     from: type === 'quote' ? p.metAt || (x.k ? '' : p.people.join(', ')) : '',
     met: type === 'person' ? (p.metAt ?? '') : '',

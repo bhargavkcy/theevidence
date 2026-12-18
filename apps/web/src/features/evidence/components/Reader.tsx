@@ -103,7 +103,7 @@ export function Modal({
 }
 
 function Reader({ m, edit, close }: { m: Mem; edit: () => void; close: () => void }) {
-  const { space, change, mem, mems, open, play, quieten, remove, say } = useEvidence();
+  const { space, change, mem, mems, open, play, quieten, remove, say, share } = useEvidence();
   const [around, setAround] = useState(false);
   // Only at the end of the memory, so it's there when she looks for it and never pushed at her.
   const near = m.back ? sameWeek(m, mems) : [];
@@ -171,6 +171,17 @@ function Reader({ m, edit, close }: { m: Mem; edit: () => void; close: () => voi
             style={m.fav ? { fill: 'var(--accent)', stroke: 'var(--accent)' } : {}}
           />
           <span className="lbl">{favLabel}</span>
+        </button>
+        <button
+          className="btn ghost"
+          type="button"
+          aria-haspopup="dialog"
+          aria-label="Share"
+          title="Share"
+          onClick={() => share(m.id)}
+        >
+          <Icon name="share" />
+          <span className="lbl">Share</span>
         </button>
         <button className="btn ghost" type="button" aria-label="Edit" title="Edit" onClick={edit}>
           <Icon name="edit" />

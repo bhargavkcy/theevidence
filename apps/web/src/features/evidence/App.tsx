@@ -13,6 +13,7 @@ import { LockScreen } from './components/LockScreen';
 import { Favourites, Moments, PostPage, Search, SpaceChips, SpacePage } from './components/Pages';
 import { Pop } from './components/Pop';
 import { Modal } from './components/Reader';
+import { ShareSheet } from './components/ShareSheet';
 import { SettingsPage } from './components/SettingsPage';
 import { PhoneHeader, PlacesSheet, Sidebar, Tabs } from './components/Shell';
 import { Welcome } from './components/Welcome';
@@ -38,6 +39,7 @@ import {
   type PostDraft,
 } from './lib/draft';
 import { uid } from './lib/format';
+import { putBlob } from './lib/db';
 import { exifDate } from './lib/images';
 import { changeLibrary, forgetLibrary, getLibrary, loadLibrary, useLibrary } from './lib/library';
 import { withExtra, type Extra } from './lib/library-schema';
@@ -146,6 +148,7 @@ export default function App({ initialOverlay = null }: AppProps) {
     initialOverlay === 'help' ? { kind: 'talk' } : null,
   );
   const [places, setPlaces] = useState(false);
+  const [sharing, setSharing] = useState<string | null>(null);
   const [said, setSaid] = useState<Said | null>(null);
   const picker = useRef<HTMLInputElement>(null);
   const scrolls = useRef(new Map<View, number>());
@@ -288,7 +291,7 @@ export default function App({ initialOverlay = null }: AppProps) {
   const post = async (d: PostDraft): ReturnType<Evidence['post']> => {
     const id = uid();
     const text = d.text.trim();
-    if ((!text && !d.photos.length) || text.length > LIMIT)
+    if ((!text && !d.photos.length && !d.voice) || text.length > LIMIT)
       return { ok: false, error: 'It’s a little too long. Nothing has been cut.' };
     const extra = d.extra.trim();
     const [first = '', ...rest] = text.split('\n');
@@ -306,12 +309,23 @@ export default function App({ initialOverlay = null }: AppProps) {
           : undefined;
     const now = new Date();
     const { section, s } = placeOf(d.space);
+    // The voice note goes first: a memory that points at a missing recording is worse.
+    let v: { id: string; ms: number } | undefined;
+    if (d.voice) {
+      v = { id: uid(), ms: d.voice.ms };
+      try {
+        await putBlob(`${v.id}:original`, d.voice.blob);
+      } catch {
+        return { ok: false, error: 'Couldn’t keep the voice note. Try again.' };
+      }
+    }
     const details = changeLibrary((lib) =>
       withExtra(lib, id, {
         s,
         k: kind,
         t: d.when ? (d.when.night ? 'night' : d.when.time) : isoTime(now),
         e: d.ev ?? undefined,
+        v,
       }),
     );
     setPosting(id);
@@ -639,12 +653,17 @@ export default function App({ initialOverlay = null }: AppProps) {
       setDialog(d);
     },
     play: (list) => setFull({ kind: 'play', show: list, key: Date.now() }),
+    share: (id) => {
+      setPopSpec(null);
+      setSharing(id);
+    },
     ask: () => setFull({ kind: 'ask' }),
     talk: () => setFull({ kind: 'talk' }),
     addFiles,
     pickFiles: () => picker.current?.click(),
   };
-  const busy = !!(dialog || full || places || locked || welcome !== false);
+  const shared = sharing ? byId.get(sharing) : undefined;
+  const busy = !!(dialog || full || places || sharing || locked || welcome !== false);
   const state = useRef({ busy, welcome });
   useLayoutEffect(() => {
     live.current = ev;
@@ -1019,6 +1038,7 @@ export default function App({ initialOverlay = null }: AppProps) {
       ) : (
         layers
       )}
+      {shared && <ShareSheet m={shared} close={() => setSharing(null)} />}
       <input
         ref={picker}
         type="file"

@@ -27,6 +27,11 @@ const EnvSchema = z.object({
         .map((o) => o.trim())
         .filter(Boolean),
     ),
+  /** Optional. Voice notes are written by OpenAI's speech-to-text; without it, on the device. */
+  OPENAI_API_KEY: z.string().min(1).optional(),
+  STT_MODEL: z.string().min(1).default('gpt-4o-mini-transcribe'),
+  /** Optional. Claude tidies the words; without it they are kept as heard. */
+  ANTHROPIC_API_KEY: z.string().min(1).optional(),
 });
 
 export type Env = z.infer<typeof EnvSchema>;
