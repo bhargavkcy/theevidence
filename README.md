@@ -67,23 +67,15 @@ needs an asset named exactly `mira.apk`.
 The app id is `app.mira.journal` (`apps/mobile/app.config.ts`). Never change it after the
 first public install: phones would treat the new id as a different app.
 
-1. Point the app at the live web app. EAS doesn't upload the git-ignored `.env`, so add the
-   https origin to the `preview` profile in `apps/mobile/eas.json`:
-   `"env": { "EXPO_PUBLIC_WEB_ORIGIN": "https://your-web-app.vercel.app" }`.
-   Release builds refuse an origin that isn't https.
-2. Build the APK (it asks you to sign in to Expo and, the first time, to make a keystore):
+GitHub builds it, with no Expo account (`.github/workflows/android.yml`):
 
-   ```bash
-   cd apps/mobile
-   npx eas-cli build -p android --profile preview
-   ```
+- Every push to `main` that changes `apps/mobile` or `packages` builds a new `mira.apk`
+  and publishes it as the latest release. Actions → **Android app** → **Run workflow** builds
+  one by hand. Web-only changes need no new APK: the app shows the live site.
+- The app opens `https://theevidence.vercel.app` (`EXPO_PUBLIC_WEB_ORIGIN` in the workflow).
+- It is signed with the repo secrets `ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD`
+  (a PKCS12 keystore, alias `mira`). Keep a backup of that key: without it, a new APK can't
+  install over the old one.
 
-3. Download the `.apk` from the link EAS prints and rename it to `mira.apk`.
-4. Publish it, with the version from `app.config.ts`:
-
-   ```bash
-   gh release create v0.1.0 mira.apk --repo bhargavkcy/theevidence \
-     --title "Mira 0.1.0" --notes "Android app. Android may ask you to allow installs from your browser."
-   ```
-
-The `production` profile builds an app bundle (`.aab`) for the Play Store instead.
+With an Expo account, `npx eas-cli build -p android --profile preview` in `apps/mobile` also
+works. The `production` profile builds an app bundle (`.aab`) for the Play Store instead.
