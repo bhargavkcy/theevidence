@@ -91,8 +91,12 @@ interface Said {
   text: string;
   actions: ReactNode;
   key: number;
+  /** How long it stays when no one is pointing at it. */
+  ms?: number | undefined;
 }
 
+/** A delete's Undo leaves after a second, unless she is pointing at it. */
+const GONE = 1000;
 const FAILED = 'Couldn’t save just now. Nothing changed.';
 const types = (e: DragEvent) => [...(e.dataTransfer?.types ?? [])];
 const at = (e: Event, sel: string) =>
@@ -100,7 +104,7 @@ const at = (e: Event, sel: string) =>
 
 function Toast({ said, hush }: { said: Said; hush: () => void }) {
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const ms = said.actions ? 9000 : 3500;
+  const ms = said.ms ?? (said.actions ? 9000 : 3500);
   const start = useCallback(() => {
     clearTimeout(timer.current);
     timer.current = setTimeout(hush, ms);
@@ -111,8 +115,14 @@ function Toast({ said, hush }: { said: Said; hush: () => void }) {
   }, [start, said.key]);
   const hold = () => clearTimeout(timer.current);
   return (
-    // Undo waits for as long as she is pointing at it.
-    <div className="toast" onMouseEnter={hold} onFocus={hold} onMouseLeave={start} onBlur={start}>
+    // Undo waits for as long as she is pointing at it (a mouse: a tap never leaves).
+    <div
+      className="toast"
+      onPointerEnter={(e) => e.pointerType === 'mouse' && hold()}
+      onPointerLeave={(e) => e.pointerType === 'mouse' && start()}
+      onFocus={hold}
+      onBlur={start}
+    >
       <Icon name="check" />
       <span>{said.text}</span>
       {said.actions}
@@ -203,7 +213,8 @@ export default function App({ initialOverlay = null }: AppProps) {
   }, [mems]);
 
   const say = useCallback(
-    (text: string, actions: ReactNode = null) => setSaid({ text, actions, key: Date.now() }),
+    (text: string, actions: ReactNode = null, ms?: number) =>
+      setSaid({ text, actions, key: Date.now(), ms }),
     [],
   );
   const hush = useCallback(() => setSaid(null), []);
@@ -469,6 +480,7 @@ export default function App({ initialOverlay = null }: AppProps) {
           if (was) void putExtra(id, was);
           undo().catch(() => say('Couldn’t undo just now. Check your connection, then try again.'));
         }),
+        GONE,
       );
     } catch {
       say('Couldn’t delete just now. Nothing changed.');
@@ -591,6 +603,7 @@ export default function App({ initialOverlay = null }: AppProps) {
           });
           held.forEach((m) => void live.current?.change(m, { space: id }));
         }),
+        GONE,
       );
     },
     moveSpace: (id, before) =>

@@ -190,7 +190,8 @@ button.brand{text-align:left;width:100%;border-radius:10px}
 .feed{min-width:0;width:100%}
 /* Home: the post box stays put while the feed scrolls under it, with a line beneath */
 .postbar{position:sticky;top:0;z-index:6;margin-top:-36px;padding:36px 0 20px;background:var(--grain),var(--paper);background-attachment:fixed;border-bottom:1px solid var(--line-strong)}
-@media (max-width:900px){.postbar{position:static;margin:0;padding:0;background:none;border:0}}
+/* Phone: it stays put too, just under the top bar (60px plus the status bar) */
+@media (max-width:900px){.postbar{top:calc(60px + env(safe-area-inset-top,0px));z-index:19;margin:-16px -16px 0;padding:16px 16px 14px;background:var(--paper)}}
 h1.title{font:500 40px/1.1 var(--display);letter-spacing:-.02em;margin:0}
 h1.title.sm{font-size:32px}
 .sub{color:var(--ink-2);margin:8px 0 0;font-size:16px}
@@ -890,56 +891,56 @@ const now = new Date();
 const ago = (d, h) => { const t = new Date(now); t.setDate(t.getDate() - d); t.setHours(h, (d*7)%50 + 4, 0, 0); if (t > now) t.setDate(t.getDate() - 1); return t; }; // a time that hasn't come yet today was yesterday
 const RAW = [
  // [daysAgo, hour, type, space, text, extra]   q=quote n=note p=photo w=win pe=person; on = a fixed day, min = its minute
- [0,7,'p','kids','Isha insisted on her rain boots for school. It was 74 and sunny.',{on:'2026-11-19',min:40,img:'n13'}],
- [0,10,'n','kids','Kabir said “Mama” and then “cookie” in the same breath. He knows his priorities.',{on:'2026-11-21',min:15}],
- [0,19,'p','kids','Bath time became a bubble beard contest. Kabir won. Isha says it was rigged.',{on:'2026-11-23',min:30,img:'n12'}],
- [0,16,'n','kids','Isha told her teacher she wants to be “a doctor who bakes.” Seems fair.',{on:'2026-11-25',min:50,fav:1}],
- [0,9,'n','kids','Pancakes shaped like their initials. Isha’s “I” was just a line and she still clapped.',{on:'2026-11-28',min:10,tags:['Weekend']}],
- [0,13,'p','kids','Rohan ran down our whole street behind Isha on the balance bike. She did the last bit alone.',{on:'2026-11-30',min:0,img:'n1',fav:1}],
- [0,9,'n','kids','Kabir climbed into my lap during standup and waved at everyone. Lauren unmuted just to wave back.',{on:'2026-12-01',min:40}],
- [0,20,'p','kids','Found this on my laptop keyboard after a long day.',{on:'2026-12-03',min:45,img:'n3',fav:1}],
- [0,11,'p','kids','First time Kabir went down the big slide by himself. Then eleven more times.',{on:'2026-12-05',min:0,img:'n6'}],
- [0,21,'n','kids','Both kids asleep by 8:30. Rohan and I watched a whole episode without pausing it once.',{on:'2026-12-08',min:10}],
- [0,7,'n','kids','Isha counted to 20 in the car and skipped 17. Kabir shouted “TWENTY” at the end like he’d done it all.',{on:'2026-12-10',min:5}],
- [0,15,'p','kids','We put the tree up. Nearly every ornament is on the bottom three branches. It’s perfect.',{on:'2026-12-13',min:30,tags:['Christmas'],img:'n16',fav:1}],
- [0,8,'n','kids','Kabir hugged Isha goodbye at daycare without being asked. She pretended not to care, then told everyone at pickup.',{on:'2026-12-15',min:5}],
- [0,19,'n','kids','Isha “read” Kabir a story she made up, about a dragon who’s scared of the vacuum. He was asleep in four minutes.',{on:'2026-12-17',min:45}],
- [0,21,'p','kitchen','Finally got the brown butter chocolate chip cookies right. Crisp at the edges, soft in the middle.',{on:'2026-11-20',min:30,tags:['Baking'],img:'n11',fav:1}],
- [0,12,'n','kitchen','Sunday dal and rice. The whole house smelled like Mom’s kitchen.',{on:'2026-11-22',min:30,tags:['Cooking']}],
- [0,20,'n','kitchen','A double batch of pumpkin bread: one loaf for us, one for Mrs. Alvarez next door.',{on:'2026-11-24',min:0,tags:['Baking']}],
- [0,14,'p','kitchen','The pie table: pecan, pumpkin and Mom’s chai-spiced apple. Dad had a slice of each “to be fair.”',{on:'2026-11-26',min:0,tags:['Baking'],img:'n9',ev:'thanksgiving'}],
- [0,10,'n','kitchen','Isha cracked her first egg into the bowl. Only a little shell. We kept going.',{on:'2026-11-29',min:30}],
- [0,22,'n','kitchen','Focaccia after a long day. Pressing dimples into the dough with my fingers fixes more than it should.',{on:'2026-12-04',min:10,tags:['Baking']}],
- [0,16,'p','kitchen','Gingerbread house. Kabir ate the roof, so now it has a skylight.',{on:'2026-12-06',min:0,img:'n2'}],
- [0,20,'n','kitchen','Six dozen sugar cookies for tomorrow’s bake sale. Rohan did all the sprinkles without being asked.',{on:'2026-12-11',min:30,tags:['Baking']}],
- [0,18,'n','kitchen','Tried Lauren’s grandma’s tamale recipe. Mine came out lumpy and were still gone in ten minutes.',{on:'2026-12-14',min:30,tags:['Cooking']}],
- [0,8,'p','kitchen','Cinnamon rolls on a Friday, just because. The kids ate the icing first, obviously.',{on:'2026-12-18',min:0,tags:['Baking'],img:'n7'}],
- [0,17,'q','kw','You carried that incident review today. Calm, clear, no blame. I’m so proud of you.',{on:'2026-11-20',min:10,from:'Lauren',tags:['Shout-outs'],img:'n14',fav:1}],
- [0,9,'q','kw','Mija, that pumpkin bread tasted like my mother’s. Thank you.',{on:'2026-11-25',min:0,from:'Mrs. Alvarez',tags:['Thank you']}],
- [0,20,'q','kw','You are so patient with them. I see how hard you work, and I am proud of you.',{on:'2026-11-27',min:0,from:'Mom',tags:['Proud of you'],ev:'thanksgiving',fav:1}],
+ [0,7,'p','kids','Isha wore her rain boots to school. It was hot and sunny. She says they make her run faster. I love this girl.',{on:'2026-11-19',min:40,img:'n13'}],
+ [0,10,'n','kids','Kabir said “Mama” and “cookie” in one breath. I came first, so I win.',{on:'2026-11-21',min:15}],
+ [0,19,'p','kids','Bath time turned into a bubble beard contest. Kabir won. Isha says he cheated. I laughed until I cried.',{on:'2026-11-23',min:30,img:'n12'}],
+ [0,16,'n','kids','Isha told her teacher she wants to be “a doctor who bakes.” My heart is so full.',{on:'2026-11-25',min:50,fav:1}],
+ [0,9,'n','kids','I made pancakes in the shape of their first letters. Isha’s “I” was just a line. She clapped anyway.',{on:'2026-11-28',min:10,tags:['Weekend']}],
+ [0,13,'p','kids','Rohan ran down our street behind Isha on her bike. She rode the last part all alone. We both cheered so loud.',{on:'2026-11-30',min:0,img:'n1',fav:1}],
+ [0,9,'n','kids','Kabir climbed into my lap during my work call and waved at everyone. Lauren turned on her mic just to wave back.',{on:'2026-12-01',min:40}],
+ [0,20,'p','kids','I found this on my laptop after a long day. I read it ten times.',{on:'2026-12-03',min:45,img:'n3',fav:1}],
+ [0,11,'p','kids','Kabir went down the big slide all by himself for the first time. Then he did it eleven more times. I was so proud.',{on:'2026-12-05',min:0,img:'n6'}],
+ [0,21,'n','kids','Both kids were asleep by 8:30. Rohan and I watched a whole show without stopping once. It felt like a vacation.',{on:'2026-12-08',min:10}],
+ [0,7,'n','kids','Isha counted to 20 in the car and skipped 17. Kabir yelled “TWENTY!” at the end like he did it all.',{on:'2026-12-10',min:5}],
+ [0,15,'p','kids','We put up the tree. Almost every ornament is on the bottom three branches. I wouldn’t change a thing.',{on:'2026-12-13',min:30,tags:['Christmas'],img:'n16',fav:1}],
+ [0,8,'n','kids','Kabir hugged Isha goodbye at daycare all on his own. She acted like she didn’t care. Then she told everyone at pickup.',{on:'2026-12-15',min:5}],
+ [0,19,'n','kids','Isha made up a story for Kabir about a dragon who is scared of the vacuum. He fell asleep in four minutes. I want to remember her little voice.',{on:'2026-12-17',min:45}],
+ [0,21,'p','kitchen','I finally got the brown butter cookies right. Crispy on the edges, soft in the middle. I did a little dance in the kitchen.',{on:'2026-11-20',min:30,tags:['Baking'],img:'n11',fav:1}],
+ [0,12,'n','kitchen','I made dal and rice on Sunday. The whole house smelled like Mom’s kitchen. I missed her a little.',{on:'2026-11-22',min:30,tags:['Cooking']}],
+ [0,20,'n','kitchen','I baked two loaves of pumpkin bread. One for us, and one for Mrs. Alvarez next door.',{on:'2026-11-24',min:0,tags:['Baking']}],
+ [0,14,'p','kitchen','The pie table had pecan, pumpkin and Mom’s chai apple. Dad ate a slice of each “to be fair.”',{on:'2026-11-26',min:0,tags:['Baking'],img:'n9',ev:'thanksgiving'}],
+ [0,10,'n','kitchen','Isha cracked her first egg into the bowl. Only a little shell got in. We kept going.',{on:'2026-11-29',min:30}],
+ [0,22,'n','kitchen','I made bread after a long day. Pushing my fingers into the soft dough made me feel calm again.',{on:'2026-12-04',min:10,tags:['Baking']}],
+ [0,16,'p','kitchen','We made a gingerbread house. Kabir ate the roof, so now it has a skylight.',{on:'2026-12-06',min:0,img:'n2'}],
+ [0,20,'n','kitchen','I baked six dozen sugar cookies for the bake sale. Rohan did all the sprinkles without me asking. That meant a lot.',{on:'2026-12-11',min:30,tags:['Baking']}],
+ [0,18,'n','kitchen','I tried Lauren’s grandma’s tamale recipe. Mine came out lumpy. They were still gone in ten minutes.',{on:'2026-12-14',min:30,tags:['Cooking']}],
+ [0,8,'p','kitchen','Cinnamon rolls on a Friday, just because. The kids licked off the icing first, of course.',{on:'2026-12-18',min:0,tags:['Baking'],img:'n7'}],
+ [0,17,'q','kw','You led that hard meeting today. You stayed calm and kind the whole time. I’m so proud of you.',{on:'2026-11-20',min:10,from:'Lauren',tags:['Shout-outs'],img:'n14',fav:1}],
+ [0,9,'q','kw','Mija, your pumpkin bread tasted just like my mother’s. Thank you.',{on:'2026-11-25',min:0,from:'Mrs. Alvarez',tags:['Thank you']}],
+ [0,20,'q','kw','You are so patient with them. I see how hard you work. I am proud of you.',{on:'2026-11-27',min:0,from:'Mom',tags:['Proud of you'],ev:'thanksgiving',fav:1}],
  [0,9,'q','kw','The team trusts you because you listen first.',{on:'2026-12-02',min:30,from:'Mike',tags:['Nice words'],img:'n10'}],
- [0,14,'q','kw','We couldn’t run Saturdays without you. I mean that.',{on:'2026-12-05',min:0,from:'Denise',tags:['Thank you']}],
- [0,19,'q','kw','Your mother tells everyone about you. So do I, quietly.',{on:'2026-12-06',min:0,from:'Dad',tags:['Proud of you']}],
- [0,23,'q','kw','We’re sisters now. That’s just how it is.',{on:'2026-12-09',min:0,from:'Lauren',tags:['Nice words'],ev:'release',fav:1}],
+ [0,14,'q','kw','We could not run Saturdays without you. I mean that.',{on:'2026-12-05',min:0,from:'Denise',tags:['Thank you']}],
+ [0,19,'q','kw','Your mom tells everyone about you. So do I, just more quietly.',{on:'2026-12-06',min:0,from:'Dad',tags:['Proud of you']}],
+ [0,23,'q','kw','You’re my sister now. That’s just how it is.',{on:'2026-12-09',min:0,from:'Lauren',tags:['Nice words'],ev:'release',fav:1}],
  [0,13,'q','kw','Your sugar cookies sold out first. The kids keep asking for the recipe.',{on:'2026-12-12',min:0,from:'Ms. Carter',tags:['Shout-outs'],ev:'bakesale'}],
  [0,21,'q','kw','I know I’ve been short with you lately. You’re holding all of us together, and I see it.',{on:'2026-12-14',min:30,from:'Rohan',tags:['Nice words'],fav:1}],
  [0,15,'q','kw','Thank you for the warm food and the cookies for my boys.',{on:'2026-12-16',min:20,from:'A family from the pantry',tags:['Cards & notes'],img:'n8'}],
- [0,20,'n','giving','Taught a free intro-to-coding hour at the library. One girl stayed after to ask how I became an engineer.',{on:'2026-11-19',min:15,tags:['Teaching'],fav:1}],
- [0,9,'p','giving','Sorted produce at the Cedar Hollow food pantry. Kabir “helped” by stacking potatoes.',{on:'2026-11-21',min:0,tags:['Food pantry'],img:'n4'}],
- [0,18,'n','giving','Packed 60 Thanksgiving boxes with the pantry crew after work. My back hurts. Worth it.',{on:'2026-11-24',min:0,tags:['Food pantry']}],
- [0,19,'n','giving','Started a meal train for the Nguyens after their baby came. Fourteen neighbours signed up in a day.',{on:'2026-12-02',min:30,tags:['Neighbours']}],
+ [0,20,'n','giving','I taught a free coding class at the library. One girl stayed after to ask how I became an engineer. I saw myself in her.',{on:'2026-11-19',min:15,tags:['Teaching'],fav:1}],
+ [0,9,'p','giving','We sorted food at the Cedar Hollow food pantry. Kabir “helped” by stacking potatoes.',{on:'2026-11-21',min:0,tags:['Food pantry'],img:'n4'}],
+ [0,18,'n','giving','I packed 60 Thanksgiving boxes with the pantry team after work. My back hurts. It was worth it.',{on:'2026-11-24',min:0,tags:['Food pantry']}],
+ [0,19,'n','giving','I started a meal sign-up for the Nguyens after their new baby came. Fourteen neighbors signed up in one day.',{on:'2026-12-02',min:30,tags:['Neighbours']}],
  [0,12,'p','giving','Our pantry served 312 meals in November. I was there every Saturday.',{on:'2026-12-05',min:30,tags:['Food pantry'],img:'n15'}],
- [0,11,'p','giving','The Little Oaks bake sale raised $640 for the classroom reading corner.',{on:'2026-12-12',min:0,tags:['School'],img:'n5',ev:'bakesale'}],
- [0,17,'n','giving','Took soup and a loaf of bread to Mrs. Alvarez, who has the flu. She waved me in to watch her show for a bit.',{on:'2026-12-15',min:30,tags:['Neighbours']}],
- [0,18,'n','giving','The coat drive boxes are full. Isha put in her old pink jacket “for a girl who is cold.”',{on:'2026-12-16',min:30,tags:['Neighbours']}],
- [0,22,'n','through','Rohan and I argued about whose turn it was to do bedtime. Again. I walked around the block instead of saying the thing I’d regret.',{on:'2026-11-23',min:40,tags:['Marriage']}],
- [0,22,'n','through','Vik and I were in the same house for six hours and didn’t fight. We didn’t really talk either. That still counts.',{on:'2026-11-27',min:0,tags:['Family'],ev:'thanksgiving'}],
- [0,15,'n','through','Prod went down twenty minutes before my one-to-one. Rolled back, wrote it up, still picked the kids up on time.',{on:'2026-12-04',min:0,tags:['Work']}],
- [0,23,'n','through','Release week. Laptop open on the kitchen counter at midnight, cold chai beside it. Shipped anyway.',{on:'2026-12-08',min:30,night:1,tags:['Work'],ev:'release'}],
- [0,21,'n','through','A big fight with Rohan about money and the holidays. We both said sorry before bed. Not fixed, but not broken.',{on:'2026-12-10',min:45,tags:['Marriage']}],
- [0,17,'n','through','The release is out with zero rollbacks. I cried a little in the car, then put on the kids’ playlist and drove home.',{on:'2026-12-11',min:30,tags:['Work'],ev:'release',fav:1}],
- [0,20,'n','through','Vik didn’t call back about Christmas. I decided that one is his to carry, not mine.',{on:'2026-12-13',min:0,tags:['Family']}],
- [0,22,'n','through','Rohan and I sat on the back porch after the kids slept and actually talked, for the first time in weeks. Date night every other Friday, starting now.',{on:'2026-12-17',min:30,tags:['Marriage']}],
+ [0,11,'p','giving','The Little Oaks bake sale raised $640 for the class reading corner. Some of that was my cookies.',{on:'2026-12-12',min:0,tags:['School'],img:'n5',ev:'bakesale'}],
+ [0,17,'n','giving','I took soup and bread to Mrs. Alvarez. She has the flu. She asked me to stay and watch her show for a bit.',{on:'2026-12-15',min:30,tags:['Neighbours']}],
+ [0,18,'n','giving','The coat drive boxes are full. Isha gave her old pink jacket “for a girl who is cold.” I had to look away so she wouldn’t see me cry.',{on:'2026-12-16',min:30,tags:['Neighbours']}],
+ [0,22,'n','through','Rohan and I fought about whose turn it was for bedtime. Again. I took a walk around the block so I wouldn’t say something mean.',{on:'2026-11-23',min:40,tags:['Marriage']}],
+ [0,22,'n','through','Vik and I spent six hours in the same house and didn’t fight. We didn’t really talk either. That still counts.',{on:'2026-11-27',min:0,tags:['Family'],ev:'thanksgiving'}],
+ [0,15,'n','through','Our website broke right before my meeting with my boss. I fixed it, wrote down what happened, and still picked up the kids on time.',{on:'2026-12-04',min:0,tags:['Work']}],
+ [0,23,'n','through','Release week. My laptop was open on the kitchen counter at midnight. My tea went cold. I finished anyway.',{on:'2026-12-08',min:30,night:1,tags:['Work'],ev:'release'}],
+ [0,21,'n','through','Rohan and I had a big fight about money and the holidays. We both said sorry before bed. It’s not fixed, but it’s not broken.',{on:'2026-12-10',min:45,tags:['Marriage']}],
+ [0,17,'n','through','Our big update went out with no problems. I cried a little in the car. Then I played the kids’ songs all the way home.',{on:'2026-12-11',min:30,tags:['Work'],ev:'release',fav:1}],
+ [0,20,'n','through','Vik never called back about Christmas. I decided that is his to carry, not mine.',{on:'2026-12-13',min:0,tags:['Family']}],
+ [0,22,'n','through','Rohan and I sat on the back porch after the kids fell asleep. We really talked, for the first time in weeks. Now we have date night every other Friday.',{on:'2026-12-17',min:30,tags:['Marriage']}],
 ];
 const DIM = {n1:[1200,880],n2:[1200,880],n3:[880,500],n4:[1200,880],n5:[1200,880],n6:[1200,880],n7:[1200,880],n8:[880,580],n9:[1200,880],n10:[1120,564],n11:[1200,880],n12:[1200,880],n13:[1200,880],n14:[880,552],n15:[840,840],n16:[1200,880]};
 const TYPE = {q:'quote',n:'note',p:'photo',w:'win',pe:'person'};
@@ -1497,7 +1498,7 @@ function postMenu(m, anchor, src){
       else if (r.k === 'tag'){ read(m.id); $('[data-a^="rtag:"]')?.click(); }
       else if (r.k === 'move'){ listPop(anchor, {src:'move', label:'Move to a space', header:'Move to', rows:() => spaceRows(m.s), pick:x => { moveMem(m.id, x.id); refreshAll(m); }}); }
       else if (r.k === 'quiet'){ if (m.quiet) unquiet(m); else quietly(m); refreshAll(m); }
-      else if (r.k === 'delete'){ m.hidden = true; if ($('#dlg').open) $('#dlg').close(); rerenderKeepScroll(); toast('Deleted.', `<button class="chip" type="button" data-a="undo:${m.id}">Undo</button>`); }
+      else if (r.k === 'delete'){ m.hidden = true; if ($('#dlg').open) $('#dlg').close(); rerenderKeepScroll(); toast('Deleted.', `<button class="chip" type="button" data-a="undo:${m.id}">Undo</button>`, 1000); }
     }});
 }
 
@@ -1857,13 +1858,13 @@ function shareSheet(m){
   paint(); d.showModal(); make();
 }
 const toastGo = () => { clearTimeout(toastTimer); toastTimer = setTimeout(() => $('#toast').innerHTML = '', toastMs); };
-function toast(msg, extra=''){
+function toast(msg, extra='', ms){
   ($('#dlg').open ? $('#dlg') : document.body).append($('#toast')); // a modal dialog would otherwise cover it
-  $('#toast').innerHTML = `<div class="toast">${I('check')}<span>${E(msg)}</span>${extra}</div>`; toastMs = extra ? 9000 : 3500; toastGo();
+  $('#toast').innerHTML = `<div class="toast">${I('check')}<span>${E(msg)}</span>${extra}</div>`; toastMs = ms ?? (extra ? 9000 : 3500); toastGo();
 }
-// Undo waits for as long as you're pointing at it
-for (const ev of ['mouseover','focusin']) $('#toast').addEventListener(ev, () => clearTimeout(toastTimer));
-for (const ev of ['mouseout','focusout']) $('#toast').addEventListener(ev, toastGo);
+// Undo waits for as long as you're pointing at it (a mouse: a tap never leaves)
+for (const ev of ['pointerover','focusin']) $('#toast').addEventListener(ev, e => { if (e.pointerType !== 'touch' && e.pointerType !== 'pen') clearTimeout(toastTimer); });
+for (const ev of ['pointerout','focusout']) $('#toast').addEventListener(ev, e => { if (e.pointerType !== 'touch' && e.pointerType !== 'pen') toastGo(); });
 function moveMem(id, sid){
   const m = items.find(x => x.id === id); if (!m || m.s === (sid || null)) return;
   const prev = m.s; m.s = sid || null; rerenderKeepScroll();
@@ -1987,8 +1988,8 @@ function exitCinema(){ cancelAnimationFrame(cin?.raf); cin = null; $('#overlay')
 /* ---------- Proof: for a hard day. She says what she needs to hear and her own words answer. It waits to be asked. ---------- */
 const has = (m, ...t) => t.some(x => m.tags.includes(x));
 const NEEDS = [
-  {t:'That I’m good at what I do', end:'You did all of this.', pick:m => has(m,'Work','Teaching') || (m.type === 'quote' && /team|review|cookies|Saturdays/i.test(m.text))},
-  {t:'That I’m loved', end:'They meant every word.', pick:m => m.type === 'quote' && !/team|review/i.test(m.text)},
+  {t:'That I’m good at what I do', end:'You did all of this.', pick:m => has(m,'Work','Teaching') || (m.type === 'quote' && /team|meeting|cookies|Saturdays/i.test(m.text))},
+  {t:'That I’m loved', end:'They meant every word.', pick:m => m.type === 'quote' && !/team|meeting/i.test(m.text)},
   {t:'That I’ve been brave before', end:'You’ve done hard things before.', pick:m => m.s === 'through' || (m.type === 'quote' && /proud|holding|patient/i.test(m.text))},
   {t:'Something small and good', end:'Small, and real.', pick:m => m.s === 'kids' || m.s === 'kitchen'},
 ];
@@ -2052,7 +2053,7 @@ function deleteSpace(id){
   SPACES.splice(at, 1); closeMenu();
   state.undoSpace = {it, at, held};
   if (state.view === 'space:' + id) go('home'); else rerenderKeepScroll();
-  toast(held.length ? `Deleted “${E(it.name)}”. Its memories are still here.` : `Deleted “${E(it.name)}”.`, '<button class="chip" type="button" data-a="undospace">Undo</button>');
+  toast(held.length ? `Deleted “${E(it.name)}”. Its memories are still here.` : `Deleted “${E(it.name)}”.`, '<button class="chip" type="button" data-a="undospace">Undo</button>', 1000);
 }
 function openSpaceMenu(id, anchor){
   closeMenu(); const s = sp(id); if (!s) return;
@@ -2095,7 +2096,7 @@ document.addEventListener('click', e => {
     case 'edit': editMem(find(rest)); break;
     case 'rmove': { const m = find(rest); listPop(b, {src:'move', label:'Move to a space', header:'Move to', rows:() => spaceRows(m.s), pick:x => { moveMem(m.id, x.id); refreshAll(m); }}); break; }
     case 'rquiet': { const m = find(rest); if (m.quiet) unquiet(m); else quietly(m); refreshAll(m); break; }
-    case 'rdel': { const m = find(rest); m.hidden = true; $('#dlg').close(); rerenderKeepScroll(); toast('Deleted.', `<button class="chip" type="button" data-a="undo:${m.id}">Undo</button>`); break; }
+    case 'rdel': { const m = find(rest); m.hidden = true; $('#dlg').close(); rerenderKeepScroll(); toast('Deleted.', `<button class="chip" type="button" data-a="undo:${m.id}">Undo</button>`, 1000); break; }
     case 'aroundtgl': { state.aroundOpen = !state.aroundOpen; const id = $('#dlg [data-a^="rdel:"]')?.dataset.a.slice(5); if (id) read(id); break; }
     case 'playch': playList(chapterBest(rest, 12), {end:`That was “${evOf(rest).name}”.`}); break;
     case 'evnew': eventForm(null, '', e => { state.chapter = e.id; state.week = null; state.year = e.from.getFullYear(); rerenderKeepScroll(); toast(`“${e.name}” is on your journey now.`); }); break;

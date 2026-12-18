@@ -18,6 +18,7 @@ type Img =
   | { t: 'note'; text: string; sign: string }
   | { t: 'cert'; kicker: string; title: string; name: string; line: string }
   | { t: 'counter'; big: string; label: string; sub: string; color: string }
+  // caption: what the picture shows; only the emoji is drawn.
   | { t: 'photo'; caption: string; emoji: string; colors: [string, string, string] };
 
 interface Def {
@@ -305,12 +306,6 @@ function render(img: Img): Promise<Blob> {
         ctx.textAlign = 'center';
         ctx.fillText(img.emoji, 300, 230);
         ctx.textAlign = 'left';
-        ctx.fillStyle = '#FFFFFF';
-        ctx.shadowColor = 'rgba(0,0,0,.35)';
-        ctx.shadowBlur = 10;
-        ctx.font = `600 22px ${UI}`;
-        ctx.fillText(img.caption, 28, H - 30);
-        ctx.shadowBlur = 0;
         return H;
       });
   }
@@ -367,20 +362,20 @@ export const SAMPLES: Def[] = [
     date: '2026-11-19',
     t: '07:40',
     people: ['Isha'],
-    body: 'Isha insisted on her rain boots for school. It was 74 and sunny.',
+    body: 'Isha wore her rain boots to school. It was hot and sunny. She says they make her run faster. I love this girl.',
     img: photo('Rain boots, zero rain', '🥾', ['#f6d365', '#fda085', '#f093a0']),
   }),
   kids({
     date: '2026-11-21',
     t: '10:15',
     people: ['Kabir'],
-    body: 'Kabir said “Mama” and then “cookie” in the same breath. He knows his priorities.',
+    body: 'Kabir said “Mama” and “cookie” in one breath. I came first, so I win.',
   }),
   kids({
     date: '2026-11-23',
     t: '19:30',
     people: ['Isha', 'Kabir'],
-    body: 'Bath time became a bubble beard contest. Kabir won. Isha says it was rigged.',
+    body: 'Bath time turned into a bubble beard contest. Kabir won. Isha says he cheated. I laughed until I cried.',
     img: photo('Bubble beards', '🛁', ['#a1c4fd', '#c2e9fb', '#e0f7fa']),
   }),
   kids({
@@ -388,34 +383,34 @@ export const SAMPLES: Def[] = [
     t: '16:50',
     fav: true,
     people: ['Isha'],
-    body: 'Isha told her teacher she wants to be “a doctor who bakes.” Seems fair.',
+    body: 'Isha told her teacher she wants to be “a doctor who bakes.” My heart is so full.',
   }),
   kids({
     date: '2026-11-28',
     t: '09:10',
     tags: ['Weekend'],
-    body: 'Pancakes shaped like their initials. Isha’s “I” was just a line and she still clapped.',
+    body: 'I made pancakes in the shape of their first letters. Isha’s “I” was just a line. She clapped anyway.',
   }),
   kids({
     date: '2026-11-30',
     t: '13:00',
     fav: true,
     people: ['Rohan', 'Isha'],
-    body: 'Rohan ran down our whole street behind Isha on the balance bike. She did the last bit alone.',
+    body: 'Rohan ran down our street behind Isha on her bike. She rode the last part all alone. We both cheered so loud.',
     img: photo('Down the street, alone', '🚲', ['#84fab0', '#8fd3f4', '#a6c1ee']),
   }),
   kids({
     date: '2026-12-01',
     t: '09:40',
     people: ['Kabir', 'Lauren'],
-    body: 'Kabir climbed into my lap during standup and waved at everyone. Lauren unmuted just to wave back.',
+    body: 'Kabir climbed into my lap during my work call and waved at everyone. Lauren turned on her mic just to wave back.',
   }),
   kids({
     date: '2026-12-03',
     t: '20:45',
     fav: true,
     people: ['Isha'],
-    body: 'Found this on my laptop keyboard after a long day.',
+    body: 'I found this on my laptop after a long day. I read it ten times.',
     img: {
       t: 'note',
       text: 'MAMA I LUV YOU. YOU MAK THE BEST COOKEES IN THE WOLD',
@@ -426,40 +421,40 @@ export const SAMPLES: Def[] = [
     date: '2026-12-05',
     t: '11:00',
     people: ['Kabir'],
-    body: 'First time Kabir went down the big slide by himself. Then eleven more times.',
+    body: 'Kabir went down the big slide all by himself for the first time. Then he did it eleven more times. I was so proud.',
     img: photo('The big slide', '🎈', ['#ffecd2', '#fcb69f', '#ff9a8b']),
   }),
   kids({
     date: '2026-12-08',
     t: '21:10',
     people: ['Rohan'],
-    body: 'Both kids asleep by 8:30. Rohan and I watched a whole episode without pausing it once.',
+    body: 'Both kids were asleep by 8:30. Rohan and I watched a whole show without stopping once. It felt like a vacation.',
   }),
   kids({
     date: '2026-12-10',
     t: '07:05',
     people: ['Isha', 'Kabir'],
-    body: 'Isha counted to 20 in the car and skipped 17. Kabir shouted “TWENTY” at the end like he’d done it all.',
+    body: 'Isha counted to 20 in the car and skipped 17. Kabir yelled “TWENTY!” at the end like he did it all.',
   }),
   kids({
     date: '2026-12-13',
     t: '15:30',
     fav: true,
     tags: ['Christmas'],
-    body: 'We put the tree up. Nearly every ornament is on the bottom three branches. It’s perfect.',
+    body: 'We put up the tree. Almost every ornament is on the bottom three branches. I wouldn’t change a thing.',
     img: photo('Bottom-heavy and perfect', '🎄', ['#134e5e', '#3a7a5c', '#71b280']),
   }),
   kids({
     date: '2026-12-15',
     t: '08:05',
     people: ['Kabir', 'Isha'],
-    body: 'Kabir hugged Isha goodbye at daycare without being asked. She pretended not to care, then told everyone at pickup.',
+    body: 'Kabir hugged Isha goodbye at daycare all on his own. She acted like she didn’t care. Then she told everyone at pickup.',
   }),
   kids({
     date: '2026-12-17',
     t: '19:45',
     people: ['Isha', 'Kabir'],
-    body: 'Isha “read” Kabir a story she made up, about a dragon who’s scared of the vacuum. He was asleep in four minutes.',
+    body: 'Isha made up a story for Kabir about a dragon who is scared of the vacuum. He fell asleep in four minutes. I want to remember her little voice.',
   }),
 
   /* From my kitchen */
@@ -468,21 +463,21 @@ export const SAMPLES: Def[] = [
     t: '21:30',
     fav: true,
     tags: ['Baking'],
-    body: 'Finally got the brown butter chocolate chip cookies right. Crisp at the edges, soft in the middle.',
+    body: 'I finally got the brown butter cookies right. Crispy on the edges, soft in the middle. I did a little dance in the kitchen.',
     img: photo('Brown butter, finally', '🍪', ['#d4a373', '#e9c46a', '#f4e3c1']),
   }),
   kitchen({
     date: '2026-11-22',
     t: '12:30',
     tags: ['Cooking'],
-    body: 'Sunday dal and rice. The whole house smelled like Mom’s kitchen.',
+    body: 'I made dal and rice on Sunday. The whole house smelled like Mom’s kitchen. I missed her a little.',
   }),
   kitchen({
     date: '2026-11-24',
     t: '20:00',
     tags: ['Baking'],
     people: ['Mrs. Alvarez'],
-    body: 'A double batch of pumpkin bread: one loaf for us, one for Mrs. Alvarez next door.',
+    body: 'I baked two loaves of pumpkin bread. One for us, and one for Mrs. Alvarez next door.',
   }),
   kitchen({
     date: '2026-11-26',
@@ -490,26 +485,26 @@ export const SAMPLES: Def[] = [
     ev: 'thanksgiving',
     tags: ['Baking'],
     people: ['Dad'],
-    body: 'The pie table: pecan, pumpkin and Mom’s chai-spiced apple. Dad had a slice of each “to be fair.”',
+    body: 'The pie table had pecan, pumpkin and Mom’s chai apple. Dad ate a slice of each “to be fair.”',
     img: photo('Three pies, one dad', '🍰', ['#f8b500', '#f4a261', '#e76f51']),
   }),
   kitchen({
     date: '2026-11-29',
     t: '10:30',
     people: ['Isha'],
-    body: 'Isha cracked her first egg into the bowl. Only a little shell. We kept going.',
+    body: 'Isha cracked her first egg into the bowl. Only a little shell got in. We kept going.',
   }),
   kitchen({
     date: '2026-12-04',
     t: '22:10',
     tags: ['Baking'],
-    body: 'Focaccia after a long day. Pressing dimples into the dough with my fingers fixes more than it should.',
+    body: 'I made bread after a long day. Pushing my fingers into the soft dough made me feel calm again.',
   }),
   kitchen({
     date: '2026-12-06',
     t: '16:00',
     people: ['Kabir'],
-    body: 'Gingerbread house. Kabir ate the roof, so now it has a skylight.',
+    body: 'We made a gingerbread house. Kabir ate the roof, so now it has a skylight.',
     img: photo('Now with a skylight', '🏠', ['#c97b63', '#e8a87c', '#f6d5b3']),
   }),
   kitchen({
@@ -517,20 +512,20 @@ export const SAMPLES: Def[] = [
     t: '20:30',
     tags: ['Baking'],
     people: ['Rohan'],
-    body: 'Six dozen sugar cookies for tomorrow’s bake sale. Rohan did all the sprinkles without being asked.',
+    body: 'I baked six dozen sugar cookies for the bake sale. Rohan did all the sprinkles without me asking. That meant a lot.',
   }),
   kitchen({
     date: '2026-12-14',
     t: '18:30',
     tags: ['Cooking'],
     people: ['Lauren'],
-    body: 'Tried Lauren’s grandma’s tamale recipe. Mine came out lumpy and were still gone in ten minutes.',
+    body: 'I tried Lauren’s grandma’s tamale recipe. Mine came out lumpy. They were still gone in ten minutes.',
   }),
   kitchen({
     date: '2026-12-18',
     t: '08:00',
     tags: ['Baking'],
-    body: 'Cinnamon rolls on a Friday, just because. The kids ate the icing first, obviously.',
+    body: 'Cinnamon rolls on a Friday, just because. The kids licked off the icing first, of course.',
     img: photo('Friday cinnamon rolls', '🥐', ['#f3d9b1', '#e0b084', '#c58b5c']),
   }),
 
@@ -542,16 +537,13 @@ export const SAMPLES: Def[] = [
     flair: 'shout-out',
     metAt: 'Lauren',
     people: ['Lauren'],
-    body: 'You carried that incident review today. Calm, clear, no blame. I’m so proud of you.',
+    body: 'You led that hard meeting today. You stayed calm and kind the whole time. I’m so proud of you.',
     img: {
       t: 'chat',
       name: 'Lauren',
       style: 'blue',
       msgs: [
-        [
-          'them',
-          'you carried that incident review today. calm, clear, no blame. I’m so proud of you',
-        ],
+        ['them', 'you led that hard meeting today. calm and kind the whole time. so proud of you'],
         ['me', 'stop, I’ll cry at my desk'],
         ['them', 'cry, then go home and hug those babies 💛'],
       ],
@@ -563,7 +555,7 @@ export const SAMPLES: Def[] = [
     flair: 'thank-you',
     metAt: 'Mrs. Alvarez',
     people: ['Mrs. Alvarez'],
-    body: 'Mija, that pumpkin bread tasted like my mother’s. Thank you.',
+    body: 'Mija, your pumpkin bread tasted just like my mother’s. Thank you.',
   }),
   kind({
     date: '2026-11-27',
@@ -573,7 +565,7 @@ export const SAMPLES: Def[] = [
     flair: 'proud',
     metAt: 'Mom',
     people: ['Mom'],
-    body: 'You are so patient with them. I see how hard you work, and I am proud of you.',
+    body: 'You are so patient with them. I see how hard you work. I am proud of you.',
   }),
   kind({
     date: '2026-12-02',
@@ -588,7 +580,7 @@ export const SAMPLES: Def[] = [
       subject: 'Thank you for last week',
       lines: [
         'Nisha,',
-        'I wanted to put this in writing. The way you ran the incident review kept everyone calm and honest.',
+        'I wanted to write this down. You kept everyone calm in that hard meeting last week.',
         'The team trusts you because you listen first. Thank you.',
       ],
     },
@@ -599,7 +591,7 @@ export const SAMPLES: Def[] = [
     flair: 'thank-you',
     metAt: 'Denise',
     people: ['Denise'],
-    body: 'We couldn’t run Saturdays without you. I mean that.',
+    body: 'We could not run Saturdays without you. I mean that.',
   }),
   kind({
     date: '2026-12-06',
@@ -607,7 +599,7 @@ export const SAMPLES: Def[] = [
     flair: 'proud',
     metAt: 'Dad',
     people: ['Dad'],
-    body: 'Your mother tells everyone about you. So do I, quietly.',
+    body: 'Your mom tells everyone about you. So do I, just more quietly.',
   }),
   kind({
     date: '2026-12-09',
@@ -617,7 +609,7 @@ export const SAMPLES: Def[] = [
     flair: 'nice-words',
     metAt: 'Lauren',
     people: ['Lauren'],
-    body: 'We’re sisters now. That’s just how it is.',
+    body: 'You’re my sister now. That’s just how it is.',
   }),
   kind({
     date: '2026-12-12',
@@ -656,27 +648,27 @@ export const SAMPLES: Def[] = [
     t: '20:15',
     fav: true,
     tags: ['Teaching'],
-    body: 'Taught a free intro-to-coding hour at the library. One girl stayed after to ask how I became an engineer.',
+    body: 'I taught a free coding class at the library. One girl stayed after to ask how I became an engineer. I saw myself in her.',
   }),
   giving({
     date: '2026-11-21',
     t: '09:00',
     tags: ['Food pantry'],
     people: ['Kabir'],
-    body: 'Sorted produce at the Cedar Hollow food pantry. Kabir “helped” by stacking potatoes.',
+    body: 'We sorted food at the Cedar Hollow food pantry. Kabir “helped” by stacking potatoes.',
     img: photo('Potato tower', '🥔', ['#b5c99a', '#97a97c', '#718355']),
   }),
   giving({
     date: '2026-11-24',
     t: '18:00',
     tags: ['Food pantry'],
-    body: 'Packed 60 Thanksgiving boxes with the pantry crew after work. My back hurts. Worth it.',
+    body: 'I packed 60 Thanksgiving boxes with the pantry team after work. My back hurts. It was worth it.',
   }),
   giving({
     date: '2026-12-02',
     t: '19:30',
     tags: ['Neighbours'],
-    body: 'Started a meal train for the Nguyens after their baby came. Fourteen neighbours signed up in a day.',
+    body: 'I started a meal sign-up for the Nguyens after their new baby came. Fourteen neighbors signed up in one day.',
   }),
   giving({
     date: '2026-12-05',
@@ -696,7 +688,7 @@ export const SAMPLES: Def[] = [
     t: '11:00',
     ev: 'bakesale',
     tags: ['School'],
-    body: 'The Little Oaks bake sale raised $640 for the classroom reading corner.',
+    body: 'The Little Oaks bake sale raised $640 for the class reading corner. Some of that was my cookies.',
     img: photo('$640 for the reading corner', '🧁', ['#ffd1dc', '#ffb7c5', '#f7a1b5']),
   }),
   giving({
@@ -704,14 +696,14 @@ export const SAMPLES: Def[] = [
     t: '17:30',
     tags: ['Neighbours'],
     people: ['Mrs. Alvarez'],
-    body: 'Took soup and a loaf of bread to Mrs. Alvarez, who has the flu. She waved me in to watch her show for a bit.',
+    body: 'I took soup and bread to Mrs. Alvarez. She has the flu. She asked me to stay and watch her show for a bit.',
   }),
   giving({
     date: '2026-12-16',
     t: '18:30',
     tags: ['Neighbours'],
     people: ['Isha'],
-    body: 'The coat drive boxes are full. Isha put in her old pink jacket “for a girl who is cold.”',
+    body: 'The coat drive boxes are full. Isha gave her old pink jacket “for a girl who is cold.” I had to look away so she wouldn’t see me cry.',
   }),
 
   /* I Got Through It */
@@ -720,7 +712,7 @@ export const SAMPLES: Def[] = [
     t: '22:40',
     tags: ['Marriage'],
     people: ['Rohan'],
-    body: 'Rohan and I argued about whose turn it was to do bedtime. Again. I walked around the block instead of saying the thing I’d regret.',
+    body: 'Rohan and I fought about whose turn it was for bedtime. Again. I took a walk around the block so I wouldn’t say something mean.',
   }),
   through({
     date: '2026-11-27',
@@ -728,27 +720,27 @@ export const SAMPLES: Def[] = [
     ev: 'thanksgiving',
     tags: ['Family'],
     people: ['Vik'],
-    body: 'Vik and I were in the same house for six hours and didn’t fight. We didn’t really talk either. That still counts.',
+    body: 'Vik and I spent six hours in the same house and didn’t fight. We didn’t really talk either. That still counts.',
   }),
   through({
     date: '2026-12-04',
     t: '15:00',
     tags: ['Work'],
-    body: 'Prod went down twenty minutes before my one-to-one. Rolled back, wrote it up, still picked the kids up on time.',
+    body: 'Our website broke right before my meeting with my boss. I fixed it, wrote down what happened, and still picked up the kids on time.',
   }),
   through({
     date: '2026-12-08',
     t: 'night',
     ev: 'release',
     tags: ['Work'],
-    body: 'Release week. Laptop open on the kitchen counter at midnight, cold chai beside it. Shipped anyway.',
+    body: 'Release week. My laptop was open on the kitchen counter at midnight. My tea went cold. I finished anyway.',
   }),
   through({
     date: '2026-12-10',
     t: '21:45',
     tags: ['Marriage'],
     people: ['Rohan'],
-    body: 'A big fight with Rohan about money and the holidays. We both said sorry before bed. Not fixed, but not broken.',
+    body: 'Rohan and I had a big fight about money and the holidays. We both said sorry before bed. It’s not fixed, but it’s not broken.',
   }),
   through({
     date: '2026-12-11',
@@ -756,27 +748,27 @@ export const SAMPLES: Def[] = [
     ev: 'release',
     fav: true,
     tags: ['Work'],
-    body: 'The release is out with zero rollbacks. I cried a little in the car, then put on the kids’ playlist and drove home.',
+    body: 'Our big update went out with no problems. I cried a little in the car. Then I played the kids’ songs all the way home.',
   }),
   through({
     date: '2026-12-13',
     t: '20:00',
     tags: ['Family'],
     people: ['Vik'],
-    body: 'Vik didn’t call back about Christmas. I decided that one is his to carry, not mine.',
+    body: 'Vik never called back about Christmas. I decided that is his to carry, not mine.',
   }),
   through({
     date: '2026-12-17',
     t: '22:30',
     tags: ['Marriage'],
     people: ['Rohan'],
-    body: 'Rohan and I sat on the back porch after the kids slept and actually talked, for the first time in weeks. Date night every other Friday, starting now.',
+    body: 'Rohan and I sat on the back porch after the kids fell asleep. We really talked, for the first time in weeks. Now we have date night every other Friday.',
   }),
 ];
 
 const EVENT = 'example-';
 /** Raise when the examples change: an older set still in place is swapped once. */
-export const SAMPLES_SET = 2;
+export const SAMPLES_SET = 4;
 export const SAMPLE_EVENTS: EventRecord[] = [
   {
     id: 'thanksgiving',

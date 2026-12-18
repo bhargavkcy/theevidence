@@ -883,13 +883,14 @@ button.brand {
   background-attachment: fixed;
   border-bottom: 1px solid var(--line-strong);
 }
+/* Phone: it stays put too, just under the top bar (60px plus the status bar) */
 @media (max-width: 900px) {
   .postbar {
-    position: static;
-    margin: 0;
-    padding: 0;
-    background: none;
-    border: 0;
+    top: calc(60px + env(safe-area-inset-top, 0px));
+    z-index: 19;
+    margin: -16px -16px 0;
+    padding: 16px 16px 14px;
+    background: var(--paper);
   }
 }
 h1.title {
