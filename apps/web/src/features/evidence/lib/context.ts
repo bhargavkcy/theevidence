@@ -4,7 +4,7 @@ import type { EventRecord } from './library-schema';
 import type { Filter, Mem, Space } from './memory';
 
 export type View =
-  'home' | 'post' | 'moments' | 'journey' | 'search' | 'settings' | 'fav' | `space:${string}`;
+  'home' | 'post' | 'moments' | 'journey' | 'chapters' | 'search' | 'settings' | 'fav' | `space:${string}`;
 
 export interface PopRow {
   key: string;

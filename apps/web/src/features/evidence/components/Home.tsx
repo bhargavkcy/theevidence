@@ -22,8 +22,8 @@ import { Empty, FilterBar, FilterButton, MonthHead } from './Page';
 import { Pip } from './Pip';
 
 const DAY = 864e5;
-/** Each Remember this? slide stays this long, then the next slides in. */
-const SLIDE_MS = 5000;
+/** Each Remember this? slide stays this long (3 seconds), then the next slides in. */
+const SLIDE_MS = 3000;
 
 /* ---------- Remember this? Up to ten older memories, sliding on by themselves ---------- */
 let kept: string[] | null = null; // the same ten for the whole visit
@@ -84,7 +84,7 @@ function Remember({ list, again }: { list: Mem[]; again: () => void }) {
 
   // By id: the list is rebuilt on every redraw, and that mustn't restart the count.
   const shown = m?.id;
-  // Each stays 5 seconds. It holds while hovered, focused, paused or its menu is open.
+  // Each stays 3 seconds. It holds while hovered, focused, paused or its menu is open.
   useEffect(() => {
     if (still || !shown || list.length < 2) return;
     let left = SLIDE_MS;
@@ -143,7 +143,7 @@ function Remember({ list, again }: { list: Mem[]; again: () => void }) {
             : [],
         ),
         actionRow('others', 'shuffle', 'Pick ten others', again),
-        actionRow('full', 'play', 'Watch full screen', () =>
+        actionRow('full', 'play', 'Play them all', () =>
           play({
             list: [...list.slice(n), ...list.slice(0, n)],
             end: 'That’s all of them for now.',
@@ -296,7 +296,9 @@ export function Home() {
       <div className="grid-home">
         <div className="feed">
           <h1 className="sr">Home</h1>
-          <Composer />
+          <div className="postbar">
+            <Composer />
+          </div>
           {phone && <Doors list={older} />}
           <div className="tbar">
             <FilterButton />

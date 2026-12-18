@@ -26,7 +26,7 @@ export default function RootLayout() {
         <AppearanceProvider signedIn={false}>
           <Screen>
             <Title>Almost ready</Title>
-            <Body>The app doesn’t know where The Evidence lives yet.</Body>
+            <Body>The app doesn’t know where Miro lives yet.</Body>
             <Body muted>{WEB_ORIGIN.problem}</Body>
           </Screen>
         </AppearanceProvider>
@@ -60,7 +60,7 @@ function Navigator({ signedIn }: { signedIn: boolean }) {
   if (state.status === 'checking') {
     return (
       <View style={[styles.center, { backgroundColor: palette.canvas }]}>
-        <ActivityIndicator color={palette.ink2} accessibilityLabel="Opening The Evidence" />
+        <ActivityIndicator color={palette.ink2} accessibilityLabel="Opening Miro" />
       </View>
     );
   }

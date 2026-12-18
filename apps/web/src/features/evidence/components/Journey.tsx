@@ -36,7 +36,7 @@ function weeksOf(year: number): Date[] {
 }
 
 export function Journey() {
-  const { mems, filtered, events, event, play, open } = useEvidence();
+  const { mems, filtered, event, play, open } = useEvidence();
   const still = useStill();
   const today = new Date();
   const [chosenYear, setYear] = useState(today.getFullYear());
@@ -235,47 +235,128 @@ export function Journey() {
             {ch && !week ? chapterPanel(ch) : weekPanel(week ?? thisWeek)}
           </section>
         </div>
-        <aside className="chapters" aria-label="Chapters">
-          <h2>Chapters</h2>
-          {[...events]
-            .sort((a, b) => a.from.localeCompare(b.from))
-            .map((e) => (
-              <button
-                key={e.id}
-                className="chap"
-                type="button"
-                aria-pressed={chapter === e.id}
-                onClick={() => pickChapter(e)}
-              >
-                <Dot c={e.c} />
-                <span>
-                  <b>{e.name}</b>
-                  <small>{eventDates(e)}</small>
-                </span>
-              </button>
-            ))}
+        <ChapterList
+          chosen={chapter}
+          pick={pickChapter}
+          named={(e) => {
+            setChapter(e.id);
+            setWeek(null);
+            setYear(dayAt(eventEnd(e)).getFullYear());
+          }}
+        />
+      </div>
+    </div>
+  );
+}
+
+/** Her named chapters, oldest first, with "Name a chapter" last. Shared by Journey and Chapters. */
+function ChapterList({
+  chosen,
+  pick,
+  named,
+}: {
+  chosen: string | null;
+  pick: (e: EventRecord) => void;
+  named: (e: EventRecord) => void;
+}) {
+  const { events, open } = useEvidence();
+  return (
+    <aside className="chapters" aria-label="Chapters">
+      <h2>Chapters</h2>
+      {[...events]
+        .sort((a, b) => a.from.localeCompare(b.from))
+        .map((e) => (
           <button
+            key={e.id}
             className="chap"
             type="button"
-            style={{ color: 'var(--ink-2)' }}
-            onClick={() =>
-              open({
-                kind: 'event',
-                ev: null,
-                name: '',
-                back: null,
-                done: (e) => {
-                  setChapter(e.id);
-                  setWeek(null);
-                  setYear(dayAt(eventEnd(e)).getFullYear());
-                },
-              })
-            }
+            aria-pressed={chosen === e.id}
+            onClick={() => pick(e)}
           >
-            <Icon name="plus" />
-            <span>Name a chapter</span>
+            <Dot c={e.c} />
+            <span>
+              <b>{e.name}</b>
+              <small>{eventDates(e)}</small>
+            </span>
           </button>
-        </aside>
+        ))}
+      <button
+        className="chap"
+        type="button"
+        style={{ color: 'var(--ink-2)' }}
+        onClick={() => open({ kind: 'event', ev: null, name: '', back: null, done: named })}
+      >
+        <Icon name="plus" />
+        <span>Name a chapter</span>
+      </button>
+    </aside>
+  );
+}
+
+/** Chapters: every day or stretch of time she has named, and everything kept in one. */
+export function Chapters() {
+  const { mems, filtered, events, event, play, open } = useEvidence();
+  const latest = [...events].sort((a, b) => eventEnd(b).localeCompare(eventEnd(a)))[0];
+  const [chosen, setChosen] = useState<string | null>(null);
+  const ch = event(chosen) ?? latest;
+  const list = ch
+    ? filtered(mems)
+        .filter((m) => inEvent(m, ch))
+        .sort((a, b) => b.when.getTime() - a.when.getTime())
+    : [];
+  const what = ch && oneDay(ch) ? 'day' : 'chapter';
+  return (
+    <div className="page">
+      <PageHead title="Chapters" sub="The days and stretches of time you’ve named." />
+      <div className="jgrid">
+        <section className="weekpanel" style={{ marginTop: 0 }}>
+          {ch ? (
+            <>
+              <div className="wph">
+                <h2>{ch.name}</h2>
+                <span className="wpb">
+                  <button
+                    className="btn ghost"
+                    type="button"
+                    onClick={() => open({ kind: 'event', ev: ch, name: '', back: null })}
+                  >
+                    Edit
+                  </button>
+                  {list.some((m) => m.back) && (
+                    <button
+                      className="btn primary"
+                      type="button"
+                      onClick={() =>
+                        play({
+                          list: [...list].filter((m) => m.back).reverse(),
+                          end: `That was “${ch.name}”.`,
+                        })
+                      }
+                    >
+                      <Icon name="play" size={14} style={{ fill: 'currentColor' }} />
+                      Play this {what}
+                    </button>
+                  )}
+                </span>
+              </div>
+              <p className="helper">
+                {eventDates(ch)}
+                {list.length ? '' : ' · Nothing here yet. Type @ and its name while you write.'}
+              </p>
+              {list.length > 0 && <Wall key={ch.id} name={`chapter:${ch.id}`} list={list} />}
+            </>
+          ) : (
+            <p className="helper">
+              Name a day or a stretch of time, like “Our wedding” or “Between jobs”, and everything
+              from it gathers here.
+            </p>
+          )}
+        </section>
+        <ChapterList
+          chosen={ch?.id ?? null}
+          pick={(e) => setChosen(e.id)}
+          named={(e) => setChosen(e.id)}
+        />
       </div>
     </div>
   );

@@ -12,6 +12,7 @@ import {
   sizeOf,
   stamp,
   topTags,
+  byUse,
   weekKey,
   type Mem,
   type Space,
@@ -329,7 +330,7 @@ let recent: string[] = [];
 let favourites: string[] | null = null;
 
 export function Search() {
-  const { mems, filtered, q, setQ, spaces, events, people } = useEvidence();
+  const { mems, q, setQ, spaces, events } = useEvidence();
   const [, redraw] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -345,9 +346,7 @@ export function Search() {
     remember(v);
   };
   const asked = q.trim();
-  const list = asked
-    ? filtered(mems.filter((m) => matches(m, asked, spaces, events))).sort(newestFirst)
-    : [];
+  const list = asked ? mems.filter((m) => matches(m, asked, spaces, events)).sort(newestFirst) : [];
 
   favourites ??= mems
     .filter((m) => m.fav && m.back)
@@ -356,13 +355,11 @@ export function Search() {
   const picks = favourites
     .flatMap((id) => mems.find((m) => m.id === id && m.fav && m.back) ?? [])
     .slice(0, 3);
-  const lastYear = new Date();
-  lastYear.setFullYear(lastYear.getFullYear() - 1, lastYear.getMonth(), 1);
 
   return (
     <div className="page">
-      <PageHead title="Search" />
-      <div style={{ maxWidth: 680, marginTop: 20 }}>
+      <PageHead title="Search" filter={false} />
+      <div className="searchwrap">
         <div className="searchbox">
           <Icon name="search" />
           <input
@@ -396,9 +393,20 @@ export function Search() {
       ) : (
         <>
           <Suggest title="Recent" list={recent} find={find} icon />
-          <Suggest title="Your most used tags" list={topTags(mems).slice(0, 8)} find={find} hash />
-          <Suggest title="People in your memories" list={people.slice(0, 6)} find={find} face />
-          <Suggest title="Or try" list={[monthLong(lastYear), 'home', 'first']} find={find} />
+          <div className="suggrow">
+            <Suggest
+              title="Your most used tags"
+              list={topTags(mems).slice(0, 5)}
+              find={find}
+              hash
+            />
+            <Suggest
+              title="People in your memories"
+              list={byUse(mems.flatMap((m) => m.people)).slice(0, 5)}
+              find={find}
+              face
+            />
+          </div>
           {picks.length > 0 && (
             <section className="sugg">
               <h2>From your favourites</h2>

@@ -86,7 +86,10 @@ export function Pop({ spec, onClose }: { spec: PopSpec; onClose: () => void }) {
     const above = r.top - 14;
     const up = el.offsetHeight > below && above > below;
     el.style.maxHeight = `${Math.min(360, Math.max(130, up ? above : below))}px`;
-    let left = Math.max(8, Math.min(r.left, innerWidth - el.offsetWidth - 8));
+    // clientWidth leaves out the scrollbar; near the right edge the list lines up with its button's right side.
+    const seenW = document.documentElement.clientWidth;
+    const w = el.offsetWidth;
+    let left = Math.max(12, Math.min(r.left + w > seenW - 12 ? r.right - w : r.left, seenW - w - 12));
     let top = up ? Math.max(8, r.top - 6 - el.offsetHeight) : r.bottom + 6;
     el.style.setProperty('--ox', `${r.left + r.width / 2 - left}px`);
     el.style.setProperty('--oy', up ? '100%' : '0');

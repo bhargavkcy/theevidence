@@ -68,16 +68,24 @@ export function FilterBar() {
   );
 }
 
-export const PageHead = ({ title, sub }: { title: string; sub?: string }) => (
+export const PageHead = ({
+  title,
+  sub,
+  filter = true,
+}: {
+  title: string;
+  sub?: string;
+  filter?: boolean;
+}) => (
   <>
     <div className="phead">
       <div>
         <h1 className="title">{title}</h1>
         {sub && <p className="sub">{sub}</p>}
       </div>
-      <FilterButton />
+      {filter && <FilterButton />}
     </div>
-    <FilterBar />
+    {filter && <FilterBar />}
   </>
 );
 

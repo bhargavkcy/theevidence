@@ -269,11 +269,11 @@ const Brand = () => {
     <button
       className="brand"
       type="button"
-      aria-label="The Evidence, go to Home"
+      aria-label="Miro, go to Home"
       onClick={() => go('home')}
     >
       <Mark />
-      The Evidence
+      Miro
     </button>
   );
 };
@@ -375,11 +375,11 @@ export function Sidebar({ signOut }: { signOut: () => Promise<void> }) {
           }}
         >
           <button
-            className={`me${view === 'journey' || view === 'settings' ? ' here' : ''}`}
+            className={`me${view === 'journey' || view === 'chapters' || view === 'settings' ? ' here' : ''}`}
             type="button"
             aria-haspopup="menu"
             aria-expanded={menu}
-            aria-label={thin ? `${name || 'You'}: appearance, your journey, settings` : undefined}
+            aria-label={thin ? `${name || 'You'}: appearance, your journey, chapters, settings` : undefined}
             onClick={() => setMenu(!menu)}
           >
             <span className="avatar">{initial(name)}</span>
@@ -415,6 +415,15 @@ export function Sidebar({ signOut }: { signOut: () => Promise<void> }) {
               >
                 <Icon name="journey" />
                 Your journey
+              </button>
+              <button
+                role="menuitem"
+                type="button"
+                aria-current={view === 'chapters' ? 'page' : undefined}
+                onClick={pick(() => go('chapters'))}
+              >
+                <Icon name="flag" />
+                Chapters
               </button>
               <button
                 role="menuitem"

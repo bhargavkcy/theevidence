@@ -17,7 +17,7 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: '#f8f5f1',
+  themeColor: '#f7f6f2',
 };
 
 /** Night before the first paint, so opening the app in the dark never flashes white. */

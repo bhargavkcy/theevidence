@@ -44,13 +44,13 @@ export interface Space extends SpaceRecord {
 
 /* ---------- Spaces ---------- */
 export const COLOURS = [
-  ['kw', 'Rose'],
-  ['people', 'Amber'],
-  ['little', 'Teal'],
+  ['kw', 'Saffron'],
+  ['people', 'Blue-gray'],
+  ['little', 'Iguana'],
   ['wins', 'Gold'],
-  ['sky', 'Blue'],
-  ['plum', 'Plum'],
-  ['moss', 'Green'],
+  ['sky', 'Slate'],
+  ['plum', 'Lilac'],
+  ['moss', 'Olive'],
   ['stone', 'Stone'],
 ] as const;
 
@@ -145,6 +145,10 @@ const fullDate = (d: Date) =>
   });
 export const timeOf = (m: Mem) => (m.night ? 'Night' : m.time ? clock(m.when) : '');
 export const stamp = (m: Mem) => [dateOf(m.when), timeOf(m)].filter(Boolean).join(' · ');
+const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+/** "Thu 17 Dec 2026 · 10:40 PM": the date at the top of an open memory. */
+export const dayStamp = (m: Mem) =>
+  [`${WD[m.when.getDay()]} ${dateOf(m.when)}`, timeOf(m)].filter(Boolean).join(' · ');
 export const fullStamp = (m: Mem) => [fullDate(m.when), timeOf(m)].filter(Boolean).join(' · ');
 export const addDays = (d: Date, n: number) => {
   const t = new Date(d);
@@ -312,7 +316,8 @@ export function pageMems(view: string, mems: Mem[]): Mem[] {
   return mems;
 }
 
-const byUse = (keys: string[]) => {
+/** Most used first. */
+export const byUse = (keys: string[]) => {
   const count = new Map<string, number>();
   for (const k of keys) count.set(k, (count.get(k) ?? 0) + 1);
   return [...count].sort((a, b) => b[1] - a[1]).map(([k]) => k);

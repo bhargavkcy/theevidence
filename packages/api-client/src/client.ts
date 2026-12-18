@@ -105,7 +105,7 @@ export function createApiClient(options: ApiClientOptions) {
       if (err instanceof Error && err.name === 'AbortError') {
         return failure(0, CLIENT_ERROR.timeout, 'The request took too long. Please try again.');
       }
-      return failure(0, CLIENT_ERROR.network, 'Can’t reach The Evidence. Check your connection.');
+      return failure(0, CLIENT_ERROR.network, 'Can’t reach Miro. Check your connection.');
     } finally {
       clearTimeout(timer);
     }

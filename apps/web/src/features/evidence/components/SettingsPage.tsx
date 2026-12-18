@@ -94,7 +94,7 @@ function Passcode() {
             </button>
           </form>
         ) : (
-          'Ask for a passcode when The Evidence opens on this device.'
+          'Ask for a passcode when Miro opens on this device.'
         )
       }
     >
@@ -148,7 +148,7 @@ export function SettingsPage({
         a.href = URL.createObjectURL(
           await exportEverything(posts, withoutSamples(library, sampleIds)),
         );
-        a.download = `The Evidence ${todayISO()}.zip`;
+        a.download = `Miro ${todayISO()}.zip`;
         a.click();
         setSettings({ lastBackup: Date.now() });
         setTimeout(() => URL.revokeObjectURL(a.href), 4000);

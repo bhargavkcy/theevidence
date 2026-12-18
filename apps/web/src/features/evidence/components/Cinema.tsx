@@ -37,7 +37,7 @@ function Full({
     document.addEventListener('keydown', key);
     return () => document.removeEventListener('keydown', key);
   }, [close]);
-  return (
+  const screen = (
     <div
       ref={ref}
       className={`cinema${paper ? ' paper' : ''}`}
@@ -47,6 +47,14 @@ function Full({
       aria-label={label}
     >
       {children}
+    </div>
+  );
+  // On a computer, playing is a large window over the dimmed page; a click on the dim closes it.
+  return paper ? (
+    screen
+  ) : (
+    <div className="cinescrim" onClick={(e) => e.target === e.currentTarget && close()}>
+      {screen}
     </div>
   );
 }

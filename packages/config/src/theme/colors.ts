@@ -1,41 +1,41 @@
 /**
  * Paper & Ink colour tokens — the same values as the web stylesheet's :root variables
  * (apps/web/src/styles/base.css), so native screens and web pages match exactly.
- * Colour appears only at small sizes; surfaces are cream and warm white, text is warm ink.
+ * Miro's palette: neutral paper (60%), Dark Slate Gray and Raisin Black (30%), Deep Saffron (10%).
  *
  * Contrast is a release requirement (PRD Q2). `ink3` is for labels only (~4.0:1 on bg).
  */
 
 export const COLORS = {
   light: {
-    canvas: '#f6f3ec',
-    bg: '#fffdfa',
-    bgSoft: '#faf7f1',
-    bgSunk: '#f0ebe1',
-    ink: '#211d18',
-    ink2: '#5c564d',
-    ink3: '#857e72',
-    line: '#ebe5da',
-    line2: '#dcd4c6',
-    primary: '#211d18',
-    onPrimary: '#fffdfa',
-    heart: '#d9788a',
-    danger: '#b4483c',
+    canvas: '#f7f6f2',
+    bg: '#fffefb',
+    bgSoft: '#faf9f6',
+    bgSunk: '#efeee9',
+    ink: '#272626', // Raisin Black
+    ink2: '#4c5150',
+    ink3: '#5f6766',
+    line: '#e4e3dd',
+    line2: '#cfcec7',
+    primary: '#2a4954', // Dark Slate Gray
+    onPrimary: '#ffffff',
+    heart: '#ff9933', // Deep Saffron
+    danger: '#b3402a',
   },
   dark: {
-    canvas: '#141311',
-    bg: '#1b1a17',
-    bgSoft: '#201f1b',
-    bgSunk: '#262420',
-    ink: '#f1ede6',
-    ink2: '#aaa49a',
-    ink3: '#747068',
-    line: 'rgba(255, 250, 240, 0.07)',
-    line2: 'rgba(255, 250, 240, 0.12)',
-    primary: '#f1ede6',
-    onPrimary: '#1c1b19',
-    heart: '#d9788a',
-    danger: '#d4685c',
+    canvas: '#0e181c',
+    bg: '#15232a',
+    bgSoft: '#182a31',
+    bgSunk: '#1c2d34',
+    ink: '#eef0ee',
+    ink2: '#b4c2c5',
+    ink3: '#8da0a5',
+    line: 'rgba(230, 245, 250, 0.08)',
+    line2: 'rgba(230, 245, 250, 0.14)',
+    primary: '#62a8cb', // Blue-Gray
+    onPrimary: '#0c1a20',
+    heart: '#ffa552',
+    danger: '#f39a85',
   },
 } as const;
 

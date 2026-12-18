@@ -211,6 +211,17 @@ export function openPeople(anchor: HTMLElement, m: Mem) {
   });
 }
 
+/** The spaces to move a memory to. */
+export function openMove(anchor: HTMLElement, m: Mem) {
+  now().pop({
+    anchor,
+    id: `move:${m.id}`,
+    label: 'Move to a space',
+    header: 'Move to',
+    rows: () => spaceRows(m.space, (s) => now().move(m.id, s)),
+  });
+}
+
 /** ⋯ on a memory: every action, one click away. */
 export function openMemoryMenu(anchor: HTMLElement, id: string, inReader = false) {
   const m = now().mem(id);
@@ -229,15 +240,7 @@ export function openMemoryMenu(anchor: HTMLElement, id: string, inReader = false
         now().say(m.fav ? 'Removed from favourites.' : 'Added to favourites.');
       }),
       actionRow('tag', 'tag', 'Add a tag', () => openTags(anchor, m)),
-      actionRow('move', 'wall', 'Move to a space', () =>
-        now().pop({
-          anchor,
-          id: `move:${id}`,
-          label: 'Move to a space',
-          header: 'Move to',
-          rows: () => spaceRows(m.space, (s) => now().move(id, s)),
-        }),
-      ),
+      actionRow('move', 'wall', 'Move to a space', () => openMove(anchor, m)),
       m.quiet
         ? actionRow('quiet', 'eye', 'Let it come back in Moments', () => {
             void now().change(id, { quiet: false });
@@ -268,6 +271,7 @@ const PAGE_NAMES: Record<string, string> = {
   moments: 'Moments',
   search: 'Search',
   journey: 'Your journey',
+  chapters: 'Chapters',
 };
 
 export function openFilter(anchor: HTMLElement, fixed: Fixed) {

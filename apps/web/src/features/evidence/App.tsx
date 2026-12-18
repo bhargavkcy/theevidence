@@ -8,7 +8,7 @@ import { api } from '@/lib/api';
 import { AskProof, Player, Talk } from './components/Cinema';
 import { Home } from './components/Home';
 import { Icon, tint } from './components/Icons';
-import { Journey } from './components/Journey';
+import { Chapters, Journey } from './components/Journey';
 import { LockScreen } from './components/LockScreen';
 import { Favourites, Moments, PostPage, Search, SpaceChips, SpacePage } from './components/Pages';
 import { Pop } from './components/Pop';
@@ -68,6 +68,7 @@ const NAMES = {
   post: 'Post',
   moments: 'Moments',
   journey: 'Your journey',
+  chapters: 'Chapters',
   search: 'Search',
   settings: 'Settings',
   fav: 'Favourites',
@@ -659,7 +660,7 @@ export default function App({ initialOverlay = null }: AppProps) {
       document.documentElement.dataset.theme = night ? 'night' : 'light';
       document
         .querySelector('meta[name=theme-color]')
-        ?.setAttribute('content', night ? '#0f1218' : '#f8f5f1');
+        ?.setAttribute('content', night ? '#0e181c' : '#f7f6f2');
     };
     paint();
     dark.addEventListener('change', paint);
@@ -668,7 +669,7 @@ export default function App({ initialOverlay = null }: AppProps) {
 
   const title = isPage(page) ? NAMES[page] : (here?.name ?? 'Home');
   useEffect(() => {
-    const want = settings.discreet || locked ? 'Notes' : `${title} · The Evidence`;
+    const want = settings.discreet || locked ? 'Notes' : `${title} · Miro`;
     const put = () => {
       if (document.title !== want) document.title = want;
     };
@@ -979,6 +980,7 @@ export default function App({ initialOverlay = null }: AppProps) {
             {page === 'post' && <PostPage done={done} setDone={setDone} />}
             {page === 'moments' && <Moments />}
             {page === 'journey' && <Journey />}
+            {page === 'chapters' && <Chapters />}
             {page === 'search' && <Search />}
             {page === 'settings' && <SettingsPage signOut={signOut} addSamples={addSamples} />}
             {page === 'fav' && <Favourites />}

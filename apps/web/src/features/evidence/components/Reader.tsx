@@ -8,7 +8,7 @@ import {
   COLOURS,
   dayAt,
   dayOk,
-  fullStamp,
+  dayStamp,
   gist,
   isoDay,
   mondayOf,
@@ -19,7 +19,7 @@ import {
 } from '../lib/memory';
 import { Body, QuietMark, SpaceName, useLabels } from './Cards';
 import { Icon, tint } from './Icons';
-import { openEvents, openMemoryMenu, openPeople, openTags } from './lists';
+import { openEvents, openMove, openPeople, openTags } from './lists';
 import { playWeek } from './Pages';
 
 type Field = HTMLInputElement | HTMLTextAreaElement;
@@ -103,7 +103,8 @@ export function Modal({
 }
 
 function Reader({ m, edit, close }: { m: Mem; edit: () => void; close: () => void }) {
-  const { space, change, mem, mems, open, play } = useEvidence();
+  const { space, change, mem, mems, open, play, quieten, remove, say } = useEvidence();
+  const [around, setAround] = useState(false);
   // Only at the end of the memory, so it's there when she looks for it and never pushed at her.
   const near = m.back ? sameWeek(m, mems) : [];
   const labels = useLabels(m);
@@ -122,7 +123,7 @@ function Reader({ m, edit, close }: { m: Mem; edit: () => void; close: () => voi
     <div className={`reader k-${m.type}`} style={tint(space(m.space)?.c)}>
       <div className="top">
         <div className="meta">
-          <time dateTime={m.day}>{fullStamp(m)}</time>
+          <time dateTime={m.day}>{dayStamp(m)}</time>
           <SpaceName m={m} />
           {m.quiet && <QuietMark />}
         </div>
@@ -154,46 +155,76 @@ function Reader({ m, edit, close }: { m: Mem; edit: () => void; close: () => voi
           aria-pressed={m.fav}
           onClick={() => void change(m.id, { fav: !m.fav })}
         >
-          <Icon name="heart" style={m.fav ? { fill: 'var(--rose)', stroke: 'var(--rose)' } : {}} />
+          <Icon
+            name="heart"
+            style={m.fav ? { fill: 'var(--accent)', stroke: 'var(--accent)' } : {}}
+          />
           {m.fav ? 'Favourite' : 'Add to favourites'}
         </button>
         <button className="btn ghost" type="button" onClick={edit}>
           <Icon name="edit" />
           Edit
         </button>
-        <span style={{ flex: 1 }} />
         <button
-          className="act dots"
+          className="btn ghost"
           type="button"
-          aria-haspopup="dialog"
-          aria-label="More for this memory"
-          onClick={(e) => openMemoryMenu(e.currentTarget, m.id, true)}
+          aria-haspopup="listbox"
+          onClick={(e) => openMove(e.currentTarget, m)}
         >
-          <Icon name="more" />
+          <Icon name="wall" />
+          Move to a space
+        </button>
+        <button
+          className="btn ghost"
+          type="button"
+          onClick={() => {
+            if (!m.quiet) return quieten(m.id);
+            void change(m.id, { quiet: false });
+            say('It can come back again.');
+          }}
+        >
+          <Icon name={m.quiet ? 'eye' : 'eyeoff'} />
+          {m.quiet ? 'Let it back in Moments' : 'Keep out of Moments'}
+        </button>
+        <span style={{ flex: 1 }} />
+        <button className="btn ghost danger" type="button" onClick={() => remove(m.id)}>
+          <Icon name="trash" />
+          Delete
         </button>
       </div>
       {near.length > 0 && (
         <section className="around" aria-label="Around this time">
           <div className="aroundhead">
-            <h3>Around this time</h3>
             <button
-              className="link"
+              className="aroundtoggle"
               type="button"
-              onClick={() => {
-                close();
-                play(playWeek(mondayOf(m.when), [m, ...sameWeek(m, mems, Infinity)]));
-              }}
+              aria-expanded={around}
+              onClick={() => setAround(!around)}
             >
-              <Icon name="play" />
-              Play this week
+              <h3>Around this time</h3>
+              <Icon name="chev" />
             </button>
+            {around && (
+              <button
+                className="link"
+                type="button"
+                onClick={() => {
+                  close();
+                  play(playWeek(mondayOf(m.when), [m, ...sameWeek(m, mems, Infinity)]));
+                }}
+              >
+                <Icon name="play" />
+                Play this week
+              </button>
+            )}
           </div>
-          {near.map((x) => (
-            <button key={x.id} type="button" onClick={() => open({ kind: 'read', id: x.id })}>
-              <span>{gist(x)}</span>
-              <time dateTime={x.day}>{stamp(x)}</time>
-            </button>
-          ))}
+          {around &&
+            near.map((x) => (
+              <button key={x.id} type="button" onClick={() => open({ kind: 'read', id: x.id })}>
+                <span>{gist(x)}</span>
+                <time dateTime={x.day}>{stamp(x)}</time>
+              </button>
+            ))}
         </section>
       )}
     </div>

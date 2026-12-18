@@ -4,7 +4,7 @@
  */
 
 export const APP_CONFIG = {
-  name: 'The Evidence',
+  name: 'Miro',
   /** Neutral name shown when discreet mode is on. */
   discreetName: 'Notes',
   tagline: 'A private place to keep meaningful moments and find them again when you need them.',

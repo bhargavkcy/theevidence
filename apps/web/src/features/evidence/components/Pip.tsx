@@ -5,7 +5,7 @@ import { Icon } from './Icons';
 
 let line = 0;
 
-/** Pip: a sea otter who keeps things safe, the way otters keep a favourite stone. */
+/** Pip: a duck in a knitted scarf, who keeps things safe. */
 export function Pip() {
   const { mems, ask } = useEvidence();
   const { name } = useSettings();
@@ -20,8 +20,8 @@ export function Pip() {
     'Type @ while writing to add a person or a chapter, or # to add a tag.',
     'Drag any memory onto a space in the sidebar to move it there.',
     'Come back whenever you like. Nothing here runs out.',
-    'Otters keep a favourite stone tucked under one arm. I keep yours.',
-    'Otters hold hands while they sleep, so they don’t drift apart. Your people are here too.',
+    'Someone knitted me this scarf. I keep everything people give me.',
+    'Ducks stay close to the ones they love. Your people are here too.',
   ];
   return (
     <section className="pal" aria-label="Pip, who looks after your memories">
@@ -39,59 +39,86 @@ export function Pip() {
       >
         <svg viewBox="0 0 120 120" aria-hidden="true">
           <g className="whole">
-            <ellipse cx="60" cy="113" rx="32" ry="4" fill="rgba(0,0,0,.09)" />
-            <path className="tail" d="M76 104c14 5 27 1 32-10c-9 4-20 4-30 1z" fill="#6b4126" />
-            <path
-              d="M36 88c0-18 10-30 24-30s24 12 24 30c0 14-10 22-24 22s-24-8-24-22z"
-              fill="#8b5a36"
+            <ellipse cx="60" cy="113" rx="30" ry="4" fill="rgba(0,0,0,.09)" />
+            <ellipse cx="50" cy="109" rx="8" ry="3.6" fill="#ff9933" />
+            <ellipse cx="70" cy="109" rx="8" ry="3.6" fill="#ff9933" />
+            <ellipse
+              cx="60"
+              cy="86"
+              rx="29"
+              ry="24"
+              fill="#fffdf7"
+              stroke="#272626"
+              strokeWidth="1.5"
             />
-            <path
-              d="M45 92c0-10 7-16 15-16s15 6 15 16c0 9-7 14-15 14s-15-5-15-14z"
-              fill="#a9784f"
-            />
-            <ellipse cx="47" cy="109" rx="8.5" ry="4.5" fill="#6b4126" />
-            <ellipse cx="73" cy="109" rx="8.5" ry="4.5" fill="#6b4126" />
-            <circle cx="37" cy="40" r="4.2" fill="#6b4126" />
-            <circle cx="83" cy="40" r="4.2" fill="#6b4126" />
-            <ellipse cx="60" cy="46" rx="25" ry="20" fill="#8b5a36" />
-            <path
-              d="M37 50c2-9 11-13 23-13s21 4 23 13c-1 9-10 15-23 15s-22-6-23-15z"
-              fill="#eadbc5"
-            />
-            <g className="eye">
-              <circle cx="50" cy="46" r="2.8" fill="#2a2324" />
-              <circle cx="70" cy="46" r="2.8" fill="#2a2324" />
-              <circle cx="51" cy="45" r=".9" fill="#fff" />
-              <circle cx="71" cy="45" r=".9" fill="#fff" />
+            <g className="stone">
+              <ellipse
+                cx="34"
+                cy="88"
+                rx="7"
+                ry="12"
+                transform="rotate(22 34 88)"
+                fill="#fffdf7"
+                stroke="#272626"
+                strokeWidth="1.5"
+              />
             </g>
-            <circle cx="55.6" cy="55" r="5" fill="#f7efe3" />
-            <circle cx="64.4" cy="55" r="5" fill="#f7efe3" />
-            <path d="M56.5 50.5h7c0 2.6-2 4-3.5 4s-3.5-1.4-3.5-4z" fill="#2a2324" />
+            <ellipse
+              cx="86"
+              cy="88"
+              rx="7"
+              ry="12"
+              transform="rotate(-22 86 88)"
+              fill="#fffdf7"
+              stroke="#272626"
+              strokeWidth="1.5"
+            />
+            <circle cx="60" cy="45" r="22" fill="#fffdf7" stroke="#272626" strokeWidth="1.5" />
             <path
-              d="M58 59.5q2 1.6 4 0"
-              stroke="#2a2324"
-              strokeWidth="1.3"
+              d="M57 24c0-6 5-9 9-6c-4 0-5 3-4 6"
               fill="none"
+              stroke="#272626"
+              strokeWidth="1.5"
               strokeLinecap="round"
             />
+            <g className="eye">
+              <circle cx="51.5" cy="43" r="2.7" fill="#272626" />
+              <circle cx="68.5" cy="43" r="2.7" fill="#272626" />
+              <circle cx="52.4" cy="42.1" r=".85" fill="#fff" />
+              <circle cx="69.4" cy="42.1" r=".85" fill="#fff" />
+            </g>
+            <path d="M51 51.5q9-4 18 0q-1 6-9 6.5q-8-.5-9-6.5z" fill="#ff9933" />
             <path
-              d="M51 54.5l-11-2.5M51 57l-11 .5M69 54.5l11-2.5M69 57l11 .5"
-              stroke="#b39a84"
+              d="M53 52.6q7 2.2 14 0"
+              fill="none"
+              stroke="#c46a10"
               strokeWidth=".9"
               strokeLinecap="round"
             />
-            <circle cx="43.5" cy="53" r="3" fill="#f2a1a8" opacity=".55" />
-            <circle cx="76.5" cy="53" r="3" fill="#f2a1a8" opacity=".55" />
-            <g className="stone">
-              <ellipse cx="60" cy="82" rx="9.5" ry="7" fill="#dcd3ca" />
-              <ellipse cx="57" cy="79.6" rx="3.4" ry="1.5" fill="#fff" opacity=".6" />
+            <circle cx="44.5" cy="50" r="3" fill="#ffb98a" opacity=".65" />
+            <circle cx="75.5" cy="50" r="3" fill="#ffb98a" opacity=".65" />
+            <path d="M37 63q23 9 46 0l1 9q-24 10-48 0z" fill="#ff9933" />
+            <path
+              d="M46 66.5l-1 9M56 68.5v9M66 68.2l.6 9M75 66l1.2 8.8"
+              stroke="#2a4954"
+              strokeWidth="2.2"
+              opacity=".85"
+            />
+            <g className="tail">
+              <path d="M66 70l12-3 5 25-12 3z" fill="#ff9933" />
               <path
-                d="M60 86l-2.6-2.5a1.6 1.6 0 0 1 2.6-1.9a1.6 1.6 0 0 1 2.6 1.9z"
-                fill="#c2324f"
+                d="M68.6 78.4l11.5-2.6M70.4 86.4l11.4-2.6"
+                stroke="#2a4954"
+                strokeWidth="2.2"
+                opacity=".85"
+              />
+              <path
+                d="M72 95.2l-.6 4M75.5 94.4l-.4 4M79 93.6l-.2 4"
+                stroke="#ff9933"
+                strokeWidth="1.6"
+                strokeLinecap="round"
               />
             </g>
-            <ellipse cx="50.5" cy="83.5" rx="5.6" ry="4.6" fill="#6b4126" />
-            <ellipse cx="69.5" cy="83.5" rx="5.6" ry="4.6" fill="#6b4126" />
           </g>
         </svg>
       </button>

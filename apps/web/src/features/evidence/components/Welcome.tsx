@@ -32,7 +32,7 @@ export function Welcome({ done }: { done: () => void }) {
       <div className="ftop">
         <div className="brand" style={{ padding: 0 }}>
           <Mark />
-          The Evidence
+          Miro
         </div>
         {!m && (
           // What she typed is not thrown away: it waits in the post box on Home.
