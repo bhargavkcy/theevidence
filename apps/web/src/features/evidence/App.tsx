@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type { Memory } from '@evidence/core';
 import type { ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { ROUTES, type ShellOverlay } from '@evidence/config';
@@ -30,7 +31,7 @@ import {
 } from './lib/context';
 import {
   claimDraft,
-  clearDraft,
+  clearPosted,
   forgetDraft,
   getDraft,
   LIMIT,
@@ -39,8 +40,6 @@ import {
 } from './lib/draft';
 import { uid } from './lib/format';
 import { exifDate } from './lib/images';
-import { changeLibrary, forgetLibrary, getLibrary, loadLibrary, useLibrary } from './lib/library';
-import { withExtra, type Extra } from './lib/library-schema';
 import {
   cleanName,
   dateOf,
@@ -51,17 +50,14 @@ import {
   isoTime,
   NO_FILTER,
   passes,
-  placeOf,
   spacesOf,
   toMem,
   topTags,
   type Filter,
   type Mem,
 } from './lib/memory';
-import { loadSamples, unloadSamples } from './lib/samples';
 import { getSettings, resetSettings, setSettings, useSettings } from './lib/settings';
 import { useStore } from './lib/store';
-import type { Post } from './lib/types';
 
 const NAMES = {
   home: 'Home',
@@ -125,11 +121,10 @@ export interface AppProps {
 
 export default function App({ initialOverlay = null }: AppProps) {
   const store = useStore();
-  const { posts, ready, loadError, create, update, refresh, removeSamples } = store;
+  const { memories, events, ready, loadError, create, update, refresh, removeSamples, setSpaces } =
+    store;
   const settings = useSettings();
   const sideHidden = settings.sideHidden;
-  const library = useLibrary();
-  const [libraryState, setLibraryState] = useState<'loading' | 'ok' | 'failed'>('loading');
   const [locked, setLocked] = useState(!!settings.lockHash);
   const [welcome, setWelcome] = useState<boolean | null>(null);
   const [view, setView] = useState<View>(viewFromUrl);
@@ -140,6 +135,7 @@ export default function App({ initialOverlay = null }: AppProps) {
   const [done, setDone] = useState<string | null>(null);
   /** Still on its way to the server: not shown until it is really kept. */
   const [posting, setPosting] = useState<string | null>(null);
+  const postingNow = useRef(false);
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [popSpec, setPopSpec] = useState<PopSpec | null>(null);
   const [full, setFull] = useState<Full | null>(
@@ -152,43 +148,36 @@ export default function App({ initialOverlay = null }: AppProps) {
   const nextScroll = useRef<number | null>(null);
 
   /* ---------- Start ---------- */
-  const openLibrary = useCallback(
-    () =>
-      loadLibrary().then(
-        () => setLibraryState('ok'),
-        () => setLibraryState('failed'),
-      ),
-    [],
-  );
-  // The account's name is used once at the start, so clearing it in Settings later sticks.
-  const nameAtStart = useRef(settings.name);
   useEffect(() => {
-    void openLibrary();
     let here = true;
     void api.auth.me().then((r) => {
       if (!here || !r.ok) return;
       claimDraft(r.data.id);
-      if (!nameAtStart.current && r.data.displayName) setSettings({ name: r.data.displayName });
+      if (r.data.name) setSettings({ name: r.data.name });
+    });
+    // Day or night follows her account; the passcode and the sidebar stay with this device.
+    void api.settings.get().then((r) => {
+      if (here && r.ok) setSettings({ appearance: r.data.appearance });
     });
     return () => {
       here = false;
     };
-  }, [openLibrary]);
+  }, []);
 
-  const loaded = ready && !loadError && libraryState === 'ok';
+  const loaded = ready && !loadError;
   // With no backend the site is a showcase: the first visit opens with the examples in it.
   const showExamples = DEVICE_ONLY && !settings.examples;
   useEffect(() => {
     if (!loaded || welcome !== null) return;
     const samples = new URL(location.href).searchParams.get('samples') === '1';
-    setWelcome(!settings.onboarded && !posts.length && !samples && !showExamples);
-  }, [loaded, welcome, settings.onboarded, posts.length, showExamples]);
+    setWelcome(!settings.onboarded && !memories.length && !samples && !showExamples);
+  }, [loaded, welcome, settings.onboarded, memories.length, showExamples]);
 
   /* ---------- What is kept ---------- */
-  const spaces = useMemo(() => spacesOf(library, posts), [library, posts]);
+  const spaces = useMemo(() => spacesOf(store.spaces), [store.spaces]);
   const mems = useMemo(
-    () => posts.filter((p) => p.id !== posting).map((p) => toMem(p, library, spaces)),
-    [posts, posting, library, spaces],
+    () => memories.filter((m) => m.id !== posting).map((m) => toMem(m, spaces, events)),
+    [memories, posting, spaces, events],
   );
   const byId = useMemo(() => new Map(mems.map((m) => [m.id, m])), [mems]);
   const people = useMemo(() => {
@@ -277,15 +266,9 @@ export default function App({ initialOverlay = null }: AppProps) {
   const here = spaces.find((s) => s.id === pageSpace(page));
 
   /* ---------- Keeping and changing ---------- */
-  const putExtra = (id: string, was: Extra | undefined) =>
-    changeLibrary((lib) => {
-      const extras = { ...lib.extras };
-      if (was) extras[id] = was;
-      else delete extras[id];
-      return { ...lib, extras };
-    });
-
   const post = async (d: PostDraft): ReturnType<Evidence['post']> => {
+    // One at a time: a second Post while the first is on its way would keep it twice.
+    if (postingNow.current) return { ok: false, error: '' };
     const id = uid();
     const text = d.text.trim();
     if ((!text && !d.photos.length) || text.length > LIMIT)
@@ -305,44 +288,40 @@ export default function App({ initialOverlay = null }: AppProps) {
           ? cleanName(first)
           : undefined;
     const now = new Date();
-    const { section, s } = placeOf(d.space);
-    const details = changeLibrary((lib) =>
-      withExtra(lib, id, {
-        s,
-        k: kind,
-        t: d.when ? (d.when.night ? 'night' : d.when.time) : isoTime(now),
-        e: d.ev ?? undefined,
-      }),
-    );
+    postingNow.current = true;
     setPosting(id);
-    const [kept, detailed] = await Promise.all([
-      create({
+    const kept = await create(
+      {
         id,
-        section,
-        flair: null,
-        flairs: d.tags,
-        title: headed ? first : '',
-        body: headed ? rest.join('\n') : text,
-        files: d.photos.map((p) => p.file),
+        kind,
+        title: headed ? first.trim() : '',
+        text: (headed ? rest.join('\n') : text).trim(),
+        tags: d.tags,
         people: by && !d.people.includes(by) ? [...d.people, by] : d.people,
-        metAt: kind === 'quote' || kind === 'person' ? extra : undefined,
-        occurredAt: d.when?.day ?? isoDay(now),
-        resting: d.quiet,
-      }),
-      details,
-    ]);
-    setPosting(null);
-    if (!kept.ok) {
-      void putExtra(id, undefined);
-      return { ok: false, error: kept.error };
-    }
-    clearDraft(pageSpace(page));
+        spaceId: d.space,
+        eventId: d.ev,
+        date: d.when?.day ?? isoDay(now),
+        time: d.when ? (d.when.night ? 'night' : d.when.time || null) : isoTime(now),
+        saidBy: kind === 'quote' ? extra || null : null,
+        howWeMet: kind === 'person' ? extra || null : null,
+        personStatus: null,
+        isFavorite: false,
+        isQuiet: d.quiet,
+        isExample: false,
+      },
+      d.photos.map((p) => p.file),
+    ).finally(() => {
+      postingNow.current = false;
+      setPosting(null);
+    });
+    if (!kept.ok) return { ok: false, error: kept.error };
+    // She may have moved on while it saved: the draft follows the page she is on now.
+    const on = live.current?.view ?? page;
+    clearPosted(d, pageSpace(on));
     setFilter(NO_FILTER);
     setFresh(id);
     if (kept.warning) say(kept.warning);
-    else if (!detailed)
-      say('Posted, but its time, space and chapter couldn’t be saved. Edit it to add them.');
-    else if (page !== 'post' && !welcome) {
+    else if (on !== 'post' && !welcome) {
       if (d.when)
         say(
           `Posted to ${dateOf(new Date(`${d.when.day}T12:00`))}.`,
@@ -363,54 +342,29 @@ export default function App({ initialOverlay = null }: AppProps) {
   };
 
   const change = async (id: string, c: Changes): Promise<boolean> => {
-    const p = posts.find((x) => x.id === id);
-    const m = byId.get(id);
-    if (!p || !m) return false;
-    const patch: Partial<Post> = {};
-    const extra: { [K in keyof Extra]?: Extra[K] | undefined } = {};
-    if (c.fav !== undefined) patch.favorite = c.fav;
-    if (c.quiet !== undefined) patch.resting = c.quiet;
+    if (!byId.has(id)) return false;
+    const patch: Partial<Memory> = {};
+    if (c.fav !== undefined) patch.isFavorite = c.fav;
+    if (c.quiet !== undefined) patch.isQuiet = c.quiet;
     if (c.people) patch.people = c.people;
-    if (c.tags) {
-      patch.flairs = c.tags;
-      patch.flair = c.tags[0] ?? null;
-    }
-    if (c.ev !== undefined) extra.e = c.ev ?? undefined;
-    const worded = c.title ?? c.text ?? c.from ?? c.met;
-    if (worded !== undefined || c.space !== undefined) {
-      // Older posts are read by the section they sit in, so what they are is written down
-      // before that section or their words change.
-      extra.k = m.type;
-      patch.title = c.title ?? p.title;
-      patch.body = c.text ?? p.body;
-      const line = m.type === 'quote' ? (c.from ?? m.from) : (c.met ?? m.met);
-      if (m.type === 'quote' || m.type === 'person') patch.metAt = line || undefined;
-      if (m.type === 'quote' && !patch.metAt) patch.metAt = '';
-    }
-    if (c.space !== undefined) {
-      const { section, s } = placeOf(c.space);
-      patch.section = section;
-      extra.s = s;
-      extra.t = m.night ? 'night' : m.time;
-      patch.flairs = c.tags ?? m.tags;
-      patch.flair = patch.flairs[0] ?? null;
-    }
+    if (c.tags) patch.tags = c.tags;
+    if (c.ev !== undefined) patch.eventId = c.ev;
+    if (c.space !== undefined) patch.spaceId = c.space;
+    if (c.title !== undefined) patch.title = c.title;
+    if (c.text !== undefined) patch.text = c.text;
+    if (c.from !== undefined) patch.saidBy = c.from || null;
+    if (c.met !== undefined) patch.howWeMet = c.met || null;
     if (c.day !== undefined) {
-      patch.occurredAt = c.day;
-      extra.t = c.night ? 'night' : (c.time ?? '');
+      patch.date = c.day;
+      patch.time = c.night ? 'night' : c.time || null;
     }
-    const was = getLibrary().extras[id];
-    const inPost = Object.keys(patch).length > 0;
-    const inLibrary = Object.keys(extra).length > 0;
-    const [a, b] = await Promise.all([
-      inPost ? update(id, patch) : true,
-      inLibrary ? changeLibrary((lib) => withExtra(lib, id, extra)) : true,
-    ]);
-    if (a && b) return true;
-    // Never leave it half changed.
-    if (a && inPost) void update(id, p);
-    if (b && inLibrary) void putExtra(id, was);
-    say(FAILED);
+    const saved = await update(id, patch);
+    if (saved === 'ok') return true;
+    say(
+      saved === 'conflict'
+        ? 'This memory was changed on another device, so that version is here now. Your last change wasn’t saved.'
+        : FAILED,
+    );
     return false;
   };
 
@@ -442,15 +396,12 @@ export default function App({ initialOverlay = null }: AppProps) {
     now.forEach((id) => void change(id, { quiet: true }));
   };
   const remove = async (id: string) => {
-    const was = getLibrary().extras[id];
     try {
       const undo = await store.remove(id);
       if (!undo) return;
-      void putExtra(id, undefined);
       say(
         'Deleted.',
         chip('Undo', () => {
-          if (was) void putExtra(id, was);
           undo().catch(() => say('Couldn’t undo just now. Check your connection, then try again.'));
         }),
       );
@@ -458,13 +409,15 @@ export default function App({ initialOverlay = null }: AppProps) {
       say('Couldn’t delete just now. Nothing changed.');
     }
   };
-  const saveLibrary = (f: Parameters<typeof changeLibrary>[0]) =>
-    void changeLibrary(f).then((ok) => {
+  /** The starting spaces are written down the first time she changes any of them. */
+  const saveSpaces = (f: Parameters<typeof setSpaces>[0]) =>
+    void setSpaces(f).then((ok) => {
       if (!ok) say(FAILED);
     });
-  /** The built-in spaces are written down the first time she changes any of them. */
-  const ownSpaces = (lib: typeof library) =>
-    spacesOf(lib, posts).map(({ id, name: n, c }) => ({ id, name: n, c }));
+  const saveEvent = (e: Parameters<typeof store.saveEvent>[0]) =>
+    void store.saveEvent(e).then((ok) => {
+      if (!ok) say(FAILED);
+    });
 
   const addFiles = (files: File[]) => {
     const photos = files.filter((f) => f.type.startsWith('image/'));
@@ -507,12 +460,12 @@ export default function App({ initialOverlay = null }: AppProps) {
   const ev: Evidence = {
     mems,
     spaces,
-    events: library.events,
+    events,
     people,
     mem: (id) => byId.get(id),
     space: (id) => spaces.find((s) => s.id === id),
     // Read at call time: a list may ask for the event it has just named.
-    event: (id) => getLibrary().events.find((e) => e.id === id),
+    event: store.findEvent,
     spaceTags: (id) =>
       id
         ? [
@@ -534,10 +487,11 @@ export default function App({ initialOverlay = null }: AppProps) {
       if (to !== page) go(to);
       else window.scrollTo({ top: 0 });
     },
-    filtered: (list: Mem[]) => list.filter((m) => passes(m, filter, library.events)),
+    filtered: (list: Mem[]) => list.filter((m) => passes(m, filter, events)),
     q,
     setQ,
     fresh,
+    posting: !!posting,
     post,
     change,
     move,
@@ -545,20 +499,14 @@ export default function App({ initialOverlay = null }: AppProps) {
     quietenAll,
     remove: (id) => void remove(id),
     saveSpace: (id, patch) =>
-      saveLibrary((lib) => ({
-        ...lib,
-        spaces: ownSpaces(lib).map((s) => (s.id === id ? { ...s, ...patch } : s)),
-      })),
+      saveSpaces((list) => list.map((s) => (s.id === id ? { ...s, ...patch } : s))),
     removeSpace: (id) => {
       const it = spaces.find((x) => x.id === id);
       if (!it || spaces.length === 1) return;
+      // The server takes the space off its memories; Undo puts them back.
       const held = mems.filter((m) => m.space === id).map((m) => m.id);
-      const lib0 = ownSpaces(getLibrary());
-      const at0 = lib0.findIndex((x) => x.id === id);
-      const was = lib0[at0];
-      const next = lib0[at0 + 1]?.id;
-      saveLibrary((lib) => ({ ...lib, spaces: ownSpaces(lib).filter((x) => x.id !== id) }));
-      held.forEach((m) => void change(m, { space: null }));
+      const next = spaces[spaces.indexOf(it) + 1]?.id;
+      saveSpaces((list) => list.filter((x) => x.id !== id));
       if (view === `space:${id}`) go('home', { replace: true });
       say(
         held.length
@@ -566,35 +514,29 @@ export default function App({ initialOverlay = null }: AppProps) {
           : `Deleted “${it.name}”.`,
         chip('Undo', () => {
           // put back only this space, where it was, so other changes since stay
-          void changeLibrary((lib) => {
-            const list = ownSpaces(lib).filter((x) => x.id !== id);
-            if (!was) return lib;
-            const at = list.findIndex((x) => x.id === next);
-            list.splice(at < 0 ? list.length : at, 0, was);
-            return { ...lib, spaces: list };
+          void setSpaces((list) => {
+            const rest = list.filter((x) => x.id !== id);
+            const at = rest.findIndex((x) => x.id === next);
+            rest.splice(at < 0 ? rest.length : at, 0, it);
+            return rest;
+          }).then((ok) => {
+            if (!ok) say(FAILED);
+            else held.forEach((m) => void live.current?.change(m, { space: id }));
           });
-          held.forEach((m) => void live.current?.change(m, { space: id }));
         }),
       );
     },
     moveSpace: (id, before) =>
-      saveLibrary((lib) => {
-        const list = ownSpaces(lib);
+      saveSpaces((list) => {
         const it = list.find((s) => s.id === id);
-        if (!it || id === before) return lib;
+        if (!it || id === before) return list;
         const rest = list.filter((s) => s !== it);
         const at = before ? rest.findIndex((s) => s.id === before) : -1;
-        return {
-          ...lib,
-          spaces: at < 0 ? [...rest, it] : [...rest.slice(0, at), it, ...rest.slice(at)],
-        };
+        return at < 0 ? [...rest, it] : [...rest.slice(0, at), it, ...rest.slice(at)];
       }),
     newSpace: () => {
       const id = `s${uid()}`;
-      saveLibrary((lib) => ({
-        ...lib,
-        spaces: [...ownSpaces(lib), { id, name: 'New space', c: 'sky' }],
-      }));
+      saveSpaces((list) => [...list, { id, name: 'New space', color: 'sky', order: list.length }]);
       // On a phone its name is edited in the sheet that is already open.
       if (!places) go(`space:${id}`);
       requestAnimationFrame(() =>
@@ -603,29 +545,19 @@ export default function App({ initialOverlay = null }: AppProps) {
           ?.click(),
       );
     },
-    saveEvent: (e) =>
-      saveLibrary((lib) => ({
-        ...lib,
-        events: lib.events.some((x) => x.id === e.id)
-          ? lib.events.map((x) => (x.id === e.id ? e : x))
-          : [...lib.events, e],
-      })),
+    saveEvent,
     removeEvent: (id) => {
       // Memories keep pointing at it, so Undo brings every link back.
-      const i = library.events.findIndex((e) => e.id === id);
-      const e = library.events[i];
+      const e = events.find((x) => x.id === id);
       if (!e) return;
-      saveLibrary((lib) => ({ ...lib, events: lib.events.filter((x) => x.id !== id) }));
+      void store.removeEvent(id).then((ok) => {
+        if (!ok) say(FAILED);
+      });
       if (getDraft().ev === id)
         setDraft({ ev: null, ...(getDraft().when?.by === id ? { when: null } : {}) });
       say(
         'Name removed. Every memory is still here.',
-        chip('Undo', () =>
-          saveLibrary((lib) => ({
-            ...lib,
-            events: [...lib.events.slice(0, i), e, ...lib.events.slice(i)],
-          })),
-        ),
+        chip('Undo', () => saveEvent(e)),
       );
     },
     say,
@@ -840,19 +772,22 @@ export default function App({ initialOverlay = null }: AppProps) {
 
   /* ---------- Examples, shared photos, and the phone app ---------- */
   const samplesBusy = useRef(false);
+  const { saveEvent: keepEvent } = store;
   const addSamples = useCallback(async () => {
     if (samplesBusy.current) return;
     samplesBusy.current = true;
     say('Adding examples…');
     try {
-      await unloadSamples(removeSamples); // an older set, or one cut short by a reload
-      await loadSamples(create);
+      // Loaded only when asked for, so the examples stay out of everyone else's download.
+      const { loadSamples } = await import('./lib/samples');
+      await removeSamples(); // an older set, or one cut short by a reload
+      await loadSamples(create, keepEvent);
       setSettings({ examples: true });
       say('Examples added. You can remove them in Settings.');
     } finally {
       samplesBusy.current = false;
     }
-  }, [create, removeSamples, say]);
+  }, [create, keepEvent, removeSamples, say]);
 
   useEffect(() => {
     if (welcome !== false) return;
@@ -863,7 +798,7 @@ export default function App({ initialOverlay = null }: AppProps) {
     url.searchParams.delete('samples');
     url.searchParams.delete('shared');
     history.replaceState(null, '', url.toString());
-    if (showExamples || (samples && !posts.some((p) => p.sample))) {
+    if (showExamples || (samples && !memories.some((m) => m.isExample))) {
       setSettings({ onboarded: true });
       addSamples().catch((e: Error) => say(e.message));
     }
@@ -884,7 +819,7 @@ export default function App({ initialOverlay = null }: AppProps) {
       }
       if (files.length) live.current?.addFiles(files);
     })();
-  }, [welcome, posts, addSamples, say, showExamples]);
+  }, [welcome, memories, addSamples, say, showExamples]);
 
   useEffect(() => {
     if (!isInNativeApp()) return;
@@ -901,11 +836,10 @@ export default function App({ initialOverlay = null }: AppProps) {
           setSettings({ appearance: msg.payload.appearance });
           return;
         case 'USER_AUTHENTICATED':
-          if (!nameAtStart.current) setSettings({ name: msg.payload.displayName });
+          setSettings({ name: msg.payload.displayName });
           return;
         case 'REFRESH_CONTENT':
-          void refresh();
-          void loadLibrary().catch(() => undefined); // what is on screen stays
+          void refresh(); // what is on screen stays if it fails
           return;
         case 'LOGOUT':
           // Native has ended the session; drop everything private from memory right away.
@@ -929,12 +863,12 @@ export default function App({ initialOverlay = null }: AppProps) {
 
   /* ---------- On screen ---------- */
   if (locked && settings.lockHash) return <LockScreen onUnlock={() => setLocked(false)} />;
-  if (loadError || libraryState === 'failed')
+  if (loadError)
     return (
       <div className="first">
         <div className="stage">
-          <h1>We couldn’t open your evidence.</h1>
-          <p>{loadError ?? 'Check your connection, then try again.'}</p>
+          <h1>Mira couldn’t open your memories just now.</h1>
+          <p>{loadError}</p>
           <p>
             Everything you’ve kept is still safe in {DEVICE_ONLY ? 'this browser' : 'your account'}.
           </p>
@@ -973,7 +907,7 @@ export default function App({ initialOverlay = null }: AppProps) {
       </a>
       <div className={`app${sideHidden ? ' noside' : ''}`} inert={covered}>
         <Sidebar signOut={signOut} />
-        <main className={here ? 'tinted' : ''} style={here ? tint(here.c) : {}}>
+        <main className={here ? 'tinted' : ''} style={here ? tint(here.color) : {}}>
           <PhoneHeader openPlaces={() => setPlaces(true)} />
           <div id="view" tabIndex={-1} style={{ outline: 0 }}>
             {page === 'home' && <Home />}
@@ -1039,7 +973,6 @@ export default function App({ initialOverlay = null }: AppProps) {
 function forgetThisPerson() {
   resetSettings();
   forgetAllUrls();
-  forgetLibrary();
   forgetDraft();
 }
 

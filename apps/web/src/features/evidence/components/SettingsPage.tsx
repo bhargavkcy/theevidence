@@ -1,14 +1,19 @@
-import { useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { API_ERROR } from '@evidence/constants';
+import {
+  PasswordChangeSchema,
+  UsernameSchema,
+  type DeletedMemory,
+  type User,
+} from '@evidence/validation';
+import { api } from '@/lib/api';
 import { DEVICE_ONLY } from '@/lib/device-only';
 import { isInNativeApp } from '@/features/native-bridge/bridge';
 import { useEvidence } from '../lib/context';
 import { exportEverything, parseImportZip } from '../lib/exportZip';
 import { todayISO } from '../lib/format';
-import { changeLibrary, forgetLibrary, useLibrary } from '../lib/library';
-import { mergeLibrary } from '../lib/library-schema';
-import { gist, newestFirst, stamp } from '../lib/memory';
+import { dateOf, gist, newestFirst, stamp, toMem } from '../lib/memory';
 import { hashPin, setSettings, useSettings, type Settings } from '../lib/settings';
-import { unloadSamples, withoutSamples } from '../lib/samples';
 import { useStore } from '../lib/store';
 import { Dot } from './Icons';
 import { Tag } from './lists';
@@ -110,6 +115,210 @@ function Passcode() {
   );
 }
 
+/** Name, username, email and password. With no backend only the name means anything. */
+function Account() {
+  const s = useSettings();
+  const { say } = useEvidence();
+  const [user, setUser] = useState<User | null>(null);
+  const [username, setUsername] = useState('');
+  const [userError, setUserError] = useState('');
+  const [pw, setPw] = useState(false);
+  const [pwError, setPwError] = useState('');
+  useEffect(() => {
+    void api.auth.me().then((r) => {
+      if (!r.ok) return;
+      setUser(r.data);
+      setUsername(r.data.username ?? '');
+    });
+  }, []);
+
+  const saveName = async (v: string) => {
+    const name = v.trim();
+    if (!name || !user || name === user.name) return;
+    const r = await api.users.update({ name });
+    if (r.ok) setUser(r.data);
+    else say('Couldn’t save your name just now. Try again.');
+  };
+  const saveUsername = async () => {
+    const want = UsernameSchema.safeParse(username);
+    if (!want.success) return setUserError('Use 3 to 30 letters, numbers, dots or underscores.');
+    if (!user || want.data === user.username) return setUserError('');
+    const r = await api.users.update({ username: want.data });
+    if (!r.ok)
+      return setUserError(
+        r.code === API_ERROR.usernameTaken ? 'That username is taken. Try another one.' : r.message,
+      );
+    setUser(r.data);
+    setUsername(r.data.username ?? '');
+    setUserError('');
+    say('Username saved.');
+  };
+  const changePassword = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    const input = PasswordChangeSchema.safeParse({
+      currentPassword: form.get('current'),
+      newPassword: form.get('new'),
+    });
+    if (!input.success)
+      return setPwError(
+        input.error.issues[0]?.path[0] === 'currentPassword'
+          ? 'Enter your current password.'
+          : 'Use at least 8 characters for the new password.',
+      );
+    const r = await api.users.changePassword(input.data);
+    if (!r.ok)
+      return setPwError(
+        r.code === API_ERROR.invalidCredentials ? 'That isn’t your current password.' : r.message,
+      );
+    setPw(false);
+    setPwError('');
+    say('Password changed. Your other devices are signed out.');
+  };
+  const error = (id: string, text: string) =>
+    text ? (
+      <small className="fielderr" id={id} role="alert">
+        {text}
+      </small>
+    ) : null;
+
+  return (
+    <>
+      <Row title={<label htmlFor="myname">Your name</label>} about="What Pip calls you.">
+        <input
+          id="myname"
+          className="minput nameinput"
+          value={s.name}
+          maxLength={80}
+          autoComplete="name"
+          onChange={(e) => setSettings({ name: e.target.value })}
+          onBlur={(e) => void saveName(e.target.value)}
+        />
+      </Row>
+      {!DEVICE_ONLY && user && (
+        <>
+          <Row
+            title={<label htmlFor="myuser">Username</label>}
+            about={
+              <>
+                <small>Letters, numbers, dots or underscores.</small>
+                {error('myuser-err', userError)}
+              </>
+            }
+          >
+            <input
+              id="myuser"
+              className="minput nameinput"
+              value={username}
+              maxLength={30}
+              autoComplete="username"
+              spellCheck={false}
+              aria-invalid={!!userError}
+              aria-describedby={userError ? 'myuser-err' : undefined}
+              onChange={(e) => setUsername(e.target.value)}
+              onBlur={() => void saveUsername()}
+              onKeyDown={(e) => e.key === 'Enter' && void saveUsername()}
+            />
+          </Row>
+          <Row title="Email" about={user.email} />
+          <Row
+            title="Password"
+            about={
+              <>
+                <small>Changing it signs you out on your other devices.</small>
+                {pw && (
+                  <form className="acctform" onSubmit={(e) => void changePassword(e)}>
+                    <input
+                      autoFocus
+                      className="minput"
+                      name="current"
+                      type="password"
+                      autoComplete="current-password"
+                      aria-label="Current password"
+                      placeholder="Current password"
+                    />
+                    <input
+                      className="minput"
+                      name="new"
+                      type="password"
+                      autoComplete="new-password"
+                      aria-label="New password, at least 8 characters"
+                      placeholder="New password, 8 or more"
+                    />
+                    <button className="btn ghost" type="submit">
+                      Change password
+                    </button>
+                  </form>
+                )}
+                {error('pw-err', pwError)}
+              </>
+            }
+          >
+            {!pw && (
+              <button className="link" type="button" onClick={() => setPw(true)}>
+                Change…
+              </button>
+            )}
+          </Row>
+        </>
+      )}
+    </>
+  );
+}
+
+/** Deleted memories wait 30 days, then they are gone for good. */
+function RecentlyDeleted() {
+  const { restore } = useStore();
+  const { say } = useEvidence();
+  const [list, setList] = useState<DeletedMemory[]>([]);
+  useEffect(() => {
+    void api.memories.deleted().then((r) => r.ok && setList(r.data));
+  }, []);
+  const back = async (id: string) => {
+    try {
+      say((await restore(id)) ? 'It’s back where it was.' : 'That one can’t be restored any more.');
+      setList((l) => l.filter((d) => d.memory.id !== id));
+    } catch {
+      say('Couldn’t restore just now. Check your connection, then try again.');
+    }
+  };
+  return (
+    <Row
+      title="Deleted in the last 30 days"
+      about={
+        <>
+          <small>After 30 days they’re gone for good.</small>
+          {list.length ? (
+            <ul className="held">
+              {list.map(({ memory, deletedAt }) => {
+                const what = gist(toMem(memory, [], []));
+                return (
+                  <li key={memory.id}>
+                    <span>
+                      {what}
+                      <time>Deleted {dateOf(new Date(deletedAt))}</time>
+                    </span>
+                    <button
+                      className="link"
+                      type="button"
+                      aria-label={`Restore: ${what}`}
+                      onClick={() => void back(memory.id)}
+                    >
+                      Restore
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <small> Nothing deleted in the last 30 days.</small>
+          )}
+        </>
+      }
+    />
+  );
+}
+
 export function SettingsPage({
   signOut,
   addSamples,
@@ -119,14 +328,12 @@ export function SettingsPage({
 }) {
   const s = useSettings();
   const { mems, spaces, spaceTags, change, say, talk } = useEvidence();
-  const { posts, importPosts, eraseAll, removeSamples } = useStore();
-  const library = useLibrary();
+  const { memories, events, importAll, eraseAll, removeSamples } = useStore();
   const [busy, setBusy] = useState('');
   const [sure, setSure] = useState(false);
   const file = useRef<HTMLInputElement>(null);
   const quiet = mems.filter((m) => m.quiet).sort(newestFirst);
-  const sampleIds = mems.filter((m) => m.sample).map((m) => m.id);
-  const samples = sampleIds.length;
+  const samples = mems.filter((m) => m.sample).length;
 
   /** One long job at a time, and the truth if it fails. */
   const run = async (name: string, job: () => Promise<string | void>, failed: string) => {
@@ -145,9 +352,8 @@ export function SettingsPage({
       'copy',
       async () => {
         const a = document.createElement('a');
-        a.href = URL.createObjectURL(
-          await exportEverything(posts, withoutSamples(library, sampleIds)),
-        );
+        const kept = spaces.map(({ id, name, color, order }) => ({ id, name, color, order }));
+        a.href = URL.createObjectURL(await exportEverything(memories, kept, events));
         a.download = `Mira ${todayISO()}.zip`;
         a.click();
         setSettings({ lastBackup: Date.now() });
@@ -160,10 +366,7 @@ export function SettingsPage({
       'restore',
       async () => {
         const found = await parseImportZip(zip);
-        // Spaces and events first, so a memory never arrives before the place it lives in.
-        if (!(await changeLibrary((here) => mergeLibrary(here, found.library))))
-          throw new Error('Couldn’t restore just now. Nothing changed.');
-        const added = await importPosts(found.posts, found.blobs);
+        const added = await importAll(found);
         const left = found.skipped
           ? ` ${found.skipped} damaged ${found.skipped === 1 ? 'record was' : 'records were'} left out.`
           : '';
@@ -178,7 +381,6 @@ export function SettingsPage({
       'erase',
       async () => {
         await eraseAll();
-        forgetLibrary();
         setSure(false);
         return 'Everything is erased.';
       },
@@ -256,7 +458,7 @@ export function SettingsPage({
             <div className="row" key={x.id}>
               <div className="grow">
                 <b style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <Dot c={x.c} />
+                  <Dot c={x.color} />
                   {x.name}
                 </b>
                 <div className="tokens">
@@ -289,7 +491,13 @@ export function SettingsPage({
                   key={k}
                   type="button"
                   aria-pressed={s.appearance === k}
-                  onClick={() => setSettings({ appearance: k })}
+                  onClick={() => {
+                    setSettings({ appearance: k });
+                    // The same on every device she signs in on.
+                    void api.settings.put({ appearance: k }).then((r) => {
+                      if (!r.ok) say('Changed here, but couldn’t save it to your account.');
+                    });
+                  }}
                 >
                   {label}
                 </button>
@@ -360,7 +568,7 @@ export function SettingsPage({
               onClick={() =>
                 void run(
                   'samples',
-                  samples ? () => unloadSamples(removeSamples) : addSamples,
+                  samples ? removeSamples : addSamples,
                   'Couldn’t do that just now. Try again.',
                 )
               }
@@ -398,17 +606,12 @@ export function SettingsPage({
           </Row>
         </Group>
 
-        <Group title="You">
-          <Row title={<label htmlFor="myname">Your name</label>} about="What Pip calls you.">
-            <input
-              id="myname"
-              className="minput nameinput"
-              value={s.name}
-              maxLength={32}
-              autoComplete="off"
-              onChange={(e) => setSettings({ name: e.target.value })}
-            />
-          </Row>
+        <Group title="Recently deleted">
+          <RecentlyDeleted />
+        </Group>
+
+        <Group title={DEVICE_ONLY ? 'You' : 'Your account'}>
+          <Account />
           {!isInNativeApp() && !DEVICE_ONLY && (
             <Row title="Sign out" about="Everything stays safe in your account.">
               <button

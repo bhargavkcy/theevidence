@@ -8,6 +8,7 @@
 import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { APP_CONFIG, ROUTES } from '@evidence/config';
+import { API_ERROR } from '@evidence/constants';
 import { api } from '@/lib/api';
 import { fieldErrors, type AuthField, type FieldErrors } from '../../lib/field-errors';
 import { safeNext } from '../../lib/safe-next';
@@ -28,7 +29,7 @@ const COPY: Record<
 > = {
   login: {
     title: 'Welcome back.',
-    sub: 'Your evidence is right where you left it.',
+    sub: 'Your memories are right where you left them.',
     submit: 'Sign in',
     busy: 'Signing in…',
     switchText: 'New here?',
@@ -36,7 +37,7 @@ const COPY: Record<
     switchHref: ROUTES.register,
   },
   register: {
-    title: 'Start your evidence.',
+    title: 'Start keeping what matters.',
     sub: 'A private place for the good things — for the days you forget.',
     submit: 'Create account',
     busy: 'Creating…',
@@ -46,7 +47,7 @@ const COPY: Record<
   },
 };
 
-const FIELD_ORDER: readonly AuthField[] = ['displayName', 'email', 'password'];
+const FIELD_ORDER: readonly AuthField[] = ['name', 'username', 'email', 'password'];
 
 function readField(form: FormData, name: string): string {
   const value = form.get(name);
@@ -78,7 +79,8 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
     if (busy) return; // a second click while waiting must not send twice
     const form = new FormData(event.currentTarget);
     const values = {
-      displayName: readField(form, 'displayName'),
+      name: readField(form, 'name'),
+      username: readField(form, 'username'),
       email: readField(form, 'email'),
       password: readField(form, 'password'),
     };
@@ -92,13 +94,15 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
       return;
     }
     setBusy(true);
-    const { email, password, displayName } = values;
+    const { email, password, name, username } = values;
     const result =
       mode === 'login'
         ? await api.auth.login({ email, password })
-        : await api.auth.register({ email, password, displayName });
+        : await api.auth.register({ email, password, name, username });
     if (!result.ok) {
-      setError(result.message);
+      if (result.code === API_ERROR.usernameTaken)
+        setFields({ username: 'That username is taken. Try another one.' });
+      else setError(result.message);
       setBusy(false);
       return;
     }
@@ -118,19 +122,36 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
         <p className="auth-form__sub">{copy.sub}</p>
 
         {mode === 'register' && (
-          <label className="auth-form__field">
-            <span className="auth-form__label">What should we call you?</span>
-            <input
-              className="auth-form__input"
-              name="displayName"
-              autoComplete="given-name"
-              required
-              maxLength={80}
-              onChange={clear('displayName')}
-              {...invalid('displayName')}
-            />
-            {fieldMessage('displayName')}
-          </label>
+          <>
+            <label className="auth-form__field">
+              <span className="auth-form__label">What should we call you?</span>
+              <input
+                className="auth-form__input"
+                name="name"
+                autoComplete="given-name"
+                required
+                maxLength={80}
+                onChange={clear('name')}
+                {...invalid('name')}
+              />
+              {fieldMessage('name')}
+            </label>
+            <label className="auth-form__field">
+              <span className="auth-form__label">Pick a username</span>
+              <input
+                className="auth-form__input"
+                name="username"
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
+                required
+                maxLength={30}
+                onChange={clear('username')}
+                {...invalid('username')}
+              />
+              {fieldMessage('username')}
+            </label>
+          </>
         )}
         <label className="auth-form__field">
           <span className="auth-form__label">Email</span>

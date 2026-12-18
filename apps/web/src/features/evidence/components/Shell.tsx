@@ -138,8 +138,8 @@ function SpaceMenu({ s, at, close }: { s: Space; at: DOMRect; close: () => void 
             type="button"
             style={tint(c)}
             aria-label={label}
-            aria-pressed={s.c === c}
-            onClick={() => saveSpace(s.id, { c })}
+            aria-pressed={s.color === c}
+            onClick={() => saveSpace(s.id, { color: c })}
           />
         ))}
       </div>
@@ -189,7 +189,7 @@ function Spaces({ folded = false, add = true }: { folded?: boolean; add?: boolea
         <div
           className={`sitem${drag === s.id ? ' lifted' : ''}${mark?.id === s.id ? (mark.after ? ' dropafter' : ' dropbefore') : ''}`}
           key={s.id}
-          style={tint(s.c)}
+          style={tint(s.color)}
           onDragOver={(e) => {
             if (!isSpace(e)) return;
             e.preventDefault();
@@ -245,7 +245,7 @@ function Spaces({ folded = false, add = true }: { folded?: boolean; add?: boolea
               refocus(s.id);
             }}
           >
-            <Dot c={s.c} />
+            <Dot c={s.color} />
             <span className="sname">{s.name}</span>
           </button>
           <SpaceMenuButton s={s} className="sdots">

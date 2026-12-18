@@ -43,10 +43,10 @@ export const NativeToWebSchema = z.discriminatedUnion('type', [
 export type NativeToWebMessage = z.infer<typeof NativeToWebSchema>;
 
 // ── Web → Native ─────────────────────────────────────────────────────────────
-export const NativeScreenSchema = z.enum(['keep', 'settings', 'profile']);
+export const NativeScreenSchema = z.enum(['post', 'settings', 'profile']);
 export type NativeScreen = z.infer<typeof NativeScreenSchema>;
 
-export const TabSchema = z.enum(['home', 'search', 'keep', 'settings']);
+export const TabSchema = z.enum(['home', 'search', 'post', 'settings']);
 
 export const WebToNativeSchema = z.discriminatedUnion('type', [
   envelope('READY', empty),

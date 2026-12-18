@@ -73,7 +73,7 @@ Indexes: `{userId, id}` unique; `{userId, date: -1, createdAt: -1, id: -1}` for 
 | `color` | string | A palette name from DESIGN.md, e.g. `kw` or `sky`. |
 | `order` | number | Position in the sidebar, smallest first. |
 
-An account with no stored spaces sees the starting four (`DEFAULT_SPACES`). They are written here the first time she changes any space. Deleting a space sets `spaceId` to null on its memories.
+An account with no stored spaces sees the starting four (`DEFAULT_SPACES`). They are written here the first time she changes any space. Deleting a space sets `spaceId` to null on its memories. If she deletes every space, the starting four come back.
 
 Index: `{userId, id}` unique.
 
@@ -138,14 +138,14 @@ Every path starts with `/api/v1`. Bodies are JSON unless noted.
 | `PATCH /users/me` | `{name?, username?}` → `{user}` |
 | `POST /users/me/password` | `{currentPassword, newPassword}`. Signs out every other device |
 | `GET /memories?cursor=&limit=` | `{memories, nextCursor}`, newest first, up to 200 per page |
-| `PUT /memories/:id` | Create or replace one memory → `{memory}`. 409 `CONFLICT` if the stored copy is newer |
-| `DELETE /memories/:id?keep=1` | Delete; `keep=1` moves it to the 30-day bin |
+| `PUT /memories/:id` | Create or replace one memory → `{memory}`. 409 `CONFLICT` if the stored copy is newer. Photos the new version leaves out are deleted |
+| `DELETE /memories/:id?keep=1` | Delete; `keep=1` moves it to the 30-day bin. Without it (or for example content) it and its photos are gone for good |
 | `GET /memories/deleted` | `{deleted: [{memory, deletedAt}]}`, newest first |
 | `POST /memories/:id/restore` | → `{memory}`, or `{memory: null}` if it is no longer in the bin |
 | `GET /spaces`, `PUT /spaces/:id`, `DELETE /spaces/:id` | Her spaces |
 | `GET /events`, `PUT /events/:id`, `DELETE /events/:id` | Her events |
 | `GET /settings`, `PUT /settings` | `{settings}` / the whole settings record |
-| `POST /photos` | Multipart: `key` = `<photoId>:<original or thumb>`, `file` |
+| `POST /photos` | Multipart: `key` = `<photoId>:<original or thumb>`, `file`. JPEG, PNG, GIF, WebP, HEIC/HEIF or AVIF (judged by the bytes), up to 25 MB, else 415 `UNSUPPORTED_MEDIA`. At most 300 per 15 minutes per account |
 | `GET /photos/:photoId/:variant` | The file |
 | `DELETE /account/data` | Erase every memory, space, event, setting and photo. The account stays |
 

@@ -17,7 +17,7 @@ import { useWebShell } from './WebShellProvider';
 export const TAB_HREF = {
   home: '/',
   search: '/',
-  keep: '/keep',
+  post: '/post',
   settings: '/settings',
 } as const satisfies Record<TabKey, string>;
 
@@ -45,7 +45,7 @@ export function useNativeActions(): (action: NativeAction) => void {
           if (state.status === 'signedIn') {
             shell.send({
               type: 'USER_AUTHENTICATED',
-              payload: { displayName: state.user.displayName },
+              payload: { displayName: state.user.name },
             });
           }
           return;

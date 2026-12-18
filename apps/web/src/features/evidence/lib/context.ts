@@ -1,6 +1,6 @@
 import { createContext, useContext, type ReactNode, type RefObject } from 'react';
 import type { PostDraft } from './draft';
-import type { EventRecord } from './library-schema';
+import type { MemoryEvent } from '@evidence/core';
 import type { Filter, Mem, Space } from './memory';
 
 export type View =
@@ -37,11 +37,11 @@ export type Dialog =
   | { kind: 'edit'; id: string }
   | {
       kind: 'event';
-      ev: EventRecord | null;
+      ev: MemoryEvent | null;
       name: string;
       /** The memory to go back to. */
       back: string | null;
-      done?: ((ev: EventRecord) => void) | undefined;
+      done?: ((ev: MemoryEvent) => void) | undefined;
     };
 
 export interface Playlist {
@@ -71,12 +71,12 @@ export interface Changes {
 export interface Evidence {
   mems: Mem[];
   spaces: Space[];
-  events: EventRecord[];
+  events: MemoryEvent[];
   /** Everyone she has kept, the most often first. */
   people: string[];
   mem: (id: string) => Mem | undefined;
   space: (id: string | null) => Space | undefined;
-  event: (id: string | null) => EventRecord | undefined;
+  event: (id: string | null) => MemoryEvent | undefined;
   /** A space's tags, or every tag she has when no space is given. */
   spaceTags: (id?: string | null) => string[];
 
@@ -90,6 +90,8 @@ export interface Evidence {
   setQ: (q: string) => void;
   /** The memory that has just been posted, so its card can settle in. */
   fresh: string | null;
+  /** A memory is on its way to being kept: every post box waits, read-only. */
+  posting: boolean;
 
   post: (d: PostDraft) => Promise<{ ok: true; id: string } | { ok: false; error: string }>;
   change: (id: string, c: Changes) => Promise<boolean>;
@@ -97,13 +99,13 @@ export interface Evidence {
   quieten: (id: string) => void;
   quietenAll: (ids: string[], what: string) => void;
   remove: (id: string) => void;
-  saveSpace: (id: string, patch: { name?: string; c?: string }) => void;
+  saveSpace: (id: string, patch: { name?: string; color?: string }) => void;
   newSpace: () => void;
   /** Deletes a space. Its memories stay, in no space. Undo puts it all back. */
   removeSpace: (id: string) => void;
   /** Puts a space just before another one, or last with null. */
   moveSpace: (id: string, before: string | null) => void;
-  saveEvent: (ev: EventRecord) => void;
+  saveEvent: (ev: MemoryEvent) => void;
   removeEvent: (id: string) => void;
 
   say: (text: string, actions?: ReactNode) => void;

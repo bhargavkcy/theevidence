@@ -25,7 +25,7 @@ describe('bridge protocol', () => {
 
   it('round-trips a web → native message', () => {
     const r = parseWebToNative(
-      encodeToNative({ type: 'OPEN_NATIVE_SCREEN', payload: { screen: 'keep' } }),
+      encodeToNative({ type: 'OPEN_NATIVE_SCREEN', payload: { screen: 'post' } }),
     );
     expect(r.ok && r.message.type).toBe('OPEN_NATIVE_SCREEN');
   });

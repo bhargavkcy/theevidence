@@ -133,7 +133,7 @@ export function Player({ show, close }: { show: Playlist; close: () => void }) {
   return (
     <Full
       label={calm ? 'Your proof' : 'Moments'}
-      c={m ? space(m.space)?.c : 'kw'}
+      c={m ? space(m.space)?.color : 'kw'}
       paper={calm}
       close={close}
     >

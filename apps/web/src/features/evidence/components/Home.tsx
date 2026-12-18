@@ -180,7 +180,7 @@ function Remember({ list, again }: { list: Mem[]; again: () => void }) {
           <div
             key={x.id}
             className={`rslide${photo ? '' : ' textonly'}${j === n ? ' on' : j === out ? ' out' : ''}`}
-            style={tint(space(x.space)?.c)}
+            style={tint(space(x.space)?.color)}
             aria-hidden={j !== n}
           >
             {photo && (
@@ -265,7 +265,7 @@ function Doors({ list }: { list: Mem[] }) {
         <button
           className="door"
           type="button"
-          style={tint(space(m.space)?.c)}
+          style={tint(space(m.space)?.color)}
           onClick={() => play({ list, end: 'That’s all of them for now.' })}
         >
           <span className="th">

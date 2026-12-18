@@ -22,7 +22,7 @@ export function actionFor(message: WebToNativeMessage): NativeAction {
       // Profile lives at the top of the native Settings screen.
       return { kind: 'openTab', tab: 'settings' };
     case 'OPEN_NATIVE_SCREEN':
-      return { kind: 'openTab', tab: message.payload.screen === 'keep' ? 'keep' : 'settings' };
+      return { kind: 'openTab', tab: message.payload.screen === 'post' ? 'post' : 'settings' };
     case 'NAVIGATE_TO_TAB':
       return { kind: 'openTab', tab: message.payload.tab };
     case 'REQUEST_NOTIFICATION_PERMISSION':

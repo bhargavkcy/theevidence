@@ -1,49 +1,60 @@
 import { z } from 'zod';
-import { SECTION_IDS } from '@evidence/core';
-import { PostSchema } from '@evidence/validation';
+import { SCHEMA_VERSION, type Memory, type MemoryEvent, type Space } from '@evidence/core';
+import { EventSchema, MemorySchema, SpaceSchema } from '@evidence/validation';
 import { getBlob } from './db';
 import { extFor } from './images';
-import { V2_MAP } from './sections';
+import { EXAMPLE_EVENT, readOldData } from './sections';
 import { makeZip, unzip, type ZipEntry } from './zip';
-import { EMPTY_LIBRARY, LibrarySchema, type Library } from './library-schema';
-import type { Post } from './types';
 
-type IndexPost = Omit<Post, 'images'> & { images: (Post['images'][number] & { file?: string })[] };
+type IndexMemory = Omit<Memory, 'photos'> & {
+  photos: (Memory['photos'][number] & { file?: string })[];
+};
 
-export async function exportEverything(posts: Post[], library: Library): Promise<Blob> {
+/** Her memories (never the examples), spaces, events and every photo file, as one ZIP. */
+export async function exportEverything(
+  memories: Memory[],
+  spaces: Space[],
+  events: MemoryEvent[],
+): Promise<Blob> {
   const entries: ZipEntry[] = [];
-  const index: IndexPost[] = [];
-  for (const p of [...posts].reverse()) {
-    if (p.sample) continue; // don't back up the examples
-    const imgs: IndexPost['images'] = [];
-    for (const [i, im] of p.images.entries()) {
-      const orig = await getBlob(im.id, 'original');
-      const thumb = await getBlob(im.id, 'thumb');
-      const base = `media/${p.occurredAt}_${p.section}_${im.id}${p.images.length > 1 ? `_${i + 1}` : ''}`;
-      const file = orig ? `${base}.${extFor(im.mime, im.name)}` : undefined;
-      if (orig && file) entries.push({ name: file, data: orig, date: new Date(p.createdAt) });
+  const index: IndexMemory[] = [];
+  for (const m of [...memories].reverse()) {
+    if (m.isExample) continue;
+    const photos: IndexMemory['photos'] = [];
+    for (const [i, p] of m.photos.entries()) {
+      const original = await getBlob(p.id, 'original');
+      const thumb = await getBlob(p.id, 'thumb');
+      const base = `photos/${m.date}_${p.id}${m.photos.length > 1 ? `_${i + 1}` : ''}`;
+      const file = original ? `${base}.${extFor(p.type, p.fileName ?? undefined)}` : undefined;
+      if (original && file) entries.push({ name: file, data: original, date: new Date(m.createdAt) });
       if (thumb)
-        entries.push({ name: `thumbs/${im.id}.webp`, data: thumb, date: new Date(p.createdAt) });
-      imgs.push({ ...im, ...(file ? { file } : {}) });
+        entries.push({ name: `thumbs/${p.id}.webp`, data: thumb, date: new Date(m.createdAt) });
+      photos.push({ ...p, ...(file ? { file } : {}) });
     }
-    index.push({ ...p, images: imgs });
+    index.push({ ...m, photos });
   }
   entries.unshift(
     {
       name: 'README.txt',
       data:
-        'This is your Evidence.\n\n' +
-        'evidence.json holds every post — your words, dates, tags and people,\n' +
-        'and under "library" your spaces, your named chapters and the time of each post.\n' +
-        'The media/ folder holds your original images; thumbs/ are small previews.\n' +
+        'This is your copy of Mira.\n\n' +
+        'mira.json holds every memory: your words, days, times, tags and people,\n' +
+        'and your spaces and the chapters you named.\n' +
+        'The photos/ folder holds your original photos; thumbs/ are small previews.\n' +
         'You can open all of it without the app. It is yours.\n' +
-        'To bring it back, open Mira → Settings → Restore from backup, and choose this .zip.\n\n' +
+        'To bring it back, open Mira → Settings → Bring a copy back, and choose this .zip.\n\n' +
         'All of this was you. It still is.\n',
     },
     {
-      name: 'evidence.json',
+      name: 'mira.json',
       data: JSON.stringify(
-        { version: 3, exportedAt: new Date().toISOString(), posts: index, library },
+        {
+          version: SCHEMA_VERSION,
+          exportedAt: new Date().toISOString(),
+          memories: index,
+          spaces,
+          events: events.filter((e) => !e.id.startsWith(EXAMPLE_EVENT)),
+        },
         null,
         2,
       ),
@@ -53,35 +64,35 @@ export async function exportEverything(posts: Post[], library: Library): Promise
 }
 
 export interface ImportParsed {
-  posts: Post[];
+  memories: Memory[];
+  spaces: Space[];
+  events: MemoryEvent[];
+  /** Photo files by `<photoId>:<original|thumb>`. */
   blobs: Map<string, Blob>;
-  /** Her spaces, events and details; empty in backups made before they existed. */
-  library: Library;
   /** Records in the backup that are damaged or unrecognisable, left out rather than guessed at. */
   skipped: number;
 }
 
-const BackupSchema = z.object({
-  posts: z.array(z.unknown()),
-  library: LibrarySchema.catch(EMPTY_LIBRARY),
-});
-const RecordSchema = z.record(z.string(), z.unknown());
-const BackupImagesSchema = z.object({
-  images: z.array(z.object({ id: z.string(), file: z.string().optional() })),
-});
+const Files = z.array(z.object({ id: z.string(), file: z.string().optional() })).catch([]);
+/** Where each record's photo files are: `photos` now, `images` in backups before schema 4. */
+const FilesSchema = z.object({ id: z.string(), photos: Files.optional(), images: Files.optional() });
+const BackupSchema = z.union([
+  z.object({
+    memories: z.array(z.unknown()),
+    spaces: z.array(z.unknown()).catch([]),
+    events: z.array(z.unknown()).catch([]),
+  }),
+  // v0.2 and v0.3: posts, and from v0.3 the `library` record beside them.
+  z.object({ posts: z.array(z.unknown()), library: z.unknown().optional() }),
+]);
 
-/** v0.2 backups used older space ids: move them to today's spaces before validating. */
-function upgradeSpaces(record: Record<string, unknown>): Record<string, unknown> {
-  const { section, flair } = record;
-  if (typeof section !== 'string' || (SECTION_IDS as readonly string[]).includes(section))
-    return record;
-  const move = V2_MAP[section];
-  if (!move) return record;
-  const [next, nextFlair] = move(typeof flair === 'string' ? flair : null);
-  return { ...record, section: next, flair: nextFlair, flairs: nextFlair ? [nextFlair] : [] };
-}
+const valid = <T>(schema: z.ZodType<T>, list: unknown[]) =>
+  list.flatMap((x) => {
+    const r = schema.safeParse(x);
+    return r.success ? [r.data] : [];
+  });
 
-/** Read an exported .zip back into posts + blobs for merge-import. Every record is validated. */
+/** Read a downloaded .zip back for a merge. Takes today's copies and older ones alike. */
 export async function parseImportZip(file: Blob): Promise<ImportParsed> {
   let files: Awaited<ReturnType<typeof unzip>>;
   try {
@@ -89,8 +100,8 @@ export async function parseImportZip(file: Blob): Promise<ImportParsed> {
   } catch {
     throw new Error('That file isn’t a readable .zip backup.');
   }
-  const json = files.find((f) => f.name.endsWith('evidence.json'));
-  if (!json) throw new Error('This file isn’t an Evidence backup (no evidence.json inside).');
+  const json = files.find((f) => /(^|\/)(mira|evidence)\.json$/.test(f.name));
+  if (!json) throw new Error('This file isn’t a Mira backup (there’s no mira.json inside).');
   let data: unknown;
   try {
     data = JSON.parse(await json.text());
@@ -100,26 +111,35 @@ export async function parseImportZip(file: Blob): Promise<ImportParsed> {
   const backup = BackupSchema.safeParse(data);
   if (!backup.success) throw new Error('The backup file is damaged and can’t be read.');
 
-  const byName = new Map(files.map((f) => [f.name, f.blob]));
-  const blobs = new Map<string, Blob>();
-  const posts: Post[] = [];
-  let skipped = 0;
-  for (const raw of backup.data.posts) {
-    const record = RecordSchema.safeParse(raw);
-    // PostSchema also drops the export-only `file` field from each image.
-    const post = record.success ? PostSchema.safeParse(upgradeSpaces(record.data)) : null;
-    if (!post?.success) {
-      skipped++;
-      continue;
-    }
-    const images = BackupImagesSchema.safeParse(record.data);
-    for (const im of images.success ? images.data.images : []) {
-      const original = im.file ? byName.get(im.file) : undefined;
-      if (original) blobs.set(`${im.id}:original`, original);
-      const thumb = byName.get(`thumbs/${im.id}.webp`);
-      if (thumb) blobs.set(`${im.id}:thumb`, thumb);
-    }
-    posts.push(post.data);
+  let found: Omit<ImportParsed, 'blobs'>;
+  let raws: unknown[];
+  if ('memories' in backup.data) {
+    raws = backup.data.memories;
+    const memories = valid(MemorySchema, raws);
+    found = {
+      memories,
+      spaces: valid(SpaceSchema, backup.data.spaces),
+      events: valid(EventSchema, backup.data.events),
+      skipped: raws.length - memories.length,
+    };
+  } else {
+    raws = backup.data.posts;
+    const { failed, ...old } = readOldData(raws, backup.data.library);
+    found = { ...old, skipped: failed.length };
   }
-  return { posts, blobs, library: backup.data.library, skipped };
+
+  const byName = new Map(files.map((f) => [f.name, f.blob]));
+  const kept = new Set(found.memories.map((m) => m.id));
+  const blobs = new Map<string, Blob>();
+  for (const raw of raws) {
+    const r = FilesSchema.safeParse(raw);
+    if (!r.success || !kept.has(r.data.id)) continue;
+    for (const p of [...(r.data.photos ?? []), ...(r.data.images ?? [])]) {
+      const original = p.file ? byName.get(p.file) : undefined;
+      if (original) blobs.set(`${p.id}:original`, original);
+      const thumb = byName.get(`thumbs/${p.id}.webp`);
+      if (thumb) blobs.set(`${p.id}:thumb`, thumb);
+    }
+  }
+  return { ...found, blobs };
 }

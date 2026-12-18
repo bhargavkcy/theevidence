@@ -11,6 +11,7 @@ import { APP_CONFIG } from '@evidence/config';
 import { LoginSchema, RegisterSchema } from '@evidence/validation';
 import { useSession } from '@/features/session/SessionProvider';
 import { api } from '@/lib/api';
+import { plainMessage } from '@/lib/errors';
 import { Body, Button, Field, Notice, Screen, Title } from '@/ui';
 import { SPACE } from '@/ui/tokens';
 
@@ -18,7 +19,8 @@ export function AuthScreen({ mode }: { mode: 'login' | 'register' }) {
   const { signedIn } = useSession();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [displayName, setDisplayName] = useState('');
+  const [name, setName] = useState('');
+  const [username, setUsername] = useState('');
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -33,7 +35,7 @@ export function AuthScreen({ mode }: { mode: 'login' | 'register' }) {
             return parsed.success ? () => api.auth.login(parsed.data) : parsed.error;
           })()
         : (() => {
-            const parsed = RegisterSchema.safeParse({ email, password, displayName });
+            const parsed = RegisterSchema.safeParse({ email, password, name, username });
             return parsed.success ? () => api.auth.register(parsed.data) : parsed.error;
           })();
     if (typeof request !== 'function') {
@@ -44,7 +46,7 @@ export function AuthScreen({ mode }: { mode: 'login' | 'register' }) {
     const result = await request();
     setBusy(false);
     if (result.ok) signedIn(result.data);
-    else setProblem(result.message);
+    else setProblem(plainMessage(result));
   };
 
   return (
@@ -55,14 +57,27 @@ export function AuthScreen({ mode }: { mode: 'login' | 'register' }) {
       </View>
 
       {mode === 'register' && (
-        <Field
-          label="What should we call you?"
-          value={displayName}
-          onChangeText={setDisplayName}
-          autoComplete="name"
-          textContentType="name"
-          maxLength={80}
-        />
+        <>
+          <Field
+            label="What should we call you?"
+            value={name}
+            onChangeText={setName}
+            autoComplete="name"
+            textContentType="name"
+            maxLength={80}
+          />
+          <Field
+            label="Username"
+            placeholder="letters, numbers, dots or underscores"
+            value={username}
+            onChangeText={setUsername}
+            autoCapitalize="none"
+            autoCorrect={false}
+            autoComplete="username-new"
+            textContentType="username"
+            maxLength={30}
+          />
+        </>
       )}
       <Field
         label="Email"

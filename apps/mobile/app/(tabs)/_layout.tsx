@@ -3,7 +3,7 @@
  *
  * Home and Search are two views of the same web page, so there is ONE web view (on the Home
  * tab): pressing Search shows the web app's search in place instead of loading a second copy
- * of the app. Keep and Settings are fully native screens.
+ * of the app. Post and Settings are fully native screens.
  */
 
 import type { ComponentProps } from 'react';
@@ -16,14 +16,14 @@ import { useAppearance } from '@/theme/AppearanceProvider';
 const ROUTE_NAME = {
   home: 'index',
   search: 'search',
-  keep: 'keep',
+  post: 'post',
   settings: 'settings',
 } as const satisfies Record<TabKey, string>;
 
 const ICON: Record<TabKey, ComponentProps<typeof Feather>['name']> = {
   home: 'home',
   search: 'search',
-  keep: 'plus-circle',
+  post: 'plus-circle',
   settings: 'settings',
 };
 

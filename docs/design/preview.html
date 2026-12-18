@@ -582,6 +582,9 @@ button.tg:hover{box-shadow:inset 0 0 0 1px var(--tg-fg)}
 .link{color:var(--brand);font-weight:600;font-size:14.5px;min-height:36px;padding:0 4px}
 .danger{color:var(--danger)}
 .tokens{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.row .nameinput{width:180px;margin:0}
+.acctform{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.acctform .minput{width:200px;margin:0}
+.row .fielderr{display:block;color:var(--danger);font-size:14px;margin-top:6px}
 .held{list-style:none;margin:10px 0 0;padding:0}.held li{display:flex;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:15px}.held span{flex:1;min-width:0}.held time{display:block;font-size:13px;color:var(--ink-3)}
 
 /* ---------- Overlays ---------- */
@@ -1716,6 +1719,14 @@ function heldList(){
   const l = visible().filter(m => m.quiet).sort((a,b) => b.when - a.when);
   return l.length ? `<ul class="held">${l.map(m => `<li><span>${E(gist(m))}<time>${E(stamp(m))}</time></span><button class="link" type="button" data-a="unquiet:${m.id}" aria-label="Let it back: ${E(gist(m))}">Let it back</button></li>`).join('')}</ul>` : '<small>Nothing is held back right now.</small>';
 }
+/* Recently deleted: a copy waits 30 days, then it is gone for good. */
+const DELETED = [{id:1, text:'Burnt the toast. Ate it anyway, on the balcony, in the sun.', at:new Date(now.getTime() - 2*864e5)}, {id:2, text:'Bus was late. Met a kitten at the stop.', at:new Date(now.getTime() - 9*864e5)}];
+function deletedList(){
+  return DELETED.length ? `<ul class="held">${DELETED.map(d => `<li><span>${E(gist(d))}<time>Deleted ${E(dateOf(d.at))}</time></span><button class="link" type="button" data-a="undelete:${d.id}" aria-label="Restore: ${E(gist(d))}">Restore</button></li>`).join('')}</ul>` : '<small>Nothing deleted in the last 30 days.</small>';
+}
+function pwRow(){
+  return `<div class="row"><div class="grow"><b>Password</b><small>Changing it signs you out on your other devices.</small>${state.pw ? `<form class="acctform" data-pw><input class="minput" type="password" autocomplete="current-password" aria-label="Current password" placeholder="Current password"><input class="minput" type="password" autocomplete="new-password" aria-label="New password, at least 8 characters" placeholder="New password, 8 or more"><button class="btn ghost" type="submit">Change password</button></form>` : ''}</div>${state.pw ? '' : '<button class="link" type="button" data-a="pw">Change…</button>'}</div>`;
+}
 function vSettings(){
   return `<div class="page"><div class="settings"><h1 class="title">Settings</h1><p class="sub">Only you can see what’s in here.</p>
   <section class="sgroup"><h2>Privacy</h2><div class="rows">
@@ -1731,6 +1742,14 @@ function vSettings(){
   <section class="sgroup"><h2>Your data</h2><div class="rows">
     <div class="row"><div class="grow"><b>Download a copy</b><small>A ZIP of every memory and original photo, including hidden ones.</small></div><button class="btn ghost" type="button" data-a="soon:download">Download</button></div>
     <div class="row"><div class="grow"><b class="danger">Delete account</b><small>Removes every memory and photo. Downloaded copies stay with you.</small></div><button class="link danger" type="button" data-a="soon:account">Delete…</button></div></div></section>
+  <section class="sgroup"><h2>Recently deleted</h2><div class="rows">
+    <div class="row"><div class="grow"><b>Deleted in the last 30 days</b><small>After 30 days they’re gone for good.</small>${deletedList()}</div></div></div></section>
+  <section class="sgroup"><h2>Your account</h2><div class="rows">
+    <div class="row"><div class="grow"><b><label for="myname">Your name</label></b><small>What Pip calls you.</small></div><input id="myname" class="minput nameinput" value="Ananya" maxlength="80" autocomplete="name"></div>
+    <div class="row"><div class="grow"><b><label for="myuser">Username</label></b><small>Letters, numbers, dots or underscores.</small>${state.userTaken ? '<small class="fielderr" id="myuser-err">That username is taken. Try another one.</small>' : ''}</div><input id="myuser" class="minput nameinput" value="ananya.k" maxlength="30" autocomplete="username" spellcheck="false" ${state.userTaken ? 'aria-invalid="true" aria-describedby="myuser-err"' : ''}></div>
+    <div class="row"><div class="grow"><b>Email</b><small>ananya@example.com</small></div></div>
+    ${pwRow()}
+    <div class="row"><div class="grow"><b>Sign out</b><small>Everything stays safe in your account.</small></div><button class="btn ghost" type="button" data-a="soon:signout">Sign out</button></div></div></section>
   <section class="sgroup"><h2>Help</h2><div class="rows"><div class="row"><div class="grow"><b>Need to talk to someone?</b><small>Free, private help lines, any time. Your memories stay just as they are.</small></div><button class="btn ghost" type="button" data-a="talk">Find help</button></div></div></section></div></div>`;
 }
 
@@ -1965,7 +1984,7 @@ const updFirst = () => { $('#fkeep').disabled = !$('#fw').value.trim() && !draft
 function closeFirst(){ const w = $('#fw'); if (w?.value.trim()) draft.text = w.value.trim(); $('#overlay').innerHTML = ''; behind(false); go('home'); }
 function firstKept(){
   const t = $('#fw').value.trim(); state.view = 'home'; if (!keep(t)){ toast(t.length > LIMIT ? 'That’s a little too long to post. Nothing has been cut.' : NOT_YET); return; } $('#toast').innerHTML = ''; const m = items[0];
-  $('#fstage').innerHTML = `<span class="bigcheck">${I('check')}</span><h1 style="font-size:clamp(30px,4vw,44px)">Your first piece of evidence.</h1><div class="receipt">${body(m)}<div class="meta" style="margin-top:8px"><time>${E(stamp(m))}</time></div></div><p>It’s yours now, for the days you’ll need it.</p><button class="btn ink" type="button" data-a="fclose" style="min-height:48px;padding:0 26px">See your collection</button>`;
+  $('#fstage').innerHTML = `<span class="bigcheck">${I('check')}</span><h1 style="font-size:clamp(30px,4vw,44px)">Your first memory is kept.</h1><div class="receipt">${body(m)}<div class="meta" style="margin-top:8px"><time>${E(stamp(m))}</time></div></div><p>It’s yours now, for the days you’ll need it.</p><button class="btn ink" type="button" data-a="fclose" style="min-height:48px;padding:0 26px">See your collection</button>`;
 }
 
 /* ---------- Menus: account, and a space's rename + colour ---------- */
@@ -2036,6 +2055,8 @@ document.addEventListener('click', e => {
     case 'revent': if (hadPop !== raw) { const m = find(rest); openEventPop(b, {cur:() => m.ev, set:id => { m.ev = id; if ($('#rtags')) $('#rtags').innerHTML = readerTags(m); }}, raw); } break;
     case 'cagain': cin.at = 0; cin.t = 0; cin.paused = reduceMotion.matches; drawCinema(true); break;
     case 'unquiet': unquiet(find(rest)); rerenderKeepScroll(); break;
+    case 'undelete': { const i = DELETED.findIndex(d => d.id === +rest); if (i >= 0) DELETED.splice(i, 1); toast('It’s back where it was.'); rerenderKeepScroll(); break; }
+    case 'pw': state.pw = true; rerenderKeepScroll(); document.querySelector('[data-pw] input')?.focus(); break;
     case 'dimg': draft.imgs.splice(+rest, 1); paintThumbs(); updKeep(); if ($('.first')) updFirst(); break;
     case 'go': if ($('#dlg').open) $('#dlg').close(); go(rest); break;
     case 'menu': if (hadMenu !== 'acct') openMenu(); break;
@@ -2137,6 +2158,9 @@ document.addEventListener('keydown', e => {
   if (cin && e.key === 'ArrowRight') cinMove(1);
   if (cin && e.key === 'ArrowLeft') cinMove(-1);
 });
+// Settings → Your account. Type "taken" as the username to see its message.
+document.addEventListener('change', e => { if (e.target.id === 'myuser'){ state.userTaken = e.target.value.trim().toLowerCase() === 'taken'; if (!state.userTaken) toast('Username saved.'); rerenderKeepScroll(); } if (e.target.id === 'myname') toast('Saved.'); });
+document.addEventListener('submit', e => { if (!e.target.matches('[data-pw]')) return; e.preventDefault(); state.pw = false; toast('Password changed. Your other devices are signed out.'); rerenderKeepScroll(); });
 $('#file').addEventListener('change', e => { addFiles(e.target.files); e.target.value = ''; });
 // When a JPEG says when it was taken (EXIF DateTimeOriginal, else DateTime). Null when it doesn't, so nothing is guessed.
 function exifDate(buf){

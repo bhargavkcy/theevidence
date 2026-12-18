@@ -1,15 +1,20 @@
 /**
- * A stored Post as the interface thinks of it: one memory with a moment in time, a space, tags,
+ * A stored Memory as the interface thinks of it: one memory with a moment in time, a space, tags,
  * people and maybe an event. Pure functions only, so the rules can be tested without a browser.
  */
 
-import { flairsOf, isSensitive, SECTION_IDS } from '@evidence/core';
-import type { EventRecord, Extra, Library, SpaceRecord } from './library-schema';
-import { flairOf } from './sections';
+import {
+  comesBack,
+  DEFAULT_SPACES,
+  type Memory,
+  type MemoryEvent,
+  type Photo,
+  type Space as StoredSpace,
+} from '@evidence/core';
 import { toISODate } from './format';
-import type { ImageRef, Post, SectionId } from './types';
+import { builtIn } from './sections';
 
-export type MemType = 'quote' | 'note' | 'photo' | 'win' | 'person';
+export type MemType = Memory['kind'];
 
 export interface Mem {
   id: string;
@@ -28,16 +33,18 @@ export interface Mem {
   tags: string[];
   people: string[];
   ev: string | null;
-  images: ImageRef[];
+  images: Photo[];
   from: string;
   met: string;
   title: string;
   text: string;
   sample: boolean;
   createdAt: string;
+  /** Its own words, date, tags and people, made plain once so Search stays quick. */
+  find: string;
 }
 
-export interface Space extends SpaceRecord {
+export interface Space extends StoredSpace {
   prompt: string;
   tags: string[];
 }
@@ -54,71 +61,12 @@ export const COLOURS = [
   ['stone', 'Stone'],
 ] as const;
 
-const BUILT_IN: Record<SectionId, Space> = {
-  kind: {
-    id: 'kind',
-    name: 'Kind Words',
-    c: 'kw',
-    prompt: 'What did someone say that stayed with you?',
-    tags: ['Work', 'Courage'],
-  },
-  humans: {
-    id: 'humans',
-    name: 'People',
-    c: 'people',
-    prompt: 'Who do you want to remember, and why?',
-    tags: [],
-  },
-  joys: {
-    id: 'joys',
-    name: 'Little Moments',
-    c: 'little',
-    prompt: 'What small moment felt like something today?',
-    tags: ['Home', 'Food', 'Travel', 'Firsts'],
-  },
-  wins: {
-    id: 'wins',
-    name: 'My Wins',
-    c: 'wins',
-    prompt: 'What did you do that you’re proud of?',
-    tags: ['Work', 'Courage', 'Learning', 'Health'],
-  },
-  // Spaces from the earlier design. They show only while they hold something.
-  through: {
-    id: 'through',
-    name: 'I Got Through It',
-    c: 'stone',
-    prompt: 'What did you get through?',
-    tags: [],
-  },
-  loved: {
-    id: 'loved',
-    name: 'My People',
-    c: 'plum',
-    prompt: 'What did someone you love do?',
-    tags: [],
-  },
-  ideas: { id: 'ideas', name: 'My Ideas', c: 'sky', prompt: 'What’s the idea?', tags: [] },
-};
-const DEFAULTS: SectionId[] = ['kind', 'humans', 'joys', 'wins'];
-
-export const isSection = (id: string | null): id is SectionId =>
-  (SECTION_IDS as readonly (string | null)[]).includes(id);
-
-export function spacesOf(lib: Library, posts: Post[]): Space[] {
-  const list: Space[] = lib.spaces.length
-    ? lib.spaces.map((s) => ({
-        prompt: 'What do you want to keep here?',
-        tags: [],
-        ...(isSection(s.id) ? BUILT_IN[s.id] : {}),
-        ...s,
-      }))
-    : DEFAULTS.map((id) => BUILT_IN[id]);
-  for (const p of posts)
-    if (lib.extras[p.id]?.s === undefined && !list.some((s) => s.id === p.section))
-      list.push(BUILT_IN[p.section]);
-  return list;
-}
+/** Her spaces in order: the starting four until she changes one. */
+export const spacesOf = (stored: StoredSpace[]): Space[] =>
+  (stored.length ? [...stored].sort((a, b) => a.order - b.order) : DEFAULT_SPACES).map((s) => ({
+    ...builtIn(s.id),
+    ...s,
+  }));
 
 /* ---------- Dates: the full date, always; a 12-hour time only when one was given ---------- */
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -136,13 +84,14 @@ export const clock = (d: Date) =>
   d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
 export const monthLong = (d: Date) =>
   d.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
-const fullDate = (d: Date) =>
-  d.toLocaleDateString('en-GB', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  });
+// One formatter for all: toMem writes this for every memory.
+const FULL = new Intl.DateTimeFormat('en-GB', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+});
+const fullDate = (d: Date) => FULL.format(d);
 export const timeOf = (m: Mem) => (m.night ? 'Night' : m.time ? clock(m.when) : '');
 export const stamp = (m: Mem) => [dateOf(m.when), timeOf(m)].filter(Boolean).join(' · ');
 const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -175,77 +124,52 @@ export function bucket(d: Date, now = new Date()): string {
   return monthLong(d);
 }
 
-/* ---------- Post → memory ---------- */
-function typeOf(p: Post, x: Extra): MemType {
-  const has = p.images.length > 0;
-  const want =
-    x.k ??
-    (p.section === 'humans' && p.title
-      ? 'person'
-      : p.section === 'kind' && p.body && !p.title
-        ? 'quote'
-        : p.section === 'wins' && p.title
-          ? 'win'
-          : 'note');
-  if (want === 'quote' ? p.body : want === 'win' || want === 'person' ? p.title : false)
-    return want;
-  return has ? 'photo' : 'note';
-}
-
-export function toMem(p: Post, lib: Library, spaces: Space[]): Mem {
-  const x = lib.extras[p.id] ?? {};
-  const made = new Date(p.createdAt);
-  // With nothing recorded, the moment it was written is its time only if it was written that day.
-  const t = x.t ?? (isoDay(made) === p.occurredAt ? isoTime(made) : '');
-  const night = t === 'night';
-  const time = night ? '' : t;
-  const type = typeOf(p, x);
-  const space = x.s === undefined ? p.section : x.s;
+/* ---------- Memory → what the screen shows ---------- */
+export function toMem(m: Memory, spaces: StoredSpace[], events: MemoryEvent[]): Mem {
+  const night = m.time === 'night';
+  const time = night ? '' : (m.time ?? '');
+  const when = dayAt(m.date, time, night);
+  const from = m.saidBy ?? '';
+  const met = m.howWeMet ?? '';
   return {
-    id: p.id,
-    when: dayAt(p.occurredAt, time, night),
-    day: p.occurredAt,
+    id: m.id,
+    when,
+    day: m.date,
     time,
     night,
-    type,
-    space: spaces.some((s) => s.id === space) ? space : null,
-    fav: p.favorite,
-    quiet: p.resting,
-    back: !p.resting && !isSensitive(p),
-    tags: [...new Set(flairsOf(p).map((f) => flairOf(p.section, f)?.label ?? f))],
-    people: p.people,
-    ev: lib.events.some((e) => e.id === x.e) ? (x.e ?? null) : null,
-    images: p.images,
-    // Older kind words kept who said it as a person.
-    from: type === 'quote' ? p.metAt || (x.k ? '' : p.people.join(', ')) : '',
-    met: type === 'person' ? (p.metAt ?? '') : '',
-    title: p.title,
-    text: p.body,
-    sample: !!p.sample,
-    createdAt: p.createdAt,
+    type: m.kind,
+    space: spaces.some((s) => s.id === m.spaceId) ? m.spaceId : null,
+    fav: m.isFavorite,
+    quiet: m.isQuiet,
+    back: comesBack(m),
+    tags: m.tags,
+    people: m.people,
+    ev: events.some((e) => e.id === m.eventId) ? m.eventId : null,
+    images: m.photos,
+    from,
+    met,
+    title: m.title,
+    text: m.text,
+    sample: m.isExample,
+    createdAt: m.createdAt,
+    find: plain([m.text, m.title, from, met, fullDate(when), ...m.tags, ...m.people].join(' ')),
   };
 }
 
 export const newestFirst = (a: Mem, b: Mem) =>
   b.when.getTime() - a.when.getTime() || b.createdAt.localeCompare(a.createdAt);
 
-/** Where a space lives in storage: the server needs one of its own sections. */
-export const placeOf = (
-  space: string | null,
-): { section: SectionId; s: string | null | undefined } =>
-  isSection(space) ? { section: space, s: undefined } : { section: 'joys', s: space };
-
 /* ---------- Events ---------- */
-export const oneDay = (e: EventRecord) => e.from === e.to;
-export const eventEnd = (e: EventRecord) => e.to ?? isoDay(new Date());
-export const eventDates = (e: EventRecord) =>
+export const oneDay = (e: MemoryEvent) => e.startDate === e.endDate;
+export const eventEnd = (e: MemoryEvent) => e.endDate ?? isoDay(new Date());
+export const eventDates = (e: MemoryEvent) =>
   oneDay(e)
-    ? dateOf(dayAt(e.from))
-    : e.to?.slice(0, 7) === e.from.slice(0, 7)
-      ? `${range(dayAt(e.from), dayAt(e.to))} ${e.from.slice(0, 4)}`
-      : `${monthYear(dayAt(e.from))} – ${e.to ? monthYear(dayAt(e.to)) : 'now'}`;
-export const inDays = (day: string, e: EventRecord) => day >= e.from && day <= eventEnd(e);
-export const inEvent = (m: Mem, e: EventRecord) => m.ev === e.id || inDays(m.day, e);
+    ? dateOf(dayAt(e.startDate))
+    : e.endDate?.slice(0, 7) === e.startDate.slice(0, 7)
+      ? `${range(dayAt(e.startDate), dayAt(e.endDate))} ${e.startDate.slice(0, 4)}`
+      : `${monthYear(dayAt(e.startDate))} – ${e.endDate ? monthYear(dayAt(e.endDate)) : 'now'}`;
+export const inDays = (day: string, e: MemoryEvent) => day >= e.startDate && day <= eventEnd(e);
+export const inEvent = (m: Mem, e: MemoryEvent) => m.ev === e.id || inDays(m.day, e);
 
 /* ---------- Words, people, tags ---------- */
 export const cleanName = (v: string) =>
@@ -268,19 +192,16 @@ export function gist(m: Mem): string {
 }
 export const plain = (t: string) =>
   t.toLowerCase().replace(/’/g, "'").normalize('NFD').replace(/\p{M}/gu, '');
-export function matches(m: Mem, query: string, spaces: Space[], events: EventRecord[]): boolean {
-  const hay = [
-    m.text,
-    m.title,
-    m.from,
-    m.met,
+/** Made plain the same way as each memory's `find`. */
+export const plainQuery = (q: string) => plain(q.trim().replace(/^#/, ''));
+/** `query` comes from plainQuery, once per search, not once per memory. */
+export function matches(m: Mem, query: string, spaces: Space[], events: MemoryEvent[]): boolean {
+  if (m.find.includes(query)) return true;
+  const place = [
     spaces.find((s) => s.id === m.space)?.name,
     events.find((e) => e.id === m.ev)?.name,
-    fullDate(m.when),
-    ...m.tags,
-    ...m.people,
   ];
-  return plain(hay.filter(Boolean).join(' ')).includes(plain(query.trim().replace(/^#/, '')));
+  return plain(place.filter(Boolean).join(' ')).includes(query);
 }
 
 /* ---------- Filter ---------- */
@@ -300,7 +221,7 @@ export const NO_FILTER: Filter = {
   people: [],
   tags: [],
 };
-export const passes = (m: Mem, f: Filter, events: EventRecord[]) =>
+export const passes = (m: Mem, f: Filter, events: MemoryEvent[]) =>
   (!f.fav || m.fav) &&
   (!f.kind || (f.kind === 'photos') === m.images.length > 0) &&
   (!f.spaces.length || f.spaces.includes(m.space ?? '')) &&
@@ -332,7 +253,7 @@ const keep = (list: string[], picked: string[]) => [
  * A choice already picked stays, so it can always be taken off. A switch that
  * would change nothing (every memory has photos, say) isn't offered.
  */
-export function filterChoices(base: Mem[], f: Filter, events: EventRecord[]) {
+export function filterChoices(base: Mem[], f: Filter, events: MemoryEvent[]) {
   const photos = base.filter((m) => m.images.length).length;
   return {
     fav: f.fav || base.some((m) => m.fav),

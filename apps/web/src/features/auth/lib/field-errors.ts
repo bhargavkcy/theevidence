@@ -5,24 +5,26 @@
 
 import { LoginSchema, RegisterSchema } from '@evidence/validation';
 
-export type AuthField = 'displayName' | 'email' | 'password';
+export type AuthField = 'name' | 'username' | 'email' | 'password';
 export type FieldErrors = Partial<Record<AuthField, string>>;
 
 const MESSAGES: Record<'login' | 'register', Record<AuthField, string>> = {
   register: {
-    displayName: 'Tell us what to call you.',
+    name: 'Tell us what to call you.',
+    username: 'Use 3 to 30 letters, numbers, dots or underscores.',
     email: 'Check the email address. It should look like name@example.com.',
     password: 'Use at least 8 characters.',
   },
   login: {
-    displayName: '',
+    name: '',
+    username: '',
     email: 'Check the email address. It should look like name@example.com.',
     password: 'Enter your password.',
   },
 };
 
 const isField = (key: unknown): key is AuthField =>
-  key === 'displayName' || key === 'email' || key === 'password';
+  key === 'name' || key === 'username' || key === 'email' || key === 'password';
 
 export function fieldErrors(
   mode: 'login' | 'register',

@@ -3016,6 +3016,26 @@ button.tg:hover {
   flex-wrap: wrap;
   margin-top: 8px;
 }
+.row .nameinput {
+  width: 180px;
+  margin: 0;
+}
+.acctform {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.acctform .minput {
+  width: 200px;
+  margin: 0;
+}
+.row .fielderr {
+  display: block;
+  color: var(--danger);
+  font-size: 14px;
+  margin-top: 6px;
+}
 .held {
   list-style: none;
   margin: 10px 0 0;
@@ -4198,10 +4218,6 @@ body.dragging .drop {
   gap: 10px;
   flex-wrap: wrap;
   justify-content: center;
-}
-.row .nameinput {
-  width: 180px;
-  margin: 0;
 }
 /* Around this time stays folded until she opens it */
 .aroundhead {

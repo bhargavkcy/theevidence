@@ -13,7 +13,6 @@ export default tseslint.config(
       '**/.expo/**',
       '**/.turbo/**',
       '**/coverage/**',
-      'web/**', // the original single-page app, kept only as a reference
       'apps/web/public/**',
       'apps/web/next-env.d.ts',
       'apps/mobile/metro.config.js',

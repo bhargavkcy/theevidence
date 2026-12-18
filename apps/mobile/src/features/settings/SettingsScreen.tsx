@@ -10,10 +10,13 @@ import { router } from 'expo-router';
 import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
 import type { Appearance, BridgeRoute } from '@evidence/bridge';
+import { PasswordChangeSchema, ProfilePatchSchema } from '@evidence/validation';
 import { useSession, useUser } from '@/features/session/SessionProvider';
 import { useWebShell } from '@/features/web-shell/WebShellProvider';
+import { api } from '@/lib/api';
+import { plainMessage } from '@/lib/errors';
 import { useAppearance } from '@/theme/AppearanceProvider';
-import { Body, Button, Card, Label, Screen, Title } from '@/ui';
+import { Body, Button, Card, Field, Label, Notice, Screen, Title } from '@/ui';
 import { FONT, RADIUS, SIZE, SPACE, TOUCH } from '@/ui/tokens';
 
 const APPEARANCES: readonly { value: Appearance; label: string }[] = [
@@ -24,8 +27,123 @@ const APPEARANCES: readonly { value: Appearance; label: string }[] = [
 
 type PermissionState = 'unknown' | 'granted' | 'denied' | 'undetermined';
 
-export function SettingsScreen() {
+type Status =
+  | { kind: 'idle' }
+  | { kind: 'busy' }
+  | { kind: 'done'; text: string }
+  | { kind: 'error'; text: string };
+
+const firstIssue = (error: { issues: readonly { message: string }[] }) =>
+  error.issues[0]?.message ?? 'Check the details above.';
+
+/** Name, username and email. Name and username can be changed; email is shown only. */
+function AccountCard() {
   const user = useUser();
+  const { signedIn } = useSession();
+  const [name, setName] = useState(user?.name ?? '');
+  const [username, setUsername] = useState(user?.username ?? '');
+  const [status, setStatus] = useState<Status>({ kind: 'idle' });
+
+  const save = useCallback(async () => {
+    if (!user) return;
+    // Send only what changed; an unchanged empty username (older accounts) stays null.
+    const patch = {
+      ...(name.trim() !== user.name ? { name } : {}),
+      ...(username.trim().toLowerCase() !== (user.username ?? '') ? { username } : {}),
+    };
+    const parsed = ProfilePatchSchema.safeParse(patch);
+    if (!parsed.success) {
+      setStatus({ kind: 'error', text: firstIssue(parsed.error) });
+      return;
+    }
+    setStatus({ kind: 'busy' });
+    const result = await api.users.update(parsed.data);
+    if (!result.ok) {
+      setStatus({ kind: 'error', text: plainMessage(result) });
+      return;
+    }
+    signedIn(result.data);
+    setName(result.data.name);
+    setUsername(result.data.username ?? '');
+    setStatus({ kind: 'done', text: 'Saved.' });
+  }, [user, name, username, signedIn]);
+
+  return (
+    <Card>
+      <Label>Account</Label>
+      <Field label="Name" value={name} onChangeText={setName} autoComplete="name" maxLength={80} />
+      <Field
+        label="Username"
+        value={username}
+        onChangeText={setUsername}
+        autoCapitalize="none"
+        autoCorrect={false}
+        autoComplete="username"
+        maxLength={30}
+      />
+      <Label>Email</Label>
+      <Body muted>{user?.email ?? ''}</Body>
+      <Button tone="quiet" label="Save" onPress={save} busy={status.kind === 'busy'} />
+      {status.kind === 'error' && <Notice tone="error" text={status.text} />}
+      {status.kind === 'done' && <Notice text={status.text} />}
+    </Card>
+  );
+}
+
+function PasswordCard() {
+  const [currentPassword, setCurrent] = useState('');
+  const [newPassword, setNew] = useState('');
+  const [status, setStatus] = useState<Status>({ kind: 'idle' });
+
+  const change = useCallback(async () => {
+    const parsed = PasswordChangeSchema.safeParse({ currentPassword, newPassword });
+    if (!parsed.success) {
+      setStatus({ kind: 'error', text: firstIssue(parsed.error) });
+      return;
+    }
+    setStatus({ kind: 'busy' });
+    const result = await api.users.changePassword(parsed.data);
+    if (!result.ok) {
+      setStatus({ kind: 'error', text: plainMessage(result) });
+      return;
+    }
+    setCurrent('');
+    setNew('');
+    setStatus({ kind: 'done', text: 'Password changed. Other devices are signed out.' });
+  }, [currentPassword, newPassword]);
+
+  return (
+    <Card>
+      <Label>Password</Label>
+      <Field
+        label="Current password"
+        value={currentPassword}
+        onChangeText={setCurrent}
+        secureTextEntry
+        autoComplete="current-password"
+        textContentType="password"
+      />
+      <Field
+        label="New password"
+        value={newPassword}
+        onChangeText={setNew}
+        secureTextEntry
+        autoComplete="new-password"
+        textContentType="newPassword"
+      />
+      <Button
+        tone="quiet"
+        label="Change password"
+        onPress={change}
+        busy={status.kind === 'busy'}
+      />
+      {status.kind === 'error' && <Notice tone="error" text={status.text} />}
+      {status.kind === 'done' && <Notice text={status.text} />}
+    </Card>
+  );
+}
+
+export function SettingsScreen() {
   const { signOut } = useSession();
   const shell = useWebShell();
   const { appearance, setAppearance, palette } = useAppearance();
@@ -84,11 +202,8 @@ export function SettingsScreen() {
     <Screen>
       <Title>Settings</Title>
 
-      <Card>
-        <Label>Signed in as</Label>
-        <Body>{user?.displayName ?? ''}</Body>
-        <Body muted>{user?.email ?? ''}</Body>
-      </Card>
+      <AccountCard />
+      <PasswordCard />
 
       <Card>
         <Label>Appearance</Label>

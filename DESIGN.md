@@ -206,7 +206,9 @@ The palette is Iguana Green `#73b682`, Blue-Gray `#62a8cb`, Deep Saffron `#ff993
 - **Chapters:** its own page, opened from the account menu under Your journey. Title "Chapters", "The days and stretches of time you’ve named." beneath it, Filter at the top right. On the left, the chosen chapter (the latest one until she picks another) with Edit, "Play this chapter" ("Play this day" for a one-day event) and every memory from it as a wall, newest first. The same chapter list as Journey sits on the right.
 - **Search:** no Filter button; the search box is the filter. With nothing typed it shows recent searches, then "Your most used tags" (top 5, plain `#tag` chips, not coloured) and "People in your memories" (top 5) side by side, then "From your favourites". Max width 820px.
 - **Favourites:** Filter at the top right, then the wall.
-- **Settings:** privacy, what can come back (including every memory kept out of Moments, each with "Let it back"), spaces and tags, appearance (Day, Night, Auto, and Pip on Home), your data, and Help ("Need to talk to someone?").
+- **Settings:** privacy, what can come back (including every memory kept out of Moments, each with "Let it back"), spaces and tags, appearance (Day, Night, Auto, and Pip on Home), your data, Recently deleted, Your account, and Help ("Need to talk to someone?").
+  - **Recently deleted:** one row, "Deleted in the last 30 days", with "After 30 days they’re gone for good." beneath it and the same list as Kept out of Moments: each memory's gist, "Deleted 16 Dec 2026" under it, and a Restore link. Restoring says "It’s back where it was." With nothing there: "Nothing deleted in the last 30 days."
+  - **Your account:** Your name ("What Pip calls you."), Username ("Letters, numbers, dots or underscores."), Email (shown, not edited), Password ("Changing it signs you out on your other devices." and a "Change…" link that opens the current and new password fields in the row), and Sign out. Name and username are 180px inputs on the right of their row and save when she leaves the field. A problem shows in danger red under the row's text, in plain words: "That username is taken. Try another one." With no backend the group is called "You" and holds only the name.
 
 **Addresses:** every page has its own address, so Back, Forward and refresh work, and Back returns to the same scroll position.
 
@@ -352,11 +354,13 @@ Photos are cropped with `object-fit: cover` inside the card's corners.
 
 ## In the app
 
-- **Where things are saved:** everything is in her account, so it follows her to another device. The post itself holds the words, photos, day, people and tags. Her spaces, her events, and each memory's time, kind, space and event are in one account record called `library`. Only the unfinished draft and this device's settings (theme, passcode, name) stay on the device.
+- **Where things are saved:** everything is in her account, so it follows her to another device: one record per memory (its words, photos, day, time, kind, people, tags, space and event), one per space and event, and her settings (Day, Night or Auto). See docs/SCHEMA.md. Only the unfinished draft and this device's own settings (passcode, discreet tab, sidebar, Pip, Remember this?) stay on the device. Unsent words are cleared when her session ends.
+- **Sign-up** asks for a name and a username as well as email and password. A taken username is said under its field.
 - **With no backend:** a Vercel build without `BACKEND_URL` opens straight into the app. There is no sign-in or Sign out, everything is saved in that browser only, and the welcome page and Settings say so. "Your account" becomes "this browser". The first visit fills itself with the 100 example memories; once removed in Settings they stay removed.
 - **In the preview but not in the app yet:** "Hidden memories" behind the passcode, and "Delete account". The app has "Erase everything" instead.
 - **In the app but not in the preview:** the passcode form, Restore from a copy, example memories, and the sign-in pages. They use the same tokens and controls.
-- **Older spaces** (I Got Through It, My People, My Ideas) show only while they still hold a memory.
+- **Older spaces** (I Got Through It, My People, My Ideas) become ordinary spaces of hers when her older data is brought into schema 4, if a memory still sits in one.
+- **While a memory is posting** every post box shows "Posting…", its words can't be changed, and Post waits, so one memory is never kept twice.
 - **The phone app's own native screens** (sign-in, its tab bar, quick keep) still use the earlier look. The pages inside it are the web app.
 
 ## Do's and Don'ts

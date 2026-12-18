@@ -6,6 +6,6 @@ import type { AttemptLimits } from '../middleware/attempt-limit';
 export interface AppDeps {
   env: Env;
   db: Database;
-  /** Sign-in attempt caps; defaults apply when omitted (tests pass their own). */
+  /** Sign-in and upload caps; defaults apply when omitted (tests pass their own). */
   attemptLimits?: AttemptLimits;
 }

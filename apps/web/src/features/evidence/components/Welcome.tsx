@@ -9,9 +9,8 @@ import { Icon, Mark } from './Icons';
 
 /** First visit: one thing worth keeping, before anything is explained. */
 export function Welcome({ done }: { done: () => void }) {
-  const { post, pickFiles, mem } = useEvidence();
+  const { post, posting: busy, pickFiles, mem } = useEvidence();
   const d = useDraft();
-  const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
   const [kept, setKept] = useState<string | null>(null);
   const next = useRef<HTMLButtonElement>(null);
@@ -19,11 +18,9 @@ export function Welcome({ done }: { done: () => void }) {
   const ready = !busy && (!!d.text.trim() || d.photos.length > 0) && d.text.length <= LIMIT;
 
   const keep = async () => {
-    setBusy(true);
     setProblem('');
     const r = await post(getDraft());
-    setBusy(false);
-    if (!r.ok) return setProblem(`Not posted yet. Your words are safe here. ${r.error}`);
+    if (!r.ok) return r.error && setProblem(`Not posted yet. Your words are safe here. ${r.error}`);
     setKept(r.id);
     requestAnimationFrame(() => next.current?.focus());
   };
@@ -46,7 +43,7 @@ export function Welcome({ done }: { done: () => void }) {
           <span className="bigcheck">
             <Icon name="check" />
           </span>
-          <h1 style={{ fontSize: 'clamp(30px,4vw,44px)' }}>Your first piece of evidence.</h1>
+          <h1 style={{ fontSize: 'clamp(30px,4vw,44px)' }}>Your first memory is kept.</h1>
           <div className="receipt">
             <Body m={m} />
             <div className="meta" style={{ marginTop: 8 }}>

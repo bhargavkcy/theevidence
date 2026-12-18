@@ -1,39 +1,31 @@
-import { Router, type Response } from 'express';
+import { Router, type RequestHandler, type Response } from 'express';
 import { SESSION_COOKIE } from '@evidence/constants';
 import { LoginSchema, RegisterSchema, type User } from '@evidence/validation';
-import {
-  DEFAULT_ATTEMPT_LIMITS,
-  DEFAULT_MAX_PASSWORD_CHECKS,
-  attemptLimit,
-  concurrencyLimit,
-} from '../../middleware/attempt-limit';
+import { DEFAULT_ATTEMPT_LIMITS, attemptLimit } from '../../middleware/attempt-limit';
 import { requireAuth, userIdOf } from '../../middleware/auth';
 import type { AppDeps } from '../../types/deps';
-import { sessionCookieOptions, signSession } from '../../utils/session';
+import { sessionCookieOptions, setSessionCookie } from '../../utils/session';
+import { createUsersService } from '../users/users.service';
 import { createAuthService } from './auth.service';
 
-export function authRoutes(deps: AppDeps): Router {
+/** `passwordChecks` is the server-wide cap on password hashes running at once. */
+export function authRoutes(deps: AppDeps, passwordChecks: RequestHandler): Router {
   const service = createAuthService(deps);
+  const users = createUsersService(deps);
   const router = Router();
   const limited = attemptLimit(deps.attemptLimits ?? DEFAULT_ATTEMPT_LIMITS);
-  // One counter shared by sign-in and sign-up: both run the same memory-heavy password hash.
-  const notBusy = concurrencyLimit(DEFAULT_MAX_PASSWORD_CHECKS);
 
   async function startSession(res: Response, user: User, status: number): Promise<void> {
-    res.cookie(
-      SESSION_COOKIE,
-      await signSession(deps.env, user.id),
-      sessionCookieOptions(deps.env),
-    );
+    await setSessionCookie(res, deps.env, user.id);
     res.status(status).json({ user });
   }
 
-  router.post('/register', limited, notBusy, async (req, res) => {
+  router.post('/register', limited, passwordChecks, async (req, res) => {
     const user = await service.register(RegisterSchema.parse(req.body));
     await startSession(res, user, 201);
   });
 
-  router.post('/login', limited, notBusy, async (req, res) => {
+  router.post('/login', limited, passwordChecks, async (req, res) => {
     const user = await service.login(LoginSchema.parse(req.body));
     await startSession(res, user, 200);
   });
@@ -45,7 +37,7 @@ export function authRoutes(deps: AppDeps): Router {
   });
 
   router.get('/me', requireAuth, async (req, res) => {
-    res.json({ user: await service.me(userIdOf(req)) });
+    res.json({ user: await users.me(userIdOf(req)) });
   });
 
   return router;

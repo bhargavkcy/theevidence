@@ -2,7 +2,7 @@
 
 import { now, type PopRow } from '../lib/context';
 import { getDraft } from '../lib/draft';
-import type { EventRecord } from '../lib/library-schema';
+import type { MemoryEvent } from '@evidence/core';
 import {
   cleanName,
   cleanTag,
@@ -86,7 +86,7 @@ export function personRows(
   return rows;
 }
 
-const eventRow = (e: EventRecord, sel: boolean, run: () => void): PopRow => ({
+const eventRow = (e: MemoryEvent, sel: boolean, run: () => void): PopRow => ({
   key: `ev:${e.id}`,
   node: (
     <>
@@ -101,11 +101,11 @@ const eventRow = (e: EventRecord, sel: boolean, run: () => void): PopRow => ({
 export function eventRows(
   typed: string,
   current: string | null,
-  pick: (ev: EventRecord) => void,
+  pick: (ev: MemoryEvent) => void,
   create: (name: string) => void,
 ): PopRow[] {
   const v = cleanName(typed);
-  const events = [...now().events].sort((a, b) => b.from.localeCompare(a.from));
+  const events = [...now().events].sort((a, b) => b.startDate.localeCompare(a.startDate));
   const rows = events
     .filter((e) => e.name.toLowerCase().includes(v.toLowerCase()))
     .map((e) => eventRow(e, current === e.id, () => pick(e)));
@@ -155,7 +155,7 @@ export function spaceRows(current: string | null, pick: (id: string | null) => v
     key: s?.id ?? 'none',
     node: (
       <>
-        <Dot c={s?.c ?? 'line-strong'} />
+        <Dot c={s?.color ?? 'line-strong'} />
         <span className="sname">{s?.name ?? 'No space'}</span>
       </>
     ),
@@ -322,7 +322,7 @@ export function openFilter(anchor: HTMLElement, fixed: Fixed) {
               key: `space:${s.id}`,
               node: (
                 <>
-                  <Dot c={s.c} />
+                  <Dot c={s.color} />
                   <span className="sname">{s.name}</span>
                 </>
               ),

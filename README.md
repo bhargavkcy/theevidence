@@ -7,15 +7,14 @@ One TypeScript monorepo:
 | Path | What it is |
 |---|---|
 | `apps/web` | Next.js 16 web app (the full UI) |
-| `apps/mobile` | Expo app: native tabs, sign-in, Keep and Settings, with the web app in one WebView |
-| `backend` | Express 5 + MongoDB API (accounts, posts, media in GridFS) |
-| `packages/core` | The Post model, privacy and replay rules |
+| `apps/mobile` | Expo app: native tabs, sign-in, Post and Settings, with the web app in one WebView |
+| `backend` | Express 5 + MongoDB API (accounts, memories, spaces, events, photos in GridFS) |
+| `packages/core` | The shared data model (see [docs/SCHEMA.md](docs/SCHEMA.md)) and the reader for older data |
 | `packages/config` | Routes, tabs, API endpoints, theme tokens, breakpoints |
 | `packages/constants` | Error codes and other shared constants |
 | `packages/validation` | zod schemas shared by client and server |
 | `packages/api-client` | The typed client every app uses to call the API |
 | `packages/bridge` | The validated WebView ⇄ native message protocol |
-| `web/` | The original single-page app, kept for reference only |
 
 The design and decisions are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 

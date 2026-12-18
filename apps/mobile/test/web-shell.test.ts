@@ -22,10 +22,10 @@ describe('actionFor', () => {
       tab: 'settings',
     });
     expect(
-      actionFor(fromPage({ type: 'OPEN_NATIVE_SCREEN', payload: { screen: 'keep' } })),
+      actionFor(fromPage({ type: 'OPEN_NATIVE_SCREEN', payload: { screen: 'post' } })),
     ).toEqual({
       kind: 'openTab',
-      tab: 'keep',
+      tab: 'post',
     });
     expect(actionFor(fromPage({ type: 'NAVIGATE_TO_TAB', payload: { tab: 'search' } }))).toEqual({
       kind: 'openTab',

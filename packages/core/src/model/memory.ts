@@ -82,7 +82,7 @@ export type Appearance = (typeof APPEARANCES)[number];
 export interface Settings {
   appearance: Appearance;
 }
-export const DEFAULT_SETTINGS: Settings = { appearance: 'system' };
+export const DEFAULT_SETTINGS: Settings = { appearance: 'light' };
 
 /** The spaces a new account starts with. They are written down the first time she changes one. */
 export const DEFAULT_SPACES: readonly Space[] = [

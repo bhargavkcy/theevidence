@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import { useEvidence, type Dialog } from '../lib/context';
 import { LIMIT } from '../lib/draft';
 import { uid } from '../lib/format';
-import type { EventRecord } from '../lib/library-schema';
+import type { MemoryEvent } from '@evidence/core';
 import {
   cleanName,
   COLOURS,
@@ -120,7 +120,7 @@ function Reader({ m, edit, close }: { m: Mem; edit: () => void; close: () => voi
     </button>
   );
   return (
-    <div className={`reader k-${m.type}`} style={tint(space(m.space)?.c)}>
+    <div className={`reader k-${m.type}`} style={tint(space(m.space)?.color)}>
       <div className="top">
         <div className="meta">
           <time dateTime={m.day}>{dayStamp(m)}</time>
@@ -347,12 +347,12 @@ function EventForm({
       return refuse(title.current, 'You already have a chapter with this name.');
     if (!dayOk(a)) return refuse(from.current, 'Pick a day up to today.');
     if (b && (!dayOk(b) || b < a)) return refuse(to.current, 'It can’t end before it starts.');
-    const next: EventRecord = {
+    const next: MemoryEvent = {
       id: ev?.id ?? `e${uid()}`,
-      c: ev?.c ?? COLOURS[events.length % COLOURS.length]?.[0] ?? 'plum',
+      color: ev?.color ?? COLOURS[events.length % COLOURS.length]?.[0] ?? 'plum',
       name: n,
-      from: a,
-      to: b || null,
+      startDate: a,
+      endDate: b || null,
     };
     saveEvent(next);
     leave();
@@ -396,7 +396,7 @@ function EventForm({
             type="date"
             min="1900-01-01"
             max={today}
-            defaultValue={ev?.from}
+            defaultValue={ev?.startDate}
             required
           />
         </label>
@@ -409,7 +409,7 @@ function EventForm({
               type="date"
               min="1900-01-01"
               max={today}
-              defaultValue={ev && !oneDay(ev) ? (ev.to ?? '') : ''}
+              defaultValue={ev && !oneDay(ev) ? (ev.endDate ?? '') : ''}
             />
           </label>
         )}
