@@ -126,4 +126,34 @@ describe('createApiClient', () => {
     const r = await api.memories.list();
     expect(r).toMatchObject({ ok: false, status: 502, code: API_ERROR.internal });
   });
+
+  // Expo's fetch, used by the phone app, returns its own class, not the global Response.
+  it('reads replies that are not instances of the global Response', async () => {
+    const foreign = (status: number, body: unknown) =>
+      ({ ok: status < 300, status, json: async () => body }) as Response;
+    const user = {
+      id: 'u1',
+      email: 'a@b.co',
+      name: 'A',
+      username: 'abc',
+      createdAt: memory.createdAt,
+    };
+
+    const good = clientWith(() => foreign(200, { user }));
+    expect(await good.api.auth.login({ email: 'a@b.co', password: 'x' })).toMatchObject({
+      ok: true,
+      data: { id: 'u1' },
+    });
+
+    const message = 'Wrong email or password.';
+    const bad = clientWith(() =>
+      foreign(401, { error: { code: API_ERROR.invalidCredentials, message } }),
+    );
+    expect(await bad.api.auth.login({ email: 'a@b.co', password: 'x' })).toEqual({
+      ok: false,
+      status: 401,
+      code: API_ERROR.invalidCredentials,
+      message,
+    });
+  });
 });

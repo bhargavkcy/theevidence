@@ -138,7 +138,8 @@ export function createApiClient(options: ApiClientOptions) {
 
   async function request<T>(spec: RequestSpec<T>): Promise<ApiResult<T>> {
     const res = await sendRaw(spec);
-    if (!(res instanceof Response)) return res;
+    // Not `instanceof Response`: Expo's fetch returns its own class.
+    if ('code' in res) return res;
     if (!res.ok) return errorFrom(res);
     let raw: unknown;
     try {
@@ -274,7 +275,7 @@ export function createApiClient(options: ApiClientOptions) {
         urlFor(API_ENDPOINTS.photos.one(photoId, variant)),
       get: async (photoId: string, variant: PhotoVariant): Promise<ApiResult<Blob>> => {
         const res = await sendRaw({ method: 'GET', path: API_ENDPOINTS.photos.one(photoId, variant) });
-        if (!(res instanceof Response)) return res;
+        if ('code' in res) return res;
         if (!res.ok) return errorFrom(res);
         try {
           return { ok: true, data: await res.blob() };
