@@ -11,10 +11,25 @@
   }
 
   .auth-form__mark {
-    font-size: 22px;
+    font-size: 1.375rem;
   }
 
+  /* The promise and one example, then straight to the form. */
   .auth-form__line {
+    font-size: 1rem;
+  }
+
+  .auth-form__sample {
+    margin: 4px 0 12px;
+    padding: 12px 16px;
+  }
+
+  .auth-form__sample blockquote {
+    margin: 6px 0 4px;
+    font-size: 1.125rem;
+  }
+
+  .auth-form__facts {
     display: none;
   }
 
@@ -23,11 +38,11 @@
   }
 
   .auth-form__title {
-    font-size: 30px;
+    font-size: 1.75rem;
   }
 
   /* 16px stops iOS from zooming into the field on focus. */
   .auth-form__input {
-    font-size: 16px;
+    font-size: 1rem;
   }
 }

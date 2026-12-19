@@ -10,15 +10,22 @@ import {
 import { api } from '@/lib/api';
 import { ANDROID_APK_URL, IPHONE_STEPS, phoneApp } from '@/lib/android-app';
 import { DEVICE_ONLY } from '@/lib/device-only';
-import { sendToNative } from '@/features/native-bridge/bridge';
 import { useEvidence } from '../lib/context';
+import { unwrap } from '../lib/db';
 import { exportEverything, parseImportZip } from '../lib/exportZip';
 import { dateOf, gist, isoDay, newestFirst, stamp, toMem } from '../lib/memory';
-import { hashPin, setSettings, useRemember, useSettings, type Settings } from '../lib/settings';
+import { saveSetting } from '../lib/account';
+import {
+  hashPin,
+  openSettings,
+  settingsSubOf,
+  type SettingsSub,
+  setSettings, useRemember, useSettings, type Settings } from '../lib/settings';
 import { useStore } from '../lib/store';
 import { useMedia } from '../lib/useMedia';
-import { Dot } from './Icons';
-import { Tag } from './lists';
+import { Dot, Icon } from './Icons';
+import { Policy, Terms } from './Legal';
+import { actionRow, Tag } from './lists';
 import { SpaceMenuButton } from './Shell';
 
 const Group = ({
@@ -26,12 +33,12 @@ const Group = ({
   about,
   children,
 }: {
-  title: string;
+  title?: string;
   about?: string;
   children: ReactNode;
 }) => (
   <section className="sgroup">
-    <h2>{title}</h2>
+    {title && <h2>{title}</h2>}
     {about && <p>{about}</p>}
     <div className="rows">{children}</div>
   </section>
@@ -39,20 +46,26 @@ const Group = ({
 const Row = ({
   title,
   about,
+  tap = false,
   children,
 }: {
   title: ReactNode;
   about?: ReactNode;
+  /** The whole row works its one switch. */
+  tap?: boolean;
   children?: ReactNode;
-}) => (
-  <div className="row">
-    <div className="grow">
-      <b>{title}</b>
-      {about && (typeof about === 'string' ? <small>{about}</small> : about)}
-    </div>
-    {children}
-  </div>
-);
+}) => {
+  const Box = tap ? 'label' : 'div';
+  return (
+    <Box className={`row${tap ? ' tap' : ''}`}>
+      <span className="grow">
+        <b>{title}</b>
+        {about && (typeof about === 'string' ? <small>{about}</small> : about)}
+      </span>
+      {children}
+    </Box>
+  );
+};
 const Switch = ({ on, label, set }: { on: boolean; label: string; set: (v: boolean) => void }) => (
   <button
     className="switch"
@@ -81,6 +94,7 @@ function Passcode() {
   return (
     <Row
       title="Lock with a passcode"
+      tap={!asking || !!lockHash}
       about={
         asking && !lockHash ? (
           <form className="pinform" onSubmit={(e) => void save(e)}>
@@ -101,7 +115,7 @@ function Passcode() {
             </button>
           </form>
         ) : (
-          'Ask for a passcode when Mira opens on this device.'
+          'Ask for a passcode when Myraa opens on this device.'
         )
       }
     >
@@ -139,7 +153,7 @@ function Account() {
     if (!name || !user || name === user.name) return;
     const r = await api.users.update({ name });
     if (r.ok) setUser(r.data);
-    else say('Couldn’t save your name just now. Try again.');
+    else say('Couldn’t save your name just now. Try again.', null, 'warn');
   };
   const saveUsername = async () => {
     const want = UsernameSchema.safeParse(username);
@@ -183,7 +197,10 @@ function Account() {
 
   return (
     <>
-      <Row title={<label htmlFor="myname">Your name</label>} about="What Pip calls you.">
+      <Row
+        title={<label htmlFor="myname">Your name</label>}
+        about={`What ${s.mascot === 'penguin' ? 'Pebble' : 'Pip'} calls you. Only if you want it to.`}
+      >
         <input
           id="myname"
           className="minput nameinput"
@@ -269,54 +286,61 @@ function Account() {
 function RecentlyDeleted() {
   const { restore } = useStore();
   const { say } = useEvidence();
-  const [list, setList] = useState<DeletedMemory[]>([]);
+  const [list, setList] = useState<DeletedMemory[] | null>(null);
   useEffect(() => {
-    void api.memories.deleted().then((r) => r.ok && setList(r.data));
+    void api.memories.deleted().then((r) => setList(r.ok ? r.data : []));
   }, []);
   const back = async (id: string) => {
     try {
       say((await restore(id)) ? 'It’s back where it was.' : 'That one can’t be restored any more.');
-      setList((l) => l.filter((d) => d.memory.id !== id));
+      setList((l) => l && l.filter((d) => d.memory.id !== id));
     } catch {
-      say('Couldn’t restore just now. Check your connection, then try again.');
+      say('Couldn’t restore just now. Check your connection, then try again.', null, 'warn');
     }
   };
   return (
-    <Row
-      title="Deleted in the last 30 days"
-      about={
-        <>
-          <small>After 30 days they’re gone for good.</small>
-          {list.length ? (
-            <ul className="held">
-              {list.map(({ memory, deletedAt }) => {
-                const what = gist(toMem(memory, [], []));
-                return (
-                  <li key={memory.id}>
-                    <span>
-                      {what}
-                      <time>Deleted {dateOf(new Date(deletedAt))}</time>
-                    </span>
-                    <button
-                      className="link"
-                      type="button"
-                      aria-label={`Restore: ${what}`}
-                      onClick={() => void back(memory.id)}
-                    >
-                      Restore
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          ) : (
-            <small> Nothing deleted in the last 30 days.</small>
-          )}
-        </>
-      }
-    />
+    <Group about="Deleted memories wait here for 30 days, then they’re gone for good. Restore puts one back where it was.">
+      {list === null ? null : list.length ? (
+        <ul className="held binlist">
+          {list.map(({ memory, deletedAt }) => {
+            const what = gist(toMem(memory, [], []));
+            return (
+              <li key={memory.id}>
+                <span>
+                  {what}
+                  <time>Deleted {dateOf(new Date(deletedAt))}</time>
+                </span>
+                <button
+                  className="link"
+                  type="button"
+                  aria-label={`Restore: ${what}`}
+                  onClick={() => void back(memory.id)}
+                >
+                  Restore
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <Row title="The bin is empty" about="Nothing deleted in the last 30 days." />
+      )}
+    </Group>
   );
 }
+
+const SUBS: Record<SettingsSub, [title: string, about: string]> = {
+  profile: ['Profile', 'Your name, how you sign in, and your friend on Home.'],
+  appearance: ['Appearance', 'Day, night, or follow your device.'],
+  privacy: ['Privacy & lock', 'Passcode, discreet tab, and who can read this.'],
+  comeback: ['What comes back', 'Choose what returns on its own.'],
+  spaces: ['Spaces & tags', 'Rename and colour your spaces.'],
+  data: ['Your data', 'Download a copy, bring one back, or erase.'],
+  bin: ['Bin', 'Deleted memories, kept for 30 days.'],
+  phone: ['On your phone', 'Get Myraa on your phone.'],
+  policy: ['Privacy policy', 'What Myraa keeps, and why.'],
+  terms: ['Terms of use', 'The plain rules for using Myraa.'],
+};
 
 export function SettingsPage({
   signOut,
@@ -329,13 +353,54 @@ export function SettingsPage({
   const phone = phoneApp();
   const narrow = useMedia('(max-width:900px)');
   const remember = useRemember();
-  const { mems, spaces, spaceTags, change, say, talk } = useEvidence();
+  const { mems, spaces, people, event, spaceTags, change, say, talk, ask, silence, pop } =
+    useEvidence();
   const { memories, events, importAll, eraseAll, removeSamples } = useStore();
   const [busy, setBusy] = useState('');
   const [sure, setSure] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const file = useRef<HTMLInputElement>(null);
+  const [sub, setSub] = useState(() => settingsSubOf(location.hash));
+  useEffect(() => {
+    const read = () => {
+      setSub(settingsSubOf(location.hash));
+      scrollTo(0, 0);
+    };
+    addEventListener('popstate', read);
+    return () => removeEventListener('popstate', read);
+  }, []);
   const quiet = mems.filter((m) => m.quiet).sort(newestFirst);
   const samples = mems.filter((m) => m.sample).length;
+
+  const quietWho: ['people' | 'events', string, string][] = [
+    ...s.silencedPeople.map((n): ['people', string, string] => ['people', n, n]),
+    // A chapter whose name was removed has nothing left to silence.
+    ...s.silencedEvents.flatMap((id): ['events', string, string][] => {
+      const e = event(id);
+      return e ? [['events', id, e.name]] : [];
+    }),
+  ];
+  const choose = (anchor: HTMLElement) =>
+    pop({
+      anchor,
+      id: 'silence',
+      label: 'Who or what shouldn’t come back',
+      header: 'Don’t bring back',
+      search: 'Find a person or chapter',
+      rows: (v) => {
+        const ok = (n: string) => n.toLowerCase().includes(v.toLowerCase());
+        return [
+          ...people
+            .filter((n) => ok(n) && !s.silencedPeople.includes(n))
+            .map((n) => actionRow(`p ${n}`, 'person', n, () => silence('people', n, true))),
+          ...events
+            .filter((e) => ok(e.name) && !s.silencedEvents.includes(e.id))
+            .map((e) =>
+              actionRow(`e ${e.id}`, 'chapter', e.name, () => silence('events', e.id, true)),
+            ),
+        ];
+      },
+    });
 
   /** One long job at a time, and the truth if it fails. */
   const run = async (name: string, job: () => Promise<string | void>, failed: string) => {
@@ -344,7 +409,7 @@ export function SettingsPage({
       const done = await job();
       if (done) say(done);
     } catch (e) {
-      say(e instanceof Error && e.message ? e.message : failed);
+      say(e instanceof Error && e.message ? e.message : failed, null, 'warn');
     } finally {
       setBusy('');
     }
@@ -355,11 +420,14 @@ export function SettingsPage({
       async () => {
         const a = document.createElement('a');
         const kept = spaces.map(({ id, name, color, order }) => ({ id, name, color, order }));
-        a.href = URL.createObjectURL(await exportEverything(memories, kept, events));
-        a.download = `Mira ${isoDay(new Date())}.zip`;
+        const { zip, missing } = await exportEverything(memories, kept, events);
+        a.href = URL.createObjectURL(zip);
+        a.download = `Myraa ${isoDay(new Date())}.zip`;
         a.click();
-        setSettings({ lastBackup: Date.now() });
         setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+        // Not marked as backed up: the reminder stays until a whole copy is made.
+        if (!missing) return setSettings({ lastBackup: Date.now() });
+        return `Your copy is saved, but ${missing === 1 ? 'one photo' : `${missing} photos`} couldn’t be fetched. Try again on a steady connection.`;
       },
       'Couldn’t make your copy. Check your connection, then try again.',
     );
@@ -392,16 +460,121 @@ export function SettingsPage({
       },
       'Couldn’t erase just now. Nothing changed.',
     );
+  const leave = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const password = new FormData(e.currentTarget).get('password');
+    if (typeof password !== 'string' || !password) return;
+    void run(
+      'leave',
+      async () => {
+        unwrap(await api.account.remove(password));
+        // The server already ended the session; this clears the device and goes to sign-in.
+        await signOut();
+      },
+      'Couldn’t delete your account just now. Nothing changed.',
+    );
+  };
 
   return (
     <div className="page">
       <div className="settings">
-        <h1 className="title">Settings</h1>
-        <p className="sub">Only you can see what’s in here.</p>
+        {sub && (
+          <button
+            className="link sback"
+            type="button"
+            onClick={() => (history.state?.sub ? history.back() : openSettings())}
+          >
+            <Icon name="prev" />
+            Settings
+          </button>
+        )}
+        <h1 className="title">{sub ? SUBS[sub][0] : 'Settings'}</h1>
 
-        <Group title="Privacy">
+        {!sub && (
+          <>
+            <Group title="Help">
+          <Row title="Hard day?" about="A few good things you kept, one at a time.">
+            <button className="btn ghost" type="button" onClick={ask}>
+              See them
+            </button>
+          </Row>
+          <Row
+            title="Need to talk to someone?"
+            about="Real people on free, private lines. Your memories stay just as they are."
+          >
+            <button className="btn ghost" type="button" onClick={talk}>
+              Find help
+            </button>
+          </Row>
+            </Group>
+            {(
+              [
+                ['profile', 'appearance', 'privacy', 'comeback', ...(narrow ? [] : ['spaces']), 'data', 'bin', ...(phone ? ['phone'] : [])],
+                ['policy', 'terms'],
+              ] as SettingsSub[][]
+            ).map((list, i) => (
+              <Group key={i} title={i ? 'About Myraa' : 'Settings'}>
+                {list.map((k) => (
+                  <button key={k} className="row navrow" type="button" onClick={() => openSettings(k)}>
+                    <span className="grow">
+                      <b>{SUBS[k][0]}</b>
+                      <small>{SUBS[k][1]}</small>
+                    </span>
+                    <Icon name="next" />
+                  </button>
+                ))}
+              </Group>
+            ))}
+          </>
+        )}
+
+        {sub === 'profile' && (
+        <Group>
+          <Account />
+          {!DEVICE_ONLY && (
+            <Row title="Sign out" about="Everything stays safe in your account.">
+              <button
+                className="btn ghost"
+                type="button"
+                disabled={!!busy}
+                onClick={() => void run('out', signOut, 'Couldn’t sign out. Try again.')}
+              >
+                Sign out
+              </button>
+            </Row>
+          )}
+        </Group>
+        )}
+        {sub === 'profile' && (
+          <Group title="Your friend on Home" about="A small friend beside your memories, with a tip now and then.">
+            <Row title="Who sits on Home">
+              <div className="seg" role="group" aria-label="Your friend on Home">
+                {(
+                  [
+                    ['duck', 'Pip the duck'],
+                    ['penguin', 'Pebble the penguin'],
+                    ['none', 'No one'],
+                  ] as const
+                ).map(([k, label]) => (
+                  <button
+                    key={k}
+                    type="button"
+                    aria-pressed={k === 'none' ? !s.pip : s.pip && s.mascot === k}
+                    onClick={() => setSettings(k === 'none' ? { pip: false } : { pip: true, mascot: k })}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </Row>
+          </Group>
+        )}
+
+        {sub === 'privacy' && (
+        <Group>
           <Passcode />
           <Row
+            tap
             title="Discreet tab"
             about="Shows “Notes” as the tab’s name, in case someone sees your screen."
           >
@@ -411,116 +584,23 @@ export function SettingsPage({
               set={(discreet) => setSettings({ discreet })}
             />
           </Row>
-        </Group>
-
-        <Group
-          title="What can come back"
-          about="Memories only return when you allow it. Nothing is sent as a notification."
-        >
           <Row
-            title="“Remember this?” on Home"
-            about="Ten older memories that slide by slowly, and “Hard day? Ask for proof”. Pauses whenever you press pause."
-          >
-            <Switch
-              on={remember}
-              label="Remember this on Home"
-              set={(on) => setSettings({ remember: on })}
-            />
-          </Row>
-          <Row
-            title="Kept out of Moments"
+            title="Who can read this"
             about={
-              <>
-                <small>These stay in your collection but never come back on their own.</small>
-                {quiet.length ? (
-                  <ul className="held">
-                    {quiet.map((m) => (
-                      <li key={m.id}>
-                        <span>
-                          {gist(m)}
-                          <time>{stamp(m)}</time>
-                        </span>
-                        <button
-                          className="link"
-                          type="button"
-                          aria-label={`Let it back: ${gist(m)}`}
-                          onClick={() => void change(m.id, { quiet: false })}
-                        >
-                          Let it back
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <small> Nothing is held back right now.</small>
-                )}
-              </>
+              DEVICE_ONLY
+                ? 'What you write stays in this browser. Anyone who can open this browser can read it, so set a passcode if you share it.'
+                : 'Only your account can open your memories in Myraa. They aren’t end-to-end encrypted, so whoever runs Myraa’s server could technically read them.'
             }
           />
+          <Row
+            title="When you speak a memory"
+            about={`To write down what you say, your voice may go to your browser’s speech service${DEVICE_ONLY ? '' : ' or an outside AI service'}. Choose Voice while recording to keep only the recording.`}
+          />
         </Group>
-
-        {/* Phones edit spaces from the Spaces tab instead. */}
-        {!narrow && (
-          <Group title="Spaces & tags">
-            {spaces.map((x) => (
-              <div className="row" key={x.id}>
-                <div className="grow">
-                  <b style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <Dot c={x.color} />
-                    {x.name}
-                  </b>
-                  <div className="tokens">
-                    {spaceTags(x.id).map((t) => (
-                      <Tag key={t} t={t} />
-                    ))}
-                  </div>
-                </div>
-                <SpaceMenuButton s={x} className="link">
-                  Edit
-                </SpaceMenuButton>
-              </div>
-            ))}
-          </Group>
         )}
 
-        <Group title="Appearance">
-          <Row
-            title="Theme"
-            about="Day is warm paper. Night is a calm midnight blue. Auto follows your device."
-          >
-            <div className="seg" role="group" aria-label="Theme">
-              {(
-                [
-                  ['light', 'Day'],
-                  ['dark', 'Night'],
-                  ['system', 'Auto'],
-                ] satisfies [Settings['appearance'], string][]
-              ).map(([k, label]) => (
-                <button
-                  key={k}
-                  type="button"
-                  aria-pressed={s.appearance === k}
-                  onClick={() => {
-                    setSettings({ appearance: k });
-                    // The same on every device she signs in on.
-                    void api.settings.put({ appearance: k }).then((r) => {
-                      if (!r.ok) say('Changed here, but couldn’t save it to your account.');
-                    });
-                    // In the phone app, the status bar and the strip under the notch follow.
-                    sendToNative({ type: 'APPEARANCE_CHANGED', payload: { appearance: k } });
-                  }}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </Row>
-          <Row title="Pip on Home" about="The duck beside your memories, with a tip now and then.">
-            <Switch on={s.pip} label="Pip on Home" set={(pip) => setSettings({ pip })} />
-          </Row>
-        </Group>
-
-        <Group title="Your data">
+        {sub === 'data' && (
+        <Group>
           {DEVICE_ONLY && (
             <Row
               title="Saved only in this browser"
@@ -529,7 +609,11 @@ export function SettingsPage({
           )}
           <Row
             title="Download a copy"
-            about="A ZIP of every memory and original photo. You can open it without the app."
+            about={
+              mems.length === samples
+                ? 'Nothing of yours to download yet. Examples aren’t included.'
+                : 'A ZIP of every memory and original photo. You can open it without the app.'
+            }
           >
             <button
               className="btn ghost"
@@ -579,7 +663,22 @@ export function SettingsPage({
               onClick={() =>
                 void run(
                   'samples',
-                  samples ? removeSamples : addSamples,
+                  async () => {
+                    if (!samples) return addSamples();
+                    await removeSamples();
+                    say(
+                      'Examples removed.',
+                      <button
+                        className="chip"
+                        type="button"
+                        onClick={() =>
+                          void run('samples', addSamples, 'Couldn’t do that just now. Try again.')
+                        }
+                      >
+                        Undo
+                      </button>,
+                    );
+                  },
                   'Couldn’t do that just now. Try again.',
                 )
               }
@@ -615,30 +714,195 @@ export function SettingsPage({
               </button>
             )}
           </Row>
-        </Group>
-
-        <Group title="Recently deleted">
-          <RecentlyDeleted />
-        </Group>
-
-        <Group title={DEVICE_ONLY ? 'You' : 'Your account'}>
-          <Account />
           {!DEVICE_ONLY && (
-            <Row title="Sign out" about="Everything stays safe in your account.">
-              <button
-                className="btn ghost"
-                type="button"
-                disabled={!!busy}
-                onClick={() => void run('out', signOut, 'Couldn’t sign out. Try again.')}
-              >
-                Sign out
-              </button>
+            <Row
+              title={<span className="danger">Delete my account</span>}
+              about={
+                <>
+                  <small>
+                    {leaving
+                      ? 'Your account, memories and photos go for good. Enter your password to confirm.'
+                      : 'Removes your account and everything in it. Downloaded copies stay with you.'}
+                  </small>
+                  {leaving && (
+                    <form className="acctform" onSubmit={leave}>
+                      <input
+                        autoFocus
+                        className="minput"
+                        name="password"
+                        type="password"
+                        autoComplete="current-password"
+                        aria-label="Your password"
+                        placeholder="Your password"
+                      />
+                      <button className="btn ghost" type="button" onClick={() => setLeaving(false)}>
+                        Keep my account
+                      </button>
+                      <button className="link danger" type="submit" disabled={!!busy}>
+                        {busy === 'leave' ? 'Deleting…' : 'Delete for good'}
+                      </button>
+                    </form>
+                  )}
+                </>
+              }
+            >
+              {!leaving && (
+                <button className="link danger" type="button" onClick={() => setLeaving(true)}>
+                  Delete…
+                </button>
+              )}
             </Row>
           )}
         </Group>
+        )}
 
-        {phone === 'android' && (
-          <Group title="On your phone">
+        {sub === 'comeback' && (
+        <Group
+          about="Memories only return when you allow it. Nothing is sent as a notification."
+        >
+          <Row
+            tap
+            title="“Remember this?” on Home"
+            about="Up to ten older memories. They stay still until you press Play."
+          >
+            <Switch
+              on={remember}
+              label="Remember this on Home"
+              set={(on) => setSettings({ remember: on })}
+            />
+          </Row>
+          <Row
+            title="Only when I look"
+            about={
+              <>
+                <small>
+                  Everything with them stays in your collection, and stays out of Moments, “Remember
+                  this?” and hard days.
+                </small>
+                {quietWho.length > 0 && (
+                  <ul className="held">
+                    {quietWho.map(([kind, who, label]) => (
+                      <li key={`${kind} ${who}`}>
+                        <span>{label}</span>
+                        <button
+                          className="link"
+                          type="button"
+                          aria-label={`Let back: ${label}`}
+                          onClick={() => silence(kind, who, false)}
+                        >
+                          Let back
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </>
+            }
+          >
+            {(people.length > 0 || events.length > 0) && (
+              <button
+                className="btn ghost"
+                type="button"
+                aria-haspopup="listbox"
+                onClick={(e) => choose(e.currentTarget)}
+              >
+                Choose
+              </button>
+            )}
+          </Row>
+          <Row
+            title="Not shown again"
+            about={
+              <>
+                <small>These stay in your collection but never come back on their own.</small>
+                {quiet.length ? (
+                  <ul className="held">
+                    {quiet.map((m) => (
+                      <li key={m.id}>
+                        <span>
+                          {gist(m)}
+                          <time>{stamp(m)}</time>
+                        </span>
+                        <button
+                          className="link"
+                          type="button"
+                          aria-label={`Let it back: ${gist(m)}`}
+                          onClick={() => void change(m.id, { quiet: false })}
+                        >
+                          Let it back
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <small> None right now.</small>
+                )}
+              </>
+            }
+          />
+        </Group>
+        )}
+
+        {/* Phones edit spaces from the Spaces tab instead. */}
+        {sub === 'spaces' && !narrow && (
+          <Group>
+            {spaces.map((x) => (
+              <div className="row" key={x.id}>
+                <div className="grow">
+                  <b style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <Dot c={x.color} />
+                    {x.name}
+                  </b>
+                  <div className="tokens">
+                    {spaceTags(x.id).map((t) => (
+                      <Tag key={t} t={t} />
+                    ))}
+                  </div>
+                </div>
+                <SpaceMenuButton s={x} className="link">
+                  Edit
+                </SpaceMenuButton>
+              </div>
+            ))}
+          </Group>
+        )}
+
+        {sub === 'appearance' && (
+        <Group>
+          <Row
+            title="Theme"
+            about="Day is warm paper. Night is a calm midnight blue. Auto follows your device."
+          >
+            <div className="seg" role="group" aria-label="Theme">
+              {(
+                [
+                  ['light', 'Day'],
+                  ['dark', 'Night'],
+                  ['system', 'Auto'],
+                ] satisfies [Settings['appearance'], string][]
+              ).map(([k, label]) => (
+                <button
+                  key={k}
+                  type="button"
+                  aria-pressed={s.appearance === k}
+                  onClick={() =>
+                    // The same on every device she signs in on.
+                    void saveSetting({ appearance: k }).then((ok) => {
+                      if (!ok)
+                        say('Changed here, but couldn’t save it to your account.', null, 'warn');
+                    })
+                  }
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </Row>
+        </Group>
+        )}
+
+        {sub === 'phone' && phone === 'android' && (
+          <Group>
             <Row
               title="Get the Android app"
               about="Android may ask you to allow installs from this browser."
@@ -649,22 +913,15 @@ export function SettingsPage({
             </Row>
           </Group>
         )}
-        {phone === 'iphone' && (
-          <Group title="On your phone">
-            <Row title="Get Mira on your iPhone" about={IPHONE_STEPS} />
+        {sub === 'phone' && phone === 'iphone' && (
+          <Group>
+            <Row title="Get Myraa on your iPhone" about={IPHONE_STEPS} />
           </Group>
         )}
 
-        <Group title="Help">
-          <Row
-            title="Need to talk to someone?"
-            about="Free, private help lines, any time. Your memories stay just as they are."
-          >
-            <button className="btn ghost" type="button" onClick={talk}>
-              Find help
-            </button>
-          </Row>
-        </Group>
+        {sub === 'bin' && <RecentlyDeleted />}
+        {sub === 'policy' && <Policy />}
+        {sub === 'terms' && <Terms />}
       </div>
     </div>
   );

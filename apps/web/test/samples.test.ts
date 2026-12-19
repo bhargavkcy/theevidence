@@ -34,7 +34,10 @@ describe('example memories', () => {
       expect(MemorySchema.safeParse(m).success, s.body).toBe(true);
       expect(new Date(s.date).toISOString().slice(0, 10)).toBe(s.date);
       expect(s.date >= '2026-11-19' && s.date <= '2026-12-18', s.body).toBe(true);
-      expect(places.some((x) => x.id === m.spaceId), s.body).toBe(true);
+      expect(
+        places.some((x) => x.id === m.spaceId),
+        s.body,
+      ).toBe(true);
       if (m.kind === 'quote') expect(m.saidBy, s.body).toBeTruthy();
     }
   });
@@ -53,9 +56,9 @@ describe('example memories', () => {
     expect(first.map((x) => x.name)).toEqual([
       'Isha & Kabir',
       'From my kitchen',
-      'Kind Words',
+      'Kind words',
       'Giving back',
-      'I Got Through It',
+      'I got through it',
     ]);
     for (const x of first) expect(SpaceSchema.safeParse(x).success).toBe(true);
     const mine = { id: 'mine', name: 'Garden', color: 'moss', order: 0 };

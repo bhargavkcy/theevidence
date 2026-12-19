@@ -57,6 +57,16 @@ describe('auth', () => {
     expect(res.body.error.code).toBe(API_ERROR.emailTaken);
   });
 
+  it('signs up with only an email and a password, more than once', async () => {
+    for (const email of ['one@example.com', 'two@example.com']) {
+      const res = await request(ctx.app)
+        .post('/api/v1/auth/register')
+        .send({ email, password: PASSWORD });
+      expect(res.status).toBe(201);
+      expect(res.body.user).toMatchObject({ email, name: '', username: null });
+    }
+  });
+
   it('rejects a username that is taken, whatever its casing', async () => {
     await signedIn(ctx.app, 'alex@example.com', 'alex');
     const res = await register({ email: 'sam@example.com', username: 'ALEX' });
@@ -104,7 +114,9 @@ describe('auth', () => {
       updatedAt: now,
     });
     const login = () =>
-      request(ctx.app).post('/api/v1/auth/login').send({ email: 'old@example.com', password: PASSWORD });
+      request(ctx.app)
+        .post('/api/v1/auth/login')
+        .send({ email: 'old@example.com', password: PASSWORD });
     expect((await login()).status).toBe(200);
     const stored = (await ctx.db.users.findOne({ email: 'old@example.com' }))?.passwordHash;
     expect(stored?.split('$')[1]).toBe(String(2 ** 17));

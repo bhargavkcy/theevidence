@@ -107,13 +107,17 @@ describe('bridge protocol', () => {
     const jpeg = 'data:image/jpeg;base64,' + 'A'.repeat(100 * 1024);
 
     it('accepts a JPEG card larger than the normal cap', () => {
-      const r = parseWebToNative(msg({ dataUrl: jpeg, name: 'Mira 16 Dec 2026.jpg', action: 'share' }));
+      const r = parseWebToNative(
+        msg({ dataUrl: jpeg, name: 'Myraa 16 Dec 2026.jpg', action: 'share' }),
+      );
       expect(r.ok).toBe(true);
     });
 
     it('rejects other image types, paths in the name and oversized cards', () => {
-      const ok = { dataUrl: jpeg, name: 'Mira.jpg', action: 'save' };
-      expect(parseWebToNative(msg({ ...ok, dataUrl: 'data:text/html;base64,AAAA' })).ok).toBe(false);
+      const ok = { dataUrl: jpeg, name: 'Myraa.jpg', action: 'save' };
+      expect(parseWebToNative(msg({ ...ok, dataUrl: 'data:text/html;base64,AAAA' })).ok).toBe(
+        false,
+      );
       expect(parseWebToNative(msg({ ...ok, name: '../x.jpg' })).ok).toBe(false);
       expect(parseWebToNative(msg({ ...ok, name: 'a/b.jpg' })).ok).toBe(false);
       const huge = 'data:image/jpeg;base64,' + 'A'.repeat(MAX_IMAGE_BYTES + 10);

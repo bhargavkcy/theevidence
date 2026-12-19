@@ -40,7 +40,7 @@ export function fitWords(
   return { px, lines };
 }
 
-export const shareName = (m: Mem) => `Mira ${dateOf(m.when)}.jpg`;
+export const shareName = (m: Mem) => `Myraa ${dateOf(m.when)}.jpg`;
 
 const C = {
   paper: '#efeee9',
@@ -214,14 +214,14 @@ export async function drawCard(
   return jpeg(cv);
 }
 
-/** "Mira" in slate with its rounded square, right-aligned at x. */
+/** "Myraa" in slate with its rounded square, right-aligned at x. */
 function drawMark(g: CanvasRenderingContext2D, x: number, y: number, story: boolean) {
   g.textAlign = 'right';
   g.textBaseline = 'middle';
   g.fillStyle = C.mark;
   g.font = `600 ${story ? 34 : 30}px ${SANS}`;
-  g.fillText('Mira', x, y);
-  const mw = g.measureText('Mira').width;
+  g.fillText('Myraa', x, y);
+  const mw = g.measureText('Myraa').width;
   const sq = story ? 30 : 26;
   roundRect(g, x - mw - 12 - sq, y - sq / 2, sq, sq, 7);
   g.fill();

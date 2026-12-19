@@ -9,10 +9,12 @@ import { api } from '@/lib/api';
 import { takeUpgradeNote } from '@/lib/device-api';
 import { AskProof, Player, Talk } from './components/Cinema';
 import { Home } from './components/Home';
+import { FloatNav } from './components/Page';
 import { Icon, tint } from './components/Icons';
 import { Chapters, Journey } from './components/Journey';
 import { LockScreen } from './components/LockScreen';
-import { Favourites, Moments, PostPage, Search, SpaceChips, SpacePage } from './components/Pages';
+import { Favourites, Moments, PostPage, Search, SpacePage } from './components/Pages';
+import { spaceRows } from './components/lists';
 import { Pop } from './components/Pop';
 import { Modal } from './components/Reader';
 import { ShareSheet } from './components/ShareSheet';
@@ -23,7 +25,6 @@ import { forgetAllUrls } from './lib/blobUrl';
 import {
   EvidenceContext,
   live,
-  useEvidence,
   type Changes,
   type Dialog,
   type Evidence,
@@ -53,6 +54,8 @@ import {
   isoTime,
   NO_FILTER,
   passes,
+  pinnedFirst,
+  silence,
   spacesOf,
   toMem,
   topTags,
@@ -60,6 +63,7 @@ import {
   type Mem,
 } from './lib/memory';
 import { SAMPLES_SET } from './lib/sections';
+import { saveSetting } from './lib/account';
 import { getSettings, resetSettings, setSettings, useSettings } from './lib/settings';
 import { useStore } from './lib/store';
 
@@ -67,7 +71,7 @@ const NAMES = {
   home: 'Home',
   post: 'Post',
   moments: 'Moments',
-  journey: 'Your journey',
+  journey: 'Your story',
   chapters: 'Chapters',
   search: 'Search',
   settings: 'Settings',
@@ -80,7 +84,8 @@ const pageSpace = (v: View) => (v.startsWith('space:') ? v.slice(6) : null);
 function viewFromUrl(): View {
   if (location.pathname === ROUTES.search) return 'search';
   if (location.pathname === ROUTES.settings) return 'settings';
-  const v = decodeURIComponent(location.hash.slice(1));
+  // A settings page adds its own part: #settings/profile.
+  const v = decodeURIComponent(location.hash.slice(1)).split('/')[0] ?? '';
   return isPage(v) || v.startsWith('space:') ? (v as View) : 'home';
 }
 
@@ -89,41 +94,52 @@ interface Said {
   text: string;
   actions: ReactNode;
   key: number;
-  /** How long it stays when no one is pointing at it. */
-  ms?: number | undefined;
+  tone?: 'warn' | 'wait' | 'brief' | undefined;
 }
 
-/** A delete's Undo leaves after a second, unless she is pointing at it. */
-const GONE = 1000;
 const FAILED = 'Couldn’t save just now. Nothing changed.';
 const types = (e: DragEvent) => [...(e.dataTransfer?.types ?? [])];
 const at = (e: Event, sel: string) =>
   e.target instanceof Element ? e.target.closest<HTMLElement>(sel) : null;
 
+/** A plain message leaves by itself. One with something to press (Undo) stays ten seconds at
+ *  least, and then until she taps or scrolls elsewhere; never while she is on it. */
 function Toast({ said, hush }: { said: Said; hush: () => void }) {
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const ms = said.ms ?? (said.actions ? 9000 : 3500);
-  const start = useCallback(() => {
-    clearTimeout(timer.current);
-    timer.current = setTimeout(hush, ms);
-  }, [hush, ms]);
+  const box = useRef<HTMLDivElement>(null);
+  const [ripe, setRipe] = useState(false);
+  const { key, actions, tone } = said;
+  // A brief one (deleting) has Undo but leaves after five seconds; the bin keeps it anyway.
+  const stays = (!!actions && tone !== 'brief') || tone === 'wait';
   useEffect(() => {
-    start();
-    return () => clearTimeout(timer.current);
-  }, [start, said.key]);
-  const hold = () => clearTimeout(timer.current);
+    setRipe(false);
+    const t = setTimeout(() => setRipe(true), stays ? 10_000 : tone === 'warn' ? 7000 : tone === 'brief' ? 5000 : 4000);
+    return () => clearTimeout(t);
+  }, [key, stays, tone]);
+  useEffect(() => {
+    if (!ripe || tone === 'wait') return;
+    const free = () => !box.current?.matches(':hover, :focus-within');
+    if (!stays) {
+      if (free()) return hush();
+      const t = setInterval(() => free() && hush(), 500);
+      return () => clearInterval(t);
+    }
+    const away = (e: Event) => {
+      const t = e.target;
+      if (t instanceof Element && t.closest('.toast, .pop')) return;
+      if (e.type !== 'scroll' || free()) hush();
+    };
+    addEventListener('pointerdown', away);
+    addEventListener('scroll', away, { passive: true });
+    return () => {
+      removeEventListener('pointerdown', away);
+      removeEventListener('scroll', away);
+    };
+  }, [ripe, stays, tone, hush]);
   return (
-    // Undo waits for as long as she is pointing at it (a mouse: a tap never leaves).
-    <div
-      className="toast"
-      onPointerEnter={(e) => e.pointerType === 'mouse' && hold()}
-      onPointerLeave={(e) => e.pointerType === 'mouse' && start()}
-      onFocus={hold}
-      onBlur={start}
-    >
-      <Icon name="check" />
+    <div ref={box} className="toast">
+      <Icon name={tone === 'brief' || !tone ? 'check' : tone} />
       <span>{said.text}</span>
-      {said.actions}
+      {actions}
     </div>
   );
 }
@@ -138,7 +154,7 @@ export default function App({ initialOverlay = null }: AppProps) {
   const { memories, events, ready, loadError, create, update, refresh, removeSamples, setSpaces } =
     store;
   const settings = useSettings();
-  const sideHidden = settings.sideHidden;
+  const { sideHidden, silencedPeople, silencedEvents } = settings;
   const [locked, setLocked] = useState(!!settings.lockHash);
   const [welcome, setWelcome] = useState<boolean | null>(null);
   const [view, setView] = useState<View>(viewFromUrl);
@@ -174,7 +190,7 @@ export default function App({ initialOverlay = null }: AppProps) {
     });
     // Day or night follows her account; the passcode and the sidebar stay with this device.
     void api.settings.get().then((r) => {
-      if (here && r.ok) setSettings({ appearance: r.data.appearance });
+      if (here && r.ok) setSettings(r.data);
     });
     return () => {
       here = false;
@@ -185,7 +201,8 @@ export default function App({ initialOverlay = null }: AppProps) {
   // With no backend the site is a showcase: the first visit opens with the examples in it.
   const showExamples =
     DEVICE_ONLY &&
-    (!settings.examples || (settings.examplesSet < SAMPLES_SET && memories.some((m) => m.isExample)));
+    (!settings.examples ||
+      (settings.examplesSet < SAMPLES_SET && memories.some((m) => m.isExample)));
   useEffect(() => {
     if (!loaded || welcome !== null) return;
     const samples = new URL(location.href).searchParams.get('samples') === '1';
@@ -193,11 +210,15 @@ export default function App({ initialOverlay = null }: AppProps) {
   }, [loaded, welcome, settings.onboarded, memories.length, showExamples]);
 
   /* ---------- What is kept ---------- */
-  const spaces = useMemo(() => spacesOf(store.spaces), [store.spaces]);
-  const mems = useMemo(
-    () => memories.filter((m) => m.id !== posting).map((m) => toMem(m, spaces, events)),
-    [memories, posting, spaces, events],
-  );
+  // Pinned spaces come first, in the order she pinned them.
+  const pins = settings.pinnedSpaces;
+  const spaces = useMemo(() => pinnedFirst(spacesOf(store.spaces), pins), [store.spaces, pins]);
+  const mems = useMemo(() => {
+    const hushed = events.filter((e) => silencedEvents.includes(e.id));
+    return memories
+      .filter((m) => m.id !== posting)
+      .map((m) => silence(toMem(m, spaces, events), silencedPeople, hushed));
+  }, [memories, posting, spaces, events, silencedPeople, silencedEvents]);
   const byId = useMemo(() => new Map(mems.map((m) => [m.id, m])), [mems]);
   const people = useMemo(() => {
     const count = new Map<string, number>();
@@ -206,8 +227,8 @@ export default function App({ initialOverlay = null }: AppProps) {
   }, [mems]);
 
   const say = useCallback(
-    (text: string, actions: ReactNode = null, ms?: number) =>
-      setSaid({ text, actions, key: Date.now(), ms }),
+    (text: string, actions: ReactNode = null, tone?: Said['tone']) =>
+      setSaid({ text, actions, key: Date.now(), tone }),
     [],
   );
   const hush = useCallback(() => setSaid(null), []);
@@ -220,6 +241,8 @@ export default function App({ initialOverlay = null }: AppProps) {
             n === 1
               ? '1 older memory couldn’t be opened. It’s kept safely on this device.'
               : `${n} older memories couldn’t be opened. They’re kept safely on this device.`,
+            null,
+            'warn',
           );
       })
       .catch(() => undefined);
@@ -369,7 +392,7 @@ export default function App({ initialOverlay = null }: AppProps) {
     clearPosted(d, pageSpace(on));
     setFilter(NO_FILTER);
     setFresh(id);
-    if (kept.warning) say(kept.warning);
+    if (kept.warning) say(kept.warning, null, 'warn');
     else if (on !== 'post' && !welcome) {
       if (d.when)
         say(
@@ -380,12 +403,34 @@ export default function App({ initialOverlay = null }: AppProps) {
         say(`Posted in ${spaces.find((x) => x.id === d.space)?.name ?? 'its space'}.`);
       else
         say(
-          'Posted. Add it to a space?',
-          <>
-            <PostedChips id={id} />
-            {chip('Not now', () => undefined)}
-          </>,
+          'Posted.',
+          <button
+            className="chip"
+            type="button"
+            aria-haspopup="listbox"
+            onClick={(e) =>
+              setPopSpec({
+                anchor: e.currentTarget,
+                id: 'posted',
+                label: 'Add to a space',
+                rows: () =>
+                  spaceRows(null, (to) => {
+                    hush();
+                    live.current?.move(id, to);
+                  }),
+              })
+            }
+          >
+            Add to a space
+          </button>,
         );
+      // Posted from further down the page: bring the new card into view.
+      requestAnimationFrame(() => {
+        const card = document.querySelector(`#view [data-mem="${id}"]`);
+        const r = card?.getBoundingClientRect();
+        if (r && (r.bottom < 80 || r.top > innerHeight - 80))
+          card?.scrollIntoView({ block: 'center', behavior: 'instant' });
+      });
     }
     return { ok: true, id };
   };
@@ -413,6 +458,8 @@ export default function App({ initialOverlay = null }: AppProps) {
       saved === 'conflict'
         ? 'This memory was changed on another device, so that version is here now. Your last change wasn’t saved.'
         : FAILED,
+      null,
+      'warn',
     );
     return false;
   };
@@ -434,49 +481,71 @@ export default function App({ initialOverlay = null }: AppProps) {
     );
     void change(id, { quiet: true });
   };
-  /** A person or a chapter kept out: every memory with them, at once, with one Undo. */
-  const quietenAll = (ids: string[], what: string) => {
-    const now = ids.filter((id) => byId.get(id)?.quiet === false);
-    if (!now.length) return;
+  const hushWho = (kind: 'people' | 'events', who: string, on: boolean) => {
+    const key = kind === 'people' ? 'silencedPeople' : 'silencedEvents';
+    const set = (to: boolean) => {
+      const rest = getSettings()[key].filter((x) => x !== who);
+      void saveSetting({ [key]: to ? [...rest, who] : rest }).then((ok) => {
+        if (!ok) say('Changed here, but couldn’t save it to your account.', null, 'warn');
+      });
+    };
+    set(on);
+    const what =
+      kind === 'people' ? `with ${who}` : `from ${store.findEvent(who)?.name ?? 'there'}`;
     say(
-      `Memories ${what} won’t come back on their own. You can still find them.`,
-      chip('Undo', () => now.forEach((id) => void live.current?.change(id, { quiet: false }))),
+      on
+        ? `Memories ${what} won’t come back on their own. You can still find them.`
+        : `Memories ${what} can come back again.`,
+      chip('Undo', () => set(!on)),
     );
-    now.forEach((id) => void change(id, { quiet: true }));
   };
   const remove = async (id: string) => {
+    const cards = [...document.querySelectorAll<HTMLElement>('#view [data-mem]')].map(
+      (c) => c.dataset.mem,
+    );
+    const at = cards.indexOf(id);
+    const next = cards[at + 1] ?? cards[at - 1];
     try {
       const undo = await store.remove(id);
       if (!undo) return;
+      // The keyboard moves on to the next card rather than back to the top.
+      requestAnimationFrame(() => {
+        if (next && document.activeElement === document.body)
+          document
+            .querySelector<HTMLElement>(`#view [data-mem="${next}"] .open`)
+            ?.focus({ preventScroll: true });
+      });
       say(
-        'Deleted.',
+        'Moved to the bin. It stays there for 30 days.',
         chip('Undo', () => {
-          undo().catch(() => say('Couldn’t undo just now. Check your connection, then try again.'));
+          undo().catch(() =>
+            say('Couldn’t undo just now. Check your connection, then try again.', null, 'warn'),
+          );
         }),
-        GONE,
+        'brief',
       );
     } catch {
-      say('Couldn’t delete just now. Nothing changed.');
+      say('Couldn’t delete just now. Nothing changed.', null, 'warn');
     }
   };
   /** The starting spaces are written down the first time she changes any of them. */
   const saveSpaces = (f: Parameters<typeof setSpaces>[0]) =>
     void setSpaces(f).then((ok) => {
-      if (!ok) say(FAILED);
+      if (!ok) say(FAILED, null, 'warn');
     });
   const saveEvent = (e: Parameters<typeof store.saveEvent>[0]) =>
     void store.saveEvent(e).then((ok) => {
-      if (!ok) say(FAILED);
+      if (!ok) say(FAILED, null, 'warn');
     });
 
   const addFiles = (files: File[]) => {
     const photos = files.filter((f) => f.type.startsWith('image/'));
     if (!photos.length) {
-      if (files.length) say('Only photos can be added.');
+      if (files.length) say('Only photos can be added.', null, 'warn');
       return;
     }
     if (getDraft().photos.length + photos.length > 50) {
-      say('A memory can hold up to 50 photos.');
+      say('A memory can hold up to 50 photos.', null, 'warn');
       return;
     }
     const first = !getDraft().photos.length;
@@ -485,7 +554,7 @@ export default function App({ initialOverlay = null }: AppProps) {
     shrinking.current = Promise.all([shrinking.current, fitting])
       .then(([, fitted]) => {
         const ok = fitted.filter((f): f is File => f !== null);
-        if (ok.length < photos.length) say(PHOTO_TOO_BIG);
+        if (ok.length < photos.length) say(PHOTO_TOO_BIG, null, 'warn');
         if (ok.length)
           setDraft({
             photos: [
@@ -494,7 +563,7 @@ export default function App({ initialOverlay = null }: AppProps) {
             ],
           });
       })
-      .catch(() => say(PHOTO_TOO_BIG));
+      .catch(() => say(PHOTO_TOO_BIG, null, 'warn'));
     // The first photo's own date fills the day she hasn't set. A photo that doesn't say leaves it at now.
     const [lead] = photos;
     if (first && lead && !getDraft().when)
@@ -555,7 +624,7 @@ export default function App({ initialOverlay = null }: AppProps) {
     change,
     move,
     quieten,
-    quietenAll,
+    silence: hushWho,
     remove: (id) => void remove(id),
     saveSpace: (id, patch) =>
       saveSpaces((list) => list.map((s) => (s.id === id ? { ...s, ...patch } : s))),
@@ -579,11 +648,10 @@ export default function App({ initialOverlay = null }: AppProps) {
             rest.splice(at < 0 ? rest.length : at, 0, it);
             return rest;
           }).then((ok) => {
-            if (!ok) say(FAILED);
+            if (!ok) say(FAILED, null, 'warn');
             else held.forEach((m) => void live.current?.change(m, { space: id }));
           });
         }),
-        GONE,
       );
     },
     moveSpace: (id, before) =>
@@ -595,15 +663,14 @@ export default function App({ initialOverlay = null }: AppProps) {
         return at < 0 ? [...rest, it] : [...rest.slice(0, at), it, ...rest.slice(at)];
       }),
     newSpace: () => {
+      setPopSpec(null);
+      setDialog({ kind: 'space' });
+    },
+    addSpace: (called, color) => {
       const id = `s${uid()}`;
-      saveSpaces((list) => [...list, { id, name: 'New space', color: 'sky', order: list.length }]);
-      // On a phone its name is edited in the sheet that is already open.
-      if (!places) go(`space:${id}`);
-      requestAnimationFrame(() =>
-        [...document.querySelectorAll<HTMLElement>(`[data-space-menu="${id}"]`)]
-          .find((b) => b.offsetParent)
-          ?.click(),
-      );
+      // A new space goes to the top, under any she pinned.
+      saveSpaces((list) => [{ id, name: called, color, order: 0 }, ...list]);
+      go(`space:${id}`);
     },
     saveEvent,
     removeEvent: (id) => {
@@ -611,7 +678,7 @@ export default function App({ initialOverlay = null }: AppProps) {
       const e = events.find((x) => x.id === id);
       if (!e) return;
       void store.removeEvent(id).then((ok) => {
-        if (!ok) say(FAILED);
+        if (!ok) say(FAILED, null, 'warn');
       });
       if (getDraft().ev === id)
         setDraft({ ev: null, ...(getDraft().when?.by === id ? { when: null } : {}) });
@@ -666,7 +733,7 @@ export default function App({ initialOverlay = null }: AppProps) {
 
   const title = isPage(page) ? NAMES[page] : (here?.name ?? 'Home');
   useEffect(() => {
-    const want = settings.discreet || locked ? 'Notes' : `${title} · Mira`;
+    const want = settings.discreet || locked ? 'Notes' : `${title} · Myraa`;
     const put = () => {
       if (document.title !== want) document.title = want;
     };
@@ -841,7 +908,7 @@ export default function App({ initialOverlay = null }: AppProps) {
   const addSamples = useCallback(async () => {
     if (samplesBusy.current) return;
     samplesBusy.current = true;
-    say('Adding examples…');
+    say('Adding examples…', null, 'wait');
     try {
       // Loaded only when asked for, so the examples stay out of everyone else's download.
       const { loadSamples } = await import('./lib/samples');
@@ -865,7 +932,7 @@ export default function App({ initialOverlay = null }: AppProps) {
     history.replaceState(null, '', url.toString());
     if (showExamples || (samples && !memories.some((m) => m.isExample))) {
       setSettings({ onboarded: true });
-      addSamples().catch((e: Error) => say(e.message));
+      addSamples().catch((e: Error) => say(e.message, null, 'warn'));
     }
     // Android share target: the service worker cached the photos; bring them into the post box.
     void (async () => {
@@ -919,7 +986,7 @@ export default function App({ initialOverlay = null }: AppProps) {
     const r = await api.auth.logout();
     if (!r.ok) {
       // Still signed in: this device keeps its settings (and its passcode) exactly as they are.
-      say('Couldn’t sign out. Check your connection, then try again.');
+      say('Couldn’t sign out. Check your connection, then try again.', null, 'warn');
       return;
     }
     forgetThisPerson();
@@ -929,12 +996,12 @@ export default function App({ initialOverlay = null }: AppProps) {
   };
 
   /* ---------- On screen ---------- */
-  if (locked && settings.lockHash) return <LockScreen onUnlock={() => setLocked(false)} />;
+  if (locked && settings.lockHash) return <LockScreen onUnlock={() => setLocked(false)} signOut={signOut} />;
   if (loadError)
     return (
       <div className="first">
         <div className="stage">
-          <h1>Mira couldn’t open your memories just now.</h1>
+          <h1>Myraa couldn’t open your memories just now.</h1>
           <p>{loadError}</p>
           <p>
             Everything you’ve kept is still safe in {DEVICE_ONLY ? 'this browser' : 'your account'}.
@@ -950,6 +1017,7 @@ export default function App({ initialOverlay = null }: AppProps) {
   const layers = (
     <>
       {popSpec && <Pop key={popSpec.id} spec={popSpec} onClose={closePop} />}
+      <FloatNav />
       <div role="status" aria-live="polite">
         {said && <Toast said={said} hush={hush} />}
       </div>
@@ -1042,9 +1110,4 @@ function forgetThisPerson() {
   resetSettings();
   forgetAllUrls();
   forgetDraft();
-}
-
-function PostedChips({ id }: { id: string }) {
-  const m = useEvidence().mem(id);
-  return m ? <SpaceChips m={m} /> : null;
 }

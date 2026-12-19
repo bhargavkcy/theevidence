@@ -2,6 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_SPACES, type Memory, type MemoryEvent } from '@evidence/core';
 import {
   bucket,
+  daily,
+  pinnedFirst,
+  recentNames,
+  proofPicks,
+  readMs,
+  silence,
+  weekMonth,
   heldWeeks,
   sameWeek,
   weekKey,
@@ -154,5 +161,73 @@ describe('a page filter', () => {
     expect(has.tags).toEqual(['home', 'work', 'gone']);
     expect(has.kinds).toEqual([]);
     expect(has.fav).toBe(false);
+  });
+});
+
+describe('the design review rules', () => {
+  it('starts weeks on Monday', () => {
+    // Wed 16 Dec 2026: Monday 14 Dec is this week, Sunday 13 Dec is last week.
+    const now = new Date(2026, 11, 16, 10);
+    expect(bucket(new Date(2026, 11, 14), now)).toBe('Earlier this week');
+    expect(bucket(new Date(2026, 11, 13), now)).toBe('Last week');
+    // A week from Mon 30 Dec 2024 is filed under the month holding its Thursday: January.
+    expect(weekMonth(new Date(2024, 11, 30))).toBe(weekMonth(new Date(2025, 0, 6)));
+  });
+
+  it('gives a short memory 8 seconds and a long one more', () => {
+    expect(readMs(mem(memory({ text: 'Tea' })))).toBe(8000);
+    expect(readMs(mem(memory({ text: Array(20).fill('word').join(' ') })))).toBe(11000);
+  });
+
+  it('keeps a silenced person or chapter from coming back, without hiding it', () => {
+    const m = mem(memory({ people: ['Ravi'], date: '2026-05-03' }), [trip]);
+    expect(silence(m, ['Ravi'], [])).toMatchObject({ back: false, silenced: true });
+    expect(silence(m, [], [trip])).toMatchObject({ back: false, silenced: true });
+    expect(silence(m, ['Isha'], [])).toBe(m);
+  });
+
+  it('picks only her own memories that may come back, unseen ones first', () => {
+    const own = mem(memory({ id: 'own' }));
+    const seen = mem(memory({ id: 'seen' }));
+    const example = mem(memory({ id: 'ex', isExample: true }));
+    const quiet = mem(memory({ id: 'q', isQuiet: true }));
+    const picks = proofPicks([seen, example, quiet, own], new Set(['seen']), () => 0.5);
+    expect(picks.map((m) => m.id)).toEqual(['own', 'seen']);
+  });
+});
+
+describe('filtering by date', () => {
+  it('keeps one day, or a stretch, and nothing outside it', () => {
+    const on = (date: string) => mem(memory({ date }));
+    const day = { ...NO_FILTER, from: '2026-06-02', to: '2026-06-02' };
+    expect(passes(on('2026-06-02'), day, [])).toBe(true);
+    expect(passes(on('2026-06-01'), day, [])).toBe(false);
+    const stretch = { ...NO_FILTER, from: '2026-06-01', to: '2026-06-03' };
+    expect(passes(on('2026-06-03'), stretch, [])).toBe(true);
+    expect(passes(on('2026-06-04'), stretch, [])).toBe(false);
+  });
+});
+
+describe('daily and recent names', () => {
+  it('keeps the same pick all day and changes it the next day', () => {
+    expect(daily('a', 'Sat Dec 19 2026')).toBe(daily('a', 'Sat Dec 19 2026'));
+    expect(daily('a', 'Sat Dec 19 2026')).not.toBe(daily('a', 'Sun Dec 20 2026'));
+    expect(daily('a')).toBeGreaterThanOrEqual(0);
+    expect(daily('a')).toBeLessThan(1);
+  });
+  it('lists people from the newest memories first, once each', () => {
+    const list = [
+      mem(memory({ id: '1', date: '2026-06-01', people: ['Amma', 'Rohan'] })),
+      mem(memory({ id: '2', date: '2026-06-09', people: ['Isha', 'Amma'] })),
+    ];
+    expect(recentNames(list, (m) => m.people)).toEqual(['Isha', 'Amma', 'Rohan']);
+  });
+});
+
+describe('pinned spaces', () => {
+  it('puts pins first in pin order, keeps the rest, ignores pins of deleted spaces', () => {
+    const all = [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }];
+    expect(pinnedFirst(all, ['c', 'gone', 'a']).map((s) => s.id)).toEqual(['c', 'a', 'b', 'd']);
+    expect(pinnedFirst(all, []).map((s) => s.id)).toEqual(['a', 'b', 'c', 'd']);
   });
 });

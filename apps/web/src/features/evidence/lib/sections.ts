@@ -40,7 +40,7 @@ const BUILT_IN: Record<string, { prompt: string; tags: string[] }> = {
 /** The examples' events carry this at the start of their id. */
 export const EXAMPLE_EVENT = 'example-';
 /** Raise when the examples change: an older set still in place is swapped once. */
-export const SAMPLES_SET = 5;
+export const SAMPLES_SET = 6;
 
 /** A space's prompt and starting tags. */
 export const builtIn = (id: string) =>

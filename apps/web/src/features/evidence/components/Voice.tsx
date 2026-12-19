@@ -41,21 +41,26 @@ export function VoiceTool({ after }: { after?: () => void }) {
   const keepVoice = (r: Recording, why?: string) => {
     setDraft({ voice: { blob: r.blob, ms: r.ms, url: URL.createObjectURL(r.blob) } });
     setState({ at: 'idle' });
-    say(why ?? 'Your voice note is ready to post.');
+    say(why ?? 'Your voice note is ready to post.', null, why ? 'warn' : undefined);
     after?.();
   };
 
   const start = async () => {
-    if (!canRecord()) return say('This browser can’t record. Try Safari or Chrome.');
+    if (!canRecord()) return say('This browser can’t record. Try Safari or Chrome.', null, 'warn');
     try {
       const rec = await startRecording();
       // The on-device model downloads once; begin while she speaks so it is ready when she stops.
       if (DEVICE_ONLY && mode === 'text') warmUp();
       setMs(0);
+      if (mode === 'voice') rec.onlyVoice();
       live.current = rec;
       setState({ at: 'on', rec });
     } catch {
-      say('Mira can’t hear you. Allow the microphone, then try again.');
+      say(
+        'Myraa can’t hear you. Allow the microphone for this site in your browser’s settings, then tap Speak again.',
+        null,
+        'warn',
+      );
     }
   };
 
@@ -104,14 +109,9 @@ export function VoiceTool({ after }: { after?: () => void }) {
 
   if (state.at === 'idle')
     return (
-      <button
-        className="tool mic"
-        type="button"
-        aria-label="Record your voice"
-        title="Record your voice"
-        onClick={() => void start()}
-      >
+      <button className="tool mic" type="button" onClick={() => void start()}>
         <Icon name="mic" />
+        <span>Speak</span>
       </button>
     );
 
@@ -170,7 +170,10 @@ export function VoiceTool({ after }: { after?: () => void }) {
           type="button"
           aria-pressed={mode === 'voice'}
           title="Save as voice"
-          onClick={() => setMode('voice')}
+          onClick={() => {
+            rec.onlyVoice();
+            setMode('voice');
+          }}
         >
           Voice
         </button>
@@ -193,6 +196,12 @@ export function VoiceTool({ after }: { after?: () => void }) {
         <Icon name="check" />
         Done
       </button>
+      {/* Said before anything is sent, with Voice as the way to avoid it. */}
+      <p className="vnote">
+        {mode === 'voice'
+          ? 'Your recording is kept as it is.'
+          : `To write it down, your voice may go to your browser’s speech service${DEVICE_ONLY ? '' : ' or an outside AI service'}.`}
+      </p>
     </div>
   );
 }

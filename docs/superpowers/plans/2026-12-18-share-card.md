@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Any memory can be shared as a keepsake-postcard picture, downloaded or sent through the device's share menu, in the browser, on a laptop and in the Mira app.
+**Goal:** Any memory can be shared as a keepsake-postcard picture, downloaded or sent through the device's share menu, in the browser, on a laptop and in the Myraa app.
 
 **Architecture:** The postcard is drawn on a canvas in the page (`lib/shareCard.ts`) and handed to one of three routes (`lib/sharing.ts`): the Web Share API, a download link, or a new `SHARE_IMAGE` bridge message that the Expo app turns into the native share sheet or a save to Photos. One `ShareSheet` component is opened by `share(id)` from three entry points.
 
@@ -13,8 +13,8 @@
 - Spec: `docs/superpowers/specs/2026-12-18-share-card-design.md` (approved 18 Dec 2026).
 - Look A, "Keepsake postcard". Story 1080×1920 (default), Square 1080×1080. JPEG quality 0.92.
 - Date line uses `stamp(m)` (`16 Dec 2026 · 6:12 PM`, date only without a time, never 24-hour).
-- Nothing on the card but photo, words, who said it (switchable, on by default), date and time, the Mira mark.
-- File name `Mira 16 Dec 2026.jpg`.
+- Nothing on the card but photo, words, who said it (switchable, on by default), date and time, the Myraa mark.
+- File name `Myraa 16 Dec 2026.jpg`.
 - Bridge: every existing message stays capped at 16 KB; only `SHARE_IMAGE` may reach 4 MB, JPEG data URL only, name ≤ 80 chars without `/` or `\`.
 - Phone controls 44px, laptop 40px. Every change goes into `apps/web` and `docs/design/preview.html`; DESIGN.md updated.
 - Run `pnpm --filter @evidence/web typecheck`, `lint`, `test` after each task.
@@ -30,7 +30,7 @@
 **Interfaces:**
 - Produces: `type CardShape = 'story' | 'square'`; `wrapLines(measure: (s: string) => number, text: string, width: number): string[]`; `fitWords(measure: (s: string, px: number) => number, text: string, width: number, maxLines: (px: number) => number, sizes: number[]): { px: number; lines: string[] }`; `shareName(m: Mem): string`; `drawCard(m: Mem, o: { shape: CardShape; showWho: boolean }): Promise<Blob>`.
 
-- [ ] Step 1: tests: `wrapLines` breaks only at spaces and no line exceeds the width (a single over-long word stays whole on its own line); `fitWords` returns the largest size whose lines fit, and only at the smallest size cuts the last line with "…"; `shareName` gives `Mira 16 Dec 2026.jpg`.
+- [ ] Step 1: tests: `wrapLines` breaks only at spaces and no line exceeds the width (a single over-long word stays whole on its own line); `fitWords` returns the largest size whose lines fit, and only at the smallest size cuts the last line with "…"; `shareName` gives `Myraa 16 Dec 2026.jpg`.
 - [ ] Step 2: run `pnpm --filter @evidence/web test` → fails (module missing).
 - [ ] Step 3: implement the helpers and `drawCard` (canvas; `document.fonts.load` for Gambetta 500 and Figtree 400/600 first; photo from `loadUrl(id, 'original')`, cover-cropped 4:3; missing photo is drawn without; `canvas.toBlob('image/jpeg', 0.92)`).
 - [ ] Step 4: tests pass; typecheck, lint.

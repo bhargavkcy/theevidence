@@ -8,8 +8,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { APP_CONFIG, ROUTES } from '@evidence/config';
-import { plainMessage } from '@evidence/api-client';
-import { API_ERROR } from '@evidence/constants';
 import { ANDROID_APK_URL, IPHONE_STEPS, phoneApp } from '@/lib/android-app';
 import { api } from '@/lib/api';
 import { fieldErrors, type AuthField, type FieldErrors } from '../../lib/field-errors';
@@ -39,8 +37,8 @@ const COPY: Record<
     switchHref: ROUTES.register,
   },
   register: {
-    title: 'Start keeping what matters.',
-    sub: 'A private place for the good things — for the days you forget.',
+    title: 'Keep the good things.',
+    sub: 'A private place for the good things, for the days you forget them.',
     submit: 'Create account',
     busy: 'Creating…',
     switchText: 'Already have an account?',
@@ -49,7 +47,7 @@ const COPY: Record<
   },
 };
 
-const FIELD_ORDER: readonly AuthField[] = ['name', 'username', 'email', 'password'];
+const FIELD_ORDER: readonly AuthField[] = ['email', 'password'];
 
 function readField(form: FormData, name: string): string {
   const value = form.get(name);
@@ -62,6 +60,8 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
   const [error, setError] = useState<string | null>(null);
   const [fields, setFields] = useState<FieldErrors>({});
   // Decided after load: the server can't see the device, and both renders must match.
+  const [shown, setShown] = useState(false);
+  const [forgot, setForgot] = useState(false);
   const [phone, setPhone] = useState<ReturnType<typeof phoneApp>>(null);
   useEffect(() => setPhone(phoneApp()), []);
 
@@ -84,8 +84,6 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
     if (busy) return; // a second click while waiting must not send twice
     const form = new FormData(event.currentTarget);
     const values = {
-      name: readField(form, 'name'),
-      username: readField(form, 'username'),
       email: readField(form, 'email'),
       password: readField(form, 'password'),
     };
@@ -99,14 +97,10 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
       return;
     }
     setBusy(true);
-    const { email, password, name, username } = values;
     const result =
-      mode === 'login'
-        ? await api.auth.login({ email, password })
-        : await api.auth.register({ email, password, name, username });
+      mode === 'login' ? await api.auth.login(values) : await api.auth.register(values);
     if (!result.ok) {
-      if (result.code === API_ERROR.usernameTaken) setFields({ username: plainMessage(result) });
-      else setError(result.message);
+      setError(result.message);
       setBusy(false);
       return;
     }
@@ -116,47 +110,27 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
 
   return (
     <main className="auth-form">
-      <section className="auth-form__brand" aria-hidden="true">
+      <section className="auth-form__brand">
         <p className="auth-form__mark">{APP_CONFIG.name}</p>
-        <p className="auth-form__line">{APP_CONFIG.reassurance}</p>
+        <p className="auth-form__line">Keep the good things. Have them back on the hard days.</p>
+        <figure className="auth-form__sample">
+          <figcaption>
+            17 Dec 2026 <span>Example</span>
+          </figcaption>
+          <blockquote>“You explained it so calmly that I stopped being scared.”</blockquote>
+          <p>— Isha</p>
+        </figure>
+        <ul className="auth-form__facts">
+          <li>Keep kind words, small wins, photos and people.</li>
+          <li>No feed, no followers, no streaks.</li>
+          <li>Download everything, or erase it, whenever you like.</li>
+        </ul>
       </section>
 
       <form className="auth-form__card" onSubmit={onSubmit} noValidate>
         <h1 className="auth-form__title">{copy.title}</h1>
         <p className="auth-form__sub">{copy.sub}</p>
 
-        {mode === 'register' && (
-          <>
-            <label className="auth-form__field">
-              <span className="auth-form__label">What should we call you?</span>
-              <input
-                className="auth-form__input"
-                name="name"
-                autoComplete="given-name"
-                required
-                maxLength={80}
-                onChange={clear('name')}
-                {...invalid('name')}
-              />
-              {fieldMessage('name')}
-            </label>
-            <label className="auth-form__field">
-              <span className="auth-form__label">Pick a username</span>
-              <input
-                className="auth-form__input"
-                name="username"
-                autoComplete="username"
-                autoCapitalize="none"
-                spellCheck={false}
-                required
-                maxLength={30}
-                onChange={clear('username')}
-                {...invalid('username')}
-              />
-              {fieldMessage('username')}
-            </label>
-          </>
-        )}
         <label className="auth-form__field">
           <span className="auth-form__label">Email</span>
           <input
@@ -170,20 +144,60 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
           />
           {fieldMessage('email')}
         </label>
-        <label className="auth-form__field">
-          <span className="auth-form__label">Password</span>
-          <input
-            className="auth-form__input"
-            name="password"
-            type="password"
-            autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-            minLength={mode === 'register' ? 8 : undefined}
-            required
-            onChange={clear('password')}
-            {...invalid('password')}
-          />
-          {fieldMessage('password')}
-        </label>
+        <div className="auth-form__field">
+          <span className="auth-form__row">
+            <label className="auth-form__label" htmlFor="auth-password">
+              Password
+            </label>
+            {mode === 'login' && (
+              <button
+                className="auth-form__text"
+                type="button"
+                aria-expanded={forgot}
+                onClick={() => setForgot(!forgot)}
+              >
+                Forgot password?
+              </button>
+            )}
+          </span>
+          {forgot && (
+            // shortcut: no reset until an email sender is set up; then this asks for her email.
+            <p className="auth-form__note" role="status">
+              Myraa can’t send reset emails yet. Your memories are safe. Try the password saved in
+              your browser or phone, or use a device where you’re still signed in.
+            </p>
+          )}
+          <span className="auth-form__secret">
+            <input
+              id="auth-password"
+              className="auth-form__input"
+              name="password"
+              type={shown ? 'text' : 'password'}
+              autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+              minLength={mode === 'register' ? 8 : undefined}
+              required
+              onChange={clear('password')}
+              {...invalid('password')}
+              {...(mode === 'register' && !fields.password
+                ? { 'aria-describedby': 'auth-password-hint' }
+                : {})}
+            />
+            <button
+              className="auth-form__text"
+              type="button"
+              aria-label={shown ? 'Hide password' : 'Show password'}
+              onClick={() => setShown(!shown)}
+            >
+              {shown ? 'Hide' : 'Show'}
+            </button>
+          </span>
+          {fieldMessage('password') ??
+            (mode === 'register' && (
+              <small className="auth-form__hint" id="auth-password-hint">
+                At least 8 characters
+              </small>
+            ))}
+        </div>
 
         <p className="auth-form__error" role="alert" aria-live="polite">
           {error}
@@ -192,6 +206,12 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
         <button className="btn primary auth-form__submit" type="submit" disabled={busy}>
           {busy ? copy.busy : copy.submit}
         </button>
+
+        {mode === 'register' && (
+          <p className="auth-form__hint">
+            Private to your account. You can download or erase everything, any time, in Settings.
+          </p>
+        )}
 
         <p className="auth-form__switch">
           {copy.switchText} <Link href={copy.switchHref}>{copy.switchLink}</Link>
@@ -206,7 +226,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
         )}
         {phone === 'iphone' && (
           <p className="auth-form__switch">
-            Get Mira on your iPhone
+            Get Myraa on your iPhone
             <br />
             {IPHONE_STEPS}
           </p>

@@ -1,4 +1,4 @@
-# Mira — Architecture & Engineering Review
+# Myraa — Architecture & Engineering Review
 
 **17 December 2026 · Supersedes the local-first architecture in BLUEPRINT.md §10–11 and PRD §6.**
 The founder chose a server-backed stack: Next.js web, an Expo hybrid app (native shell plus

@@ -31,6 +31,8 @@ export interface Mem {
   quiet: boolean;
   /** Allowed to come back on its own (Moments, Remember this?, proof). */
   back: boolean;
+  /** Not back only because its person or chapter is silenced. */
+  silenced: boolean;
   tags: string[];
   people: string[];
   ev: string | null;
@@ -100,7 +102,6 @@ const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 /** "Thu 17 Dec 2026 · 10:40 PM": the date at the top of an open memory. */
 export const dayStamp = (m: Mem) =>
   [`${WD[m.when.getDay()]} ${dateOf(m.when)}`, timeOf(m)].filter(Boolean).join(' · ');
-export const fullStamp = (m: Mem) => [fullDate(m.when), timeOf(m)].filter(Boolean).join(' · ');
 export const addDays = (d: Date, n: number) => {
   const t = new Date(d);
   t.setDate(t.getDate() + n);
@@ -112,6 +113,8 @@ export const mondayOf = (d: Date) => {
   return addDays(t, -((t.getDay() + 6) % 7));
 };
 export const weekKey = (d: Date) => isoDay(mondayOf(d));
+/** The month a week belongs to: the one holding most of its days. */
+export const weekMonth = (monday: Date) => monthLong(addDays(monday, 3));
 export const range = (a: Date, b: Date) =>
   `${a.getMonth() === b.getMonth() ? a.getDate() : dayMonth(a)} – ${dayMonth(b)}`;
 
@@ -121,8 +124,9 @@ export function bucket(d: Date, now = new Date()): string {
   const days = Math.round((noon(now) - noon(d)) / 864e5);
   if (days <= 0) return 'Today';
   if (days === 1) return 'Yesterday';
-  if (days < 7) return 'Earlier this week';
-  if (days < 14) return 'Last week';
+  // Weeks start on Monday here as they do in Moments and Your story.
+  if (weekKey(d) === weekKey(now)) return 'Earlier this week';
+  if (weekKey(d) === weekKey(addDays(now, -7))) return 'Last week';
   return monthLong(d);
 }
 
@@ -144,6 +148,7 @@ export function toMem(m: Memory, spaces: StoredSpace[], events: MemoryEvent[]): 
     fav: m.isFavorite,
     quiet: m.isQuiet,
     back: comesBack(m),
+    silenced: false,
     tags: m.tags,
     people: m.people,
     ev: events.some((e) => e.id === m.eventId) ? m.eventId : null,
@@ -157,6 +162,25 @@ export function toMem(m: Memory, spaces: StoredSpace[], events: MemoryEvent[]): 
     createdAt: m.createdAt,
     find: plain([m.text, m.title, from, met, fullDate(when), ...m.tags, ...m.people].join(' ')),
   };
+}
+
+/** A person or a chapter she silenced takes all its memories with it, old and new. */
+export function silence(m: Mem, people: string[], events: MemoryEvent[]): Mem {
+  const hit = m.people.some((n) => people.includes(n)) || events.some((e) => inEvent(m, e));
+  return m.back && hit ? { ...m, back: false, silenced: true } : m;
+}
+
+/**
+ * For a hard day: up to five things of her own, ones not shown lately first. Never an example,
+ * and never anything she kept from coming back.
+ */
+export function proofPicks(mems: Mem[], seen: ReadonlySet<string>, rnd = Math.random): Mem[] {
+  return mems
+    .filter((m) => m.back && !m.sample)
+    .map((m) => ({ m, k: rnd() + (m.fav ? 0.2 : 0) + (seen.has(m.id) ? 0 : 2) }))
+    .sort((a, b) => b.k - a.k)
+    .slice(0, 5)
+    .map((x) => x.m);
 }
 
 export const newestFirst = (a: Mem, b: Mem) =>
@@ -215,6 +239,9 @@ export interface Filter {
   events: string[];
   people: string[];
   tags: string[];
+  /** A day or a stretch, as "YYYY-MM-DD"; one day when both are the same. */
+  from: string | null;
+  to: string | null;
 }
 export const NO_FILTER: Filter = {
   fav: false,
@@ -223,6 +250,8 @@ export const NO_FILTER: Filter = {
   events: [],
   people: [],
   tags: [],
+  from: null,
+  to: null,
 };
 export const passes = (m: Mem, f: Filter, events: MemoryEvent[]) =>
   (!f.fav || m.fav) &&
@@ -230,7 +259,9 @@ export const passes = (m: Mem, f: Filter, events: MemoryEvent[]) =>
   (!f.spaces.length || f.spaces.includes(m.space ?? '')) &&
   (!f.events.length || events.some((e) => f.events.includes(e.id) && inEvent(m, e))) &&
   (!f.people.length || f.people.some((n) => m.people.includes(n))) &&
-  (!f.tags.length || f.tags.some((t) => m.tags.includes(t)));
+  (!f.tags.length || f.tags.some((t) => m.tags.includes(t))) &&
+  (!f.from || m.day >= f.from) &&
+  (!f.to || m.day <= f.to);
 
 /** The memories a page holds before its own filter. */
 export function pageMems(view: string, mems: Mem[]): Mem[] {
@@ -273,16 +304,16 @@ export function filterChoices(base: Mem[], f: Filter, events: MemoryEvent[]) {
   };
 }
 
-/** How long a slide stays: long enough to read, 8 to 14 seconds. */
+/** How long a slide stays: 3 seconds and 0.4 for each word, and never under 8. */
 export const readMs = (m: Mem) =>
-  Math.min(14000, Math.max(8000, 4000 + (m.title + m.text).length * 45));
+  Math.max(8000, 3000 + 400 * `${m.title} ${m.text}`.trim().split(/\s+/).length);
 
 /**
  * Weeks that hold a memory she kept out of Moments. Nothing from those weeks comes back on its
  * own, so a good memory never brings the hard one with it ("one year ago this week").
  */
 export const heldWeeks = (mems: Mem[]) =>
-  new Set(mems.filter((m) => !m.back).map((m) => weekKey(m.when)));
+  new Set(mems.filter((m) => !m.back && !m.silenced).map((m) => weekKey(m.when)));
 
 /** Memories from the same week as this one, nearest in time first, never the held ones. */
 export const sameWeek = (m: Mem, mems: Mem[], n = 3) =>
@@ -295,9 +326,27 @@ export const sameWeek = (m: Mem, mems: Mem[], n = 3) =>
     )
     .slice(0, n);
 
+/** A number in [0, 1) that is the same all day for one memory, and different tomorrow. */
+export const daily = (id: string, day = new Date().toDateString()) => {
+  let h = 2166136261;
+  for (const c of id + day) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  return (h >>> 0) / 2 ** 32;
+};
+
+/** People or tags, the ones in her newest memories first. */
+export const recentNames = (mems: Mem[], of: (m: Mem) => string[]) => [
+  ...new Set([...mems].sort(newestFirst).flatMap(of)),
+];
+
 /** Her tags, the most used first. */
 export function topTags(mems: Mem[]): string[] {
   const count = new Map<string, number>();
   for (const m of mems) for (const t of m.tags) count.set(t, (count.get(t) ?? 0) + 1);
   return [...count].sort((a, b) => b[1] - a[1]).map(([t]) => t);
 }
+
+/** Pinned spaces first, in the order she pinned them; a pin of a deleted space is ignored. */
+export const pinnedFirst = <S extends { id: string }>(all: S[], pins: string[]): S[] => [
+  ...pins.flatMap((id) => all.find((s) => s.id === id) ?? []),
+  ...all.filter((s) => !pins.includes(s.id)),
+];

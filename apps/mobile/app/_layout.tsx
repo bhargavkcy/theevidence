@@ -26,7 +26,7 @@ export default function RootLayout() {
         <AppearanceProvider signedIn={false}>
           <Screen>
             <Title>Almost ready</Title>
-            <Body>The app doesn’t know where Mira lives yet.</Body>
+            <Body>The app doesn’t know where Myraa lives yet.</Body>
             <Body muted>{WEB_ORIGIN.problem}</Body>
           </Screen>
         </AppearanceProvider>
@@ -60,7 +60,7 @@ function Navigator({ signedIn }: { signedIn: boolean }) {
   if (state.status === 'checking') {
     return (
       <View style={[styles.center, { backgroundColor: palette.canvas }]}>
-        <ActivityIndicator color={palette.ink2} accessibilityLabel="Opening Mira" />
+        <ActivityIndicator color={palette.ink2} accessibilityLabel="Opening Myraa" />
       </View>
     );
   }
@@ -68,7 +68,7 @@ function Navigator({ signedIn }: { signedIn: boolean }) {
     return (
       <Screen>
         <Title>Can’t connect right now</Title>
-        <Body muted>Nothing is lost — your evidence is safe. {state.message}</Body>
+        <Body muted>Nothing is lost. Your memories are safe. {state.message}</Body>
         <Button label="Try again" onPress={retry} />
       </Screen>
     );

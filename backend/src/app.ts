@@ -50,7 +50,7 @@ export function createApp(deps: AppDeps): Express {
   api.use('/events', requireAuth, eventsRoutes(deps));
   api.use('/settings', requireAuth, settingsRoutes(deps));
   api.use('/photos', requireAuth, photosRoutes(deps));
-  api.use('/account', requireAuth, accountRoutes(deps));
+  api.use('/account', requireAuth, accountRoutes(deps, passwordChecks));
   api.use('/voice', requireAuth, voiceRoutes(deps));
   app.use(API_CONFIG.basePath, api);
 

@@ -44,7 +44,7 @@ const HOUR = 60 * 60 * 1000;
 const ORPHAN_GRACE_MS = 24 * HOUR;
 /**
  * shortcut: only uploads from the last week are checked, so the work per run stays small; the
- * job runs every six hours, so each file is checked many times first. An orphan made while the
+ * job runs once a day, so each file is checked about six times first. An orphan made while the
  * job was down for over a week stays; widen the window (or sweep once by hand) if that happens.
  */
 const ORPHAN_WINDOW_MS = 7 * 24 * HOUR;

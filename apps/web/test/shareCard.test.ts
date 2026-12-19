@@ -38,6 +38,8 @@ describe('fitWords', () => {
 
 describe('shareName', () => {
   it('names the file after the day', () => {
-    expect(shareName({ when: new Date(2026, 11, 16, 18, 12) } as Mem)).toBe('Mira 16 Dec 2026.jpg');
+    expect(shareName({ when: new Date(2026, 11, 16, 18, 12) } as Mem)).toBe(
+      'Myraa 16 Dec 2026.jpg',
+    );
   });
 });

@@ -1,37 +1,39 @@
 import { useState } from 'react';
 import { useEvidence } from '../lib/context';
-import { useRemember, useSettings } from '../lib/settings';
+import { useSettings } from '../lib/settings';
 import { Icon } from './Icons';
 
 let line = 0;
 
-/** Pip: a duck in a knitted scarf, who keeps things safe. */
+/** Pip, a duck in a knitted scarf, who keeps things safe; or Pebble, a penguin in the same scarf. */
 export function Pip() {
   const { mems, ask } = useEvidence();
-  const { name } = useSettings();
-  const moments = useRemember();
+  const { name, mascot } = useSettings();
+  const pen = mascot === 'penguin';
+  const who = pen ? 'Pebble' : 'Pip';
+  const coat = pen ? '#2b3a40' : '#fffdf7';
   const [at, setAt] = useState(line);
   const h = new Date().getHours();
   const part = h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening';
   const lines = [
-    `Good ${part}${name ? `, ${name}` : ''}. Anything worth keeping today?`,
-    ...(mems.length > 1
-      ? [`I’ve tucked away ${mems.length} memories for you. I know where every one is.`]
-      : []),
+    `Good ${part}${name ? `, ${name}` : ''}.`,
+    ...(mems.length > 1 ? ['I know where every one of your memories is.'] : []),
     'Type @ while writing to add a person or a chapter, or # to add a tag.',
     'Drag any memory onto a space in the sidebar to move it there.',
     'Come back whenever you like. Nothing here runs out.',
     'Someone knitted me this scarf. I keep everything people give me.',
-    'Ducks stay close to the ones they love. Your people are here too.',
+    pen
+      ? 'Penguins huddle close to the ones they love. Your people are here too.'
+      : 'Ducks stay close to the ones they love. Your people are here too.',
   ];
   return (
-    <section className="pal" aria-label="Pip, who looks after your memories">
+    <section className="pal" aria-label={`${who}, who looks after your memories`}>
       <button
         // A new key restarts the hop.
         key={at}
         className={`pipbtn${at ? ' hop' : ''}`}
         type="button"
-        aria-label="Pip. Tap for another note."
+        aria-label={`${who}. Tap for another note.`}
         ref={(el) => {
           if (el && at !== line) el.focus({ preventScroll: true });
           line = at;
@@ -48,10 +50,11 @@ export function Pip() {
               cy="86"
               rx="29"
               ry="24"
-              fill="#fffdf7"
+              fill={coat}
               stroke="#272626"
               strokeWidth="1.5"
             />
+            {pen && <ellipse cx="60" cy="90" rx="19" ry="17" fill="#fffdf7" />}
             <g className="stone">
               <ellipse
                 cx="34"
@@ -59,7 +62,7 @@ export function Pip() {
                 rx="7"
                 ry="12"
                 transform="rotate(22 34 88)"
-                fill="#fffdf7"
+                fill={coat}
                 stroke="#272626"
                 strokeWidth="1.5"
               />
@@ -70,18 +73,22 @@ export function Pip() {
               rx="7"
               ry="12"
               transform="rotate(-22 86 88)"
-              fill="#fffdf7"
+              fill={coat}
               stroke="#272626"
               strokeWidth="1.5"
             />
-            <circle cx="60" cy="45" r="22" fill="#fffdf7" stroke="#272626" strokeWidth="1.5" />
-            <path
+            <circle cx="60" cy="45" r="22" fill={coat} stroke="#272626" strokeWidth="1.5" />
+            {pen ? (
+              <ellipse cx="60" cy="48" rx="15" ry="13" fill="#fffdf7" />
+            ) : (
+              <path
               d="M57 24c0-6 5-9 9-6c-4 0-5 3-4 6"
               fill="none"
               stroke="#272626"
               strokeWidth="1.5"
               strokeLinecap="round"
-            />
+              />
+            )}
             <g className="eye">
               <circle cx="51.5" cy="43" r="2.7" fill="#272626" />
               <circle cx="68.5" cy="43" r="2.7" fill="#272626" />
@@ -124,11 +131,10 @@ export function Pip() {
         </svg>
       </button>
       <p aria-live="polite">{lines[at % lines.length]}</p>
-      {moments && (
+      {mems.length > 0 && (
         <button className="proof" type="button" onClick={ask}>
-          <Icon name="quote" />
-          <span>Hard day? Ask for proof</span>
-          <Icon name="next" />
+          <Icon name="proof" />
+          <span>Hard day? See what you have kept</span>
         </button>
       )}
     </section>

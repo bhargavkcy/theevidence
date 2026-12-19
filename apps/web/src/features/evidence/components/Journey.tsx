@@ -13,12 +13,13 @@ import {
   monthLong,
   oneDay,
   weekKey,
+  weekMonth,
   type Mem,
 } from '../lib/memory';
 import { useStill } from '../lib/useMedia';
 import { Wall } from './Cards';
 import { Dot, Icon } from './Icons';
-import { PageHead } from './Page';
+import { Empty, PageHead } from './Page';
 import { playWeek, weekLabel } from './Pages';
 
 const oldest = (a: Mem, b: Mem) => a.when.getTime() - b.when.getTime();
@@ -36,7 +37,7 @@ function weeksOf(year: number): Date[] {
 }
 
 export function Journey() {
-  const { mems, filtered, event, play, open } = useEvidence();
+  const { mems, filtered, event, play, open, go } = useEvidence();
   const still = useStill();
   const today = new Date();
   const [chosenYear, setYear] = useState(today.getFullYear());
@@ -65,7 +66,18 @@ export function Journey() {
   const ch = event(chapter);
   const thisWeek = weekKey(today);
   const firstWeek = weekKey(joined);
-  const weeks = weeksOf(year);
+  const firstShown = mems.reduce(
+    (a, m) =>
+      addDays(mondayOf(m.when), 3).getFullYear() === year && weekKey(m.when) < a
+        ? weekKey(m.when)
+        : a,
+    year > joined.getFullYear() ? `${year}-01-01` : firstWeek,
+  );
+  // From the first thing kept that year to now, so there is no wall of empty weeks before it.
+  const weeks = weeksOf(year).filter(
+    (w) => isoDay(w) >= firstShown && (w <= today || weekMonth(w) === weekMonth(mondayOf(today))),
+  );
+  const months = [...new Set(weeks.map(weekMonth))];
 
   const bestOf = (e: MemoryEvent, n: number) => {
     const list = filtered(mems)
@@ -100,9 +112,10 @@ export function Journey() {
       );
     const label = `Week of ${dayMonth(w)} ${w.getFullYear()}`;
     const outside = ch && (isoDay(addDays(w, 6)) < ch.startDate || k > eventEnd(ch));
+    // A square per week: empty, half full (one or two kept), or full (three or more).
     const name = [
       'wk',
-      !n && 'none',
+      !n ? 'none' : n < 3 ? 'half' : 'full',
       k === thisWeek && 'now',
       week === k && 'sel',
       outside && 'dim',
@@ -112,7 +125,6 @@ export function Journey() {
         key={k}
         className={name.filter(Boolean).join(' ')}
         type="button"
-        style={n ? { ['--s' as string]: `${8 + Math.min(n, 6) * 2}px` } : {}}
         data-tip={`${label} · ${n ? `${n} kept` : 'a quiet week'}`}
         aria-label={`${label}: ${n ? `${n} kept` : 'a quiet week'}`}
         onClick={() => pickWeek(k)}
@@ -158,97 +170,116 @@ export function Journey() {
       </>
     );
   };
-  const weekPanel = (k: string) => {
+  const weekPanel = (k: string, opening = false) => {
     const start = dayAt(k);
-    const list = [...(byWeek.get(k) ?? [])].sort(oldest);
+    const whole = [...(byWeek.get(k) ?? [])].sort(oldest);
+    // At the top of the page it is only a glimpse: the newest three.
+    const list = opening ? whole.slice(-3).reverse() : whole;
     return (
       <>
         <div className="wph">
           <h2>{k === thisWeek ? 'This week' : `${weekLabel(start)} ${start.getFullYear()}`}</h2>
-          {list.some((m) => m.back) &&
-            playButton('Play this week', () => play(playWeek(start, list)))}
+          {whole.some((m) => m.back) &&
+            playButton('Play this week', () => play(playWeek(start, whole)))}
         </div>
         {list.length ? (
           <Wall key={k} name={`week:${k}`} list={list} />
         ) : (
           <p className="helper">A quiet week. Some weeks are just for living.</p>
         )}
+        {list.length < whole.length && (
+          <button className="link" type="button" onClick={() => pickWeek(k)}>
+            See the whole week
+          </button>
+        )}
       </>
     );
   };
 
-  const photos = mems.filter((m) => m.images.length).length;
   return (
     <div className="page">
-      <PageHead title="Your journey" />
+      <PageHead title="Your story" />
       <p className="jline">
         {mems.length ? (
           <>
-            Since {joined.getDate()} {monthLong(joined)} you’ve kept{' '}
-            <b>
-              {mems.length}&nbsp;{mems.length === 1 ? 'memory' : 'memories'}
-            </b>
-            : {mems.length - photos} in words, {photos} with photos.
+            Since {joined.getDate()} {monthLong(joined)}.
           </>
         ) : (
           'It starts with the first thing you keep.'
         )}
       </p>
-      <div className="jgrid">
-        <div className="jleft">
-          <div className="jmap">
-            <div className="yearbar">
-              <span className="selwrap">
-                <select
-                  aria-label="Year"
-                  value={year}
-                  onChange={(e) => {
-                    setYear(Number(e.target.value));
-                    setWeek(null);
-                    setChapter(null);
-                  }}
-                >
-                  {years.map((y) => (
-                    <option key={y}>{y}</option>
-                  ))}
-                </select>
-                <Icon name="down" />
-              </span>
-              <span className="legend">
-                <span>
-                  <span className="lg">
-                    {[8, 12, 16].map((s) => (
-                      <i key={s} style={{ width: s, height: s }} />
-                    ))}
+      {!mems.length ? (
+        <Empty title="Nothing here yet" action={['Write one', () => go('post')]}>
+          Each week you keep something becomes a square you can open.
+        </Empty>
+      ) : (
+        <div className="jgrid">
+          <div className="jleft">
+            <div className="jmap">
+              <div className="yearbar">
+                {years.length < 2 ? (
+                  <h2>{year}</h2>
+                ) : (
+                  <span className="selwrap">
+                    <select
+                      aria-label="Year"
+                      value={year}
+                      onChange={(e) => {
+                        setYear(Number(e.target.value));
+                        setWeek(null);
+                        setChapter(null);
+                      }}
+                    >
+                      {years.map((y) => (
+                        <option key={y}>{y}</option>
+                      ))}
+                    </select>
+                    <Icon name="down" />
                   </span>
-                  A fuller week
+                )}
+                <span className="legend" aria-hidden="true">
+                  <span>
+                    <i className="none" />
+                    Quiet
+                  </span>
+                  <span>
+                    <i className="half" />A few
+                  </span>
+                  <span>
+                    <i className="full" />A full week
+                  </span>
                 </span>
-                <span>
-                  <i className="off" />A quiet one
-                </span>
-              </span>
-            </div>
-            {['Jan – Mar', 'Apr – Jun', 'Jul – Sep', 'Oct – Dec'].map((q, r) => (
-              <div className="yrow" key={q}>
-                <span className="q4">{q}</span>
-                {weeks.slice(r * 13, r === 3 ? undefined : r * 13 + 13).map(cell)}
               </div>
-            ))}
+              <div className="jmonths">
+                {months.map((name) => (
+                  <div className="jmonth" key={name}>
+                    <span>{name.slice(0, 3)}</span>
+                    {weeks.filter((w) => weekMonth(w) === name).map(cell)}
+                  </div>
+                ))}
+              </div>
+            </div>
+            {!week && !ch && (
+              <section className="weekpanel lead">{weekPanel(thisWeek, true)}</section>
+            )}
+            {(week || ch) && (
+              <section className="weekpanel" ref={panel}>
+                {week ? weekPanel(week) : ch && chapterPanel(ch)}
+              </section>
+            )}
           </div>
-          <section className="weekpanel" ref={panel}>
-            {ch && !week ? chapterPanel(ch) : weekPanel(week ?? thisWeek)}
-          </section>
+          <ChapterList
+            chosen={chapter}
+            pick={pickChapter}
+            named={(e) => {
+              setChapter(e.id);
+              setWeek(null);
+              setYear(dayAt(eventEnd(e)).getFullYear());
+            }}
+            all={() => go('chapters')}
+          />
         </div>
-        <ChapterList
-          chosen={chapter}
-          pick={pickChapter}
-          named={(e) => {
-            setChapter(e.id);
-            setWeek(null);
-            setYear(dayAt(eventEnd(e)).getFullYear());
-          }}
-        />
-      </div>
+      )}
     </div>
   );
 }
@@ -258,15 +289,18 @@ function ChapterList({
   chosen,
   pick,
   named,
+  all,
 }: {
   chosen: string | null;
   pick: (e: MemoryEvent) => void;
   named: (e: MemoryEvent) => void;
+  /** The way to the Chapters page. Without it, this list is on that page already. */
+  all?: () => void;
 }) {
   const { events, open } = useEvidence();
   return (
     <aside className="chapters" aria-label="Chapters">
-      <h2>Chapters</h2>
+      {all && <h2>Chapters</h2>}
       {[...events]
         .sort((a, b) => a.startDate.localeCompare(b.startDate))
         .map((e) => (
@@ -293,6 +327,12 @@ function ChapterList({
         <Icon name="plus" />
         <span>Name a chapter</span>
       </button>
+      {all && events.length > 0 && (
+        <button className="chap seeall" type="button" onClick={all}>
+          <Icon name="next" />
+          <span>See all chapters</span>
+        </button>
+      )}
     </aside>
   );
 }
@@ -311,8 +351,8 @@ export function Chapters() {
   const what = ch && oneDay(ch) ? 'day' : 'chapter';
   return (
     <div className="page">
-      <PageHead title="Chapters" sub="The days and stretches of time you’ve named." />
-      <div className="jgrid">
+      <PageHead title="Chapters" sub="Trips, visits, big weeks. Name them and they gather here." />
+      <div className="jgrid listfirst">
         <section className="weekpanel" style={{ marginTop: 0 }}>
           {ch ? (
             <>

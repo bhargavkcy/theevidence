@@ -1,4 +1,5 @@
 import { DEFAULT_SETTINGS, type Settings } from '@evidence/core';
+import type { SettingsPatch } from '@evidence/validation';
 import type { Database } from '../../database/mongo';
 
 export function createSettingsRepository(db: Database) {
@@ -6,13 +7,18 @@ export function createSettingsRepository(db: Database) {
     /** Her saved settings, or the defaults when she never changed any. */
     async get(userId: string): Promise<Settings> {
       const doc = await db.settings.findOne({ userId });
-      return doc ? { appearance: doc.appearance } : { ...DEFAULT_SETTINGS };
+      return {
+        appearance: doc?.appearance ?? DEFAULT_SETTINGS.appearance,
+        silencedPeople: doc?.silencedPeople ?? [],
+        silencedEvents: doc?.silencedEvents ?? [],
+      };
     },
 
-    async put(userId: string, settings: Settings): Promise<void> {
-      await db.settings.replaceOne(
+    /** Only the keys sent change, so saving day or night never lets a silenced person back. */
+    async put(userId: string, patch: SettingsPatch): Promise<void> {
+      await db.settings.updateOne(
         { userId },
-        { ...settings, userId, updatedAt: new Date() },
+        { $set: { ...patch, updatedAt: new Date() } },
         { upsert: true },
       );
     },

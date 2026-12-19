@@ -1,4 +1,4 @@
-# Mira
+# Myraa
 
 A private place to keep meaningful moments and find them again when you need them.
 
@@ -61,15 +61,15 @@ The first backend test run downloads a MongoDB binary (several hundred MB) once.
 ## 4. Build the Android app
 
 The web app's "Get the Android app" link downloads
-`https://github.com/bhargavkcy/theevidence/releases/latest/download/mira.apk`, so each release
-needs an asset named exactly `mira.apk`.
+`https://github.com/bhargavkcy/theevidence/releases/latest/download/myraa.apk`, so each release
+needs an asset named exactly `myraa.apk`.
 
-The app id is `app.mira.journal` (`apps/mobile/app.config.ts`). Never change it after the
+The app id is `app.myraa.journal` (`apps/mobile/app.config.ts`). Never change it after the
 first public install: phones would treat the new id as a different app.
 
 GitHub builds it, with no Expo account (`.github/workflows/android.yml`):
 
-- Every push to `main` that changes `apps/mobile` or `packages` builds a new `mira.apk`
+- Every push to `main` that changes `apps/mobile` or `packages` builds a new `myraa.apk`
   and publishes it as the latest release. Actions → **Android app** → **Run workflow** builds
   one by hand. Web-only changes need no new APK: the app shows the live site.
 - The app opens `https://theevidence.vercel.app` (`EXPO_PUBLIC_WEB_ORIGIN` in the workflow).

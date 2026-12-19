@@ -134,6 +134,7 @@ export interface Recorder {
   level(): number;
   elapsed(): number;
   stop(): Promise<Recording>;
+  onlyVoice(): void;
   cancel(): void;
 }
 
@@ -242,6 +243,12 @@ export async function startRecording(): Promise<Recorder> {
           sr.stop();
         }
       });
+    },
+    /** She wants her voice kept, not words: the browser's speech service stops hearing it. */
+    onlyVoice() {
+      listening = false;
+      sr?.abort();
+      sr = null;
     },
     cancel() {
       if (finished) return;

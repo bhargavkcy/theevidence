@@ -1,5 +1,5 @@
 /**
- * Persistence for the Mira UI, through the API (or this browser's store when there is no
+ * Persistence for the Myraa UI, through the API (or this browser's store when there is no
  * backend; see src/lib/device-api.ts). Reads resolve, writes resolve only once stored, and
  * failures throw a StorageError whose message is safe to show.
  */

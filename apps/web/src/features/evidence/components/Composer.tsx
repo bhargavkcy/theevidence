@@ -7,7 +7,6 @@ import {
   clock,
   dateOf,
   dayAt,
-  dayMonth,
   dayOk,
   eventDates,
   eventEnd,
@@ -22,26 +21,29 @@ import { Dot, Icon, type IconName } from './Icons';
 import { DraftVoiceNote, VoiceTool } from './Voice';
 import { eventRows, isNew, openEvents, personRows, spaceRows, tagRows } from './lists';
 
-const KINDS: Record<
+export const KINDS: Record<
   Kind,
-  { label: string; icon: IconName; ask?: string; extra?: string; space?: string }
+  { label: string; about: string; icon: IconName; ask?: string; extra?: string; space?: string }
 > = {
-  note: { label: 'Just words', icon: 'text' },
+  note: { label: 'Just words', about: 'A plain note', icon: 'text' },
   quote: {
     label: 'Kind words',
+    about: 'Something someone said to you',
     icon: 'quote',
     ask: 'What did they say?',
     extra: 'Who said it?',
     space: 'kind',
   },
   win: {
-    label: 'A win',
+    label: 'Something I did',
+    about: 'Big or small, it counts',
     icon: 'star',
     ask: 'What did you do? The first line becomes the headline.',
     space: 'wins',
   },
   person: {
-    label: 'A person',
+    label: 'A person you love',
+    about: 'A page for one person',
     icon: 'person',
     ask: 'Their name on the first line, then why they matter.',
     extra: 'How do you know them?',
@@ -121,7 +123,7 @@ function WhenRow({
   const set = (day: string, night = false) => setDraft({ when: { day, time: '', night } });
   const setTime = (time: string) => {
     if (!w) return;
-    if (time && dayAt(w.day, time) > new Date()) say('That time hasn’t come yet.');
+    if (time && dayAt(w.day, time) > new Date()) say('That time hasn’t come yet.', null, 'warn');
     else setDraft({ when: { ...w, time } });
   };
   const done = (e: React.KeyboardEvent) => {
@@ -147,21 +149,9 @@ function WhenRow({
           run: () => setDraft({ when: null }),
         },
         {
-          key: 'night',
-          node: <>Last night{hint(dayMonth(addDays(today, -1)))}</>,
-          sel: !!w?.night,
-          run: () => set(yesterday, true),
-        },
-        {
-          key: 'yesterday',
-          node: <>Yesterday{hint(dayMonth(addDays(today, -1)))}</>,
-          sel: !!w && !w.night && w.day === yesterday,
-          run: () => set(yesterday),
-        },
-        {
           key: 'day',
           node: 'Pick a day',
-          sel: !!w && !w.night && w.day !== yesterday,
+          sel: !!w,
           run: () => setAsking({ what: 'day' }),
         },
       ],
@@ -257,16 +247,25 @@ export function Composer({ onPosted }: { onPosted?: (id: string) => void }) {
     el.focus();
     el.setSelectionRange(el.value.length, el.value.length);
   }, [page]);
+  const rest = () => {
+    setOpen(false);
+  };
   // With nothing written, a tap elsewhere puts the box back to rest.
   useEffect(() => {
     if (!open) return;
     const away = (e: PointerEvent) => {
       const t = e.target;
-      if (t instanceof Element && !form.current?.contains(t) && !t.closest('.pop,dialog'))
-        setOpen(false);
+      if (t instanceof Element && !form.current?.contains(t) && !t.closest('.pop,dialog')) rest();
     };
+    // Scrolling on puts it back too; a small nudge (or the focus scrolling it into view) doesn't.
+    const from = scrollY;
+    const roll = () => Math.abs(scrollY - from) > 120 && rest();
     document.addEventListener('click', away as EventListener);
-    return () => document.removeEventListener('click', away as EventListener);
+    addEventListener('scroll', roll, { passive: true });
+    return () => {
+      document.removeEventListener('click', away as EventListener);
+      removeEventListener('scroll', roll);
+    };
   }, [open]);
   useLayoutEffect(() => {
     const el = box.current;
@@ -455,20 +454,9 @@ export function Composer({ onPosted }: { onPosted?: (id: string) => void }) {
       ['event', 'Chapter', 'A day or a stretch you’ve named', 'chapter', with_('more', addEvent)],
       ['tag', 'Tag', 'What it’s about. Or type #', 'tag', with_('tag', addTag)],
       ['space', 'Space', 'Choose where it lives', 'folder', with_('space', addSpace)],
-      ['quote', 'Kind words', 'Something someone said to you', 'quote', kind('quote')],
-      ['win', 'A win', 'Something you did', 'star', kind('win')],
-      ['person', 'Someone who matters', 'A page for one person', 'heart', kind('person')],
+      ['win', 'Something I did', 'Big or small, it counts', 'star', kind('win')],
+      ['person', 'A person you love', 'A page for one person', 'heart', kind('person')],
       ['note', 'Just words', 'A plain note', 'text', kind('note')],
-      [
-        'quiet',
-        'Keep out of Moments',
-        'It won’t come back on its own',
-        'eyeoff',
-        () => {
-          setDraft({ quiet: true });
-          toWords();
-        },
-      ],
     ];
     return rows
       .filter(
@@ -500,27 +488,16 @@ export function Composer({ onPosted }: { onPosted?: (id: string) => void }) {
     k.ask ??
     (page && !phone
       ? 'Start anywhere. One line is enough.'
-      : (s?.prompt ?? 'What’s worth keeping today?'));
+      : (s?.prompt ?? 'What happened today?'));
   const write = () => ev.go('post', { carry: true });
 
   // On a phone the box is a way in: writing opens on its own full screen.
   if (phone && !page)
     return (
-      <div className="composer" role="group" aria-label="Post a memory">
-        <button className={`restask${d.text.trim() ? ' has' : ''}`} type="button" onClick={write}>
-          {d.text.trim().slice(0, 200) || ask}
+      <div className="composer rest" role="group" aria-label="Post a memory">
+        <button className={`restask${empty ? '' : ' has'}`} type="button" onClick={write}>
+          {d.text.trim().slice(0, 200) || (empty ? ask : 'Carry on with what you started')}
         </button>
-        <div className="ctools">
-          <button className="tool" type="button" onClick={ev.pickFiles}>
-            <Icon name="image" />
-            <span>Photo</span>
-          </button>
-          <span className="grow" />
-          <VoiceTool after={write} />
-          <button className="btn primary" type="button" onClick={write}>
-            {empty ? 'Post' : 'Continue'}
-          </button>
-        </div>
       </div>
     );
 
@@ -543,224 +520,222 @@ export function Composer({ onPosted }: { onPosted?: (id: string) => void }) {
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!ready) return;
+    if (!ready) {
+      if (!busy) form.current?.querySelector('textarea')?.focus();
+      return;
+    }
     setProblem('');
     const r = await ev.post(getDraft());
     if (!r.ok) {
       setProblem(r.error);
       return;
     }
-    setOpen(false);
+    rest();
     setAsking(null);
     onPosted?.(r.id);
   };
 
   const named = event(d.ev);
   return (
-    <form
-      ref={form}
-      className={`composer${on ? ' live' : ''}`}
-      aria-label="Post a memory"
-      data-composer=""
-      onSubmit={(e) => void submit(e)}
-    >
-      <button
-        className="act shut"
-        type="button"
-        aria-label="Close. Your words are kept."
-        onClick={() =>
-          (history.state as { in?: boolean } | null)?.in ? history.back() : ev.go('home')
-        }
+    <div className="cwrap">
+      <form
+        ref={form}
+        className={`composer${on ? ' live' : ''}`}
+        aria-label="Post a memory"
+        data-composer=""
+        onSubmit={(e) => void submit(e)}
       >
-        <Icon name="close" />
-      </button>
-      {on && <WhenRow asking={asking} setAsking={setAsking} toWords={toWords} />}
-      {d.kind !== 'note' && (
-        <div className="kindbar">
-          <span className="kindchip">
-            <Icon name={k.icon} />
-            {k.label}
-          </span>
-          <button
-            className="tgx"
-            type="button"
-            aria-label="Make it a plain note"
-            onClick={() => setKind('note')}
-          >
-            <Icon name="close" />
-          </button>
-        </div>
-      )}
-      <textarea
-        ref={box}
-        rows={1}
-        aria-label="Memory"
-        placeholder={ask}
-        value={d.text}
-        readOnly={busy}
-        onFocus={() => setOpen(true)}
-        onPointerDown={() => setAsking(null)}
-        onChange={(e) => {
-          const el = e.currentTarget;
-          setDraft({ text: el.value });
-          const p = el.selectionStart;
-          const sign = el.value[p - 1] ?? '';
-          if ('/@#'.includes(sign) && sign && (p === 1 || /[\s(“"]/.test(el.value[p - 2] ?? '')))
-            if (!document.querySelector('.pop')) typed(el, p - 1, sign);
-        }}
-        onKeyDown={(e) => {
-          if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
-            e.preventDefault();
-            form.current?.requestSubmit();
+        <button
+          className="act shut"
+          type="button"
+          aria-label="Close. Your words are kept."
+          onClick={() =>
+            (history.state as { in?: boolean } | null)?.in ? history.back() : ev.go('home')
           }
-        }}
-      />
-      {k.extra && (
-        <input
-          className="extra"
-          aria-label={k.extra}
-          placeholder={k.extra}
-          value={d.extra}
-          readOnly={busy}
-          autoComplete="off"
-          maxLength={80}
-          onChange={(e) => setDraft({ extra: e.target.value })}
-        />
-      )}
-      {!page && tall && (
-        <button className="fullbtn" type="button" onClick={write}>
-          Open full page
-        </button>
-      )}
-      <div className="props">
-        {named && (
-          <span className="tg person" title={eventDates(named)}>
-            <Icon name="chapter" />
-            {named.name}
-            <Remove what={named.name} run={() => setEvent(null)} />
-          </span>
-        )}
-        {d.people.map((p) => (
-          <span className="tg person" key={p}>
-            <Icon name="person" />
-            {p}
-            <Remove
-              what={p}
-              run={() => {
-                setDraft({ people: d.people.filter((x) => x !== p) });
-                toWords();
-              }}
-            />
-          </span>
-        ))}
-        {d.tags.map((t) => (
-          <span className={`tg h${tagHue(t)}`} key={t} draggable data-tag={t} data-draft-tag={t}>
-            {t}
-            <Remove
-              what={`tag ${t}`}
-              run={() => {
-                setDraft({ tags: d.tags.filter((x) => x !== t) });
-                toWords();
-              }}
-            />
-          </span>
-        ))}
-        <button
-          className="addtag"
-          type="button"
-          data-add="tag"
-          aria-haspopup="listbox"
-          onClick={(e) => addTag(e.currentTarget)}
         >
-          <Icon name="tag" />
-          Tag
+          <Icon name="close" />
         </button>
-        {d.quiet && (
-          <span className="quiet">
-            <Icon name="eyeoff" size={14} />
-            Kept out of Moments
-            <Remove what="“Kept out of Moments”" run={() => setDraft({ quiet: false })} />
-          </span>
-        )}
-      </div>
-      <Thumbs />
-      <div className="postmsg" role="alert">
-        {problem && (
-          <>
-            Not posted yet. Your words are safe here. {problem}
-            <button className="link" type="submit">
-              Try again
+        {on && <WhenRow asking={asking} setAsking={setAsking} toWords={toWords} />}
+        {d.kind !== 'note' && (
+          <div className="kindbar">
+            <span className="kindchip">
+              <Icon name={k.icon} />
+              {k.label}
+            </span>
+            <button
+              className="tgx"
+              type="button"
+              aria-label="Make it a plain note"
+              onClick={() => setKind('note')}
+            >
+              <Icon name="close" />
             </button>
-          </>
+          </div>
         )}
-      </div>
-      <div className="ctools">
-        <button className="tool" type="button" onClick={ev.pickFiles}>
-          <Icon name="image" />
-          <span>Photo</span>
-        </button>
-        <button
-          className="tool more"
-          type="button"
-          data-add="person"
-          aria-haspopup="listbox"
-          onClick={(e) => addPerson(e.currentTarget)}
-        >
-          <b aria-hidden="true">@</b>
-          <span>Person</span>
-        </button>
-        <button
-          className="tool more"
-          type="button"
-          data-add="space"
-          aria-haspopup="listbox"
-          onClick={(e) => addSpace(e.currentTarget)}
-        >
-          {s ? (
+        <textarea
+          ref={box}
+          rows={1}
+          aria-label="Memory"
+          placeholder={ask}
+          value={d.text}
+          readOnly={busy}
+          onFocus={() => {
+            setOpen(true);
+          }}
+          onPointerDown={() => setAsking(null)}
+          onChange={(e) => {
+            const el = e.currentTarget;
+            setDraft({ text: el.value });
+            const p = el.selectionStart;
+            const sign = el.value[p - 1] ?? '';
+            if ('/@#'.includes(sign) && sign && (p === 1 || /[\s(“"]/.test(el.value[p - 2] ?? '')))
+              if (!document.querySelector('.pop')) typed(el, p - 1, sign);
+          }}
+          onKeyDown={(e) => {
+            if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+              e.preventDefault();
+              form.current?.requestSubmit();
+            }
+          }}
+        />
+        {k.extra && (
+          <input
+            className="extra"
+            aria-label={k.extra}
+            placeholder={k.extra}
+            value={d.extra}
+            readOnly={busy}
+            autoComplete="off"
+            maxLength={80}
+            onChange={(e) => setDraft({ extra: e.target.value })}
+          />
+        )}
+        {!page && tall && (
+          <button className="fullbtn" type="button" onClick={write}>
+            Open full page
+          </button>
+        )}
+        <div className="props">
+          {named && (
+            <span className="tg person" title={eventDates(named)}>
+              <Icon name="chapter" />
+              {named.name}
+              <Remove what={named.name} run={() => setEvent(null)} />
+            </span>
+          )}
+          {d.people.map((p) => (
+            <span className="tg person" key={p}>
+              <Icon name="person" />
+              {p}
+              <Remove
+                what={p}
+                run={() => {
+                  setDraft({ people: d.people.filter((x) => x !== p) });
+                  toWords();
+                }}
+              />
+            </span>
+          ))}
+          {d.tags.map((t) => (
+            <span className={`tg h${tagHue(t)}`} key={t} draggable data-tag={t} data-draft-tag={t}>
+              {t}
+              <Remove
+                what={`tag ${t}`}
+                run={() => {
+                  setDraft({ tags: d.tags.filter((x) => x !== t) });
+                  toWords();
+                }}
+              />
+            </span>
+          ))}
+          {d.quiet && (
+            <span className="quiet">
+              <Icon name="eyeoff" size={14} />
+              Kept out of Moments
+              <Remove what="“Kept out of Moments”" run={() => setDraft({ quiet: false })} />
+            </span>
+          )}
+        </div>
+        <Thumbs />
+        <div className="postmsg" role="alert">
+          {problem && (
             <>
-              <Dot c={s.color} />
-              <span className="sname">{s.name}</span>
-            </>
-          ) : (
-            <>
-              <Icon name="folder" />
-              <span>Space</span>
+              Not posted yet. Your words are safe here. {problem}
+              <button className="link" type="submit">
+                Try again
+              </button>
             </>
           )}
-        </button>
-        <button
-          className="tool more"
-          type="button"
-          data-add="more"
-          aria-haspopup="listbox"
-          aria-label="More to add"
-          title="More to add"
-          onClick={(e) =>
-            pop({
-              anchor: e.currentTarget,
-              id: 'slash',
-              label: 'Add to this memory',
-              header: 'Add to this memory',
-              after: toWords,
-              rows: () => slashRows('', () => undefined),
-            })
-          }
-        >
-          <Icon name="more" />
-        </button>
-        <span className="grow" />
-        <span className={`left${left < 0 ? ' over' : ''}`} aria-hidden="true">
-          {count}
-        </span>
-        <span className="sr" role="status">
-          {count && spoken}
-        </span>
-        <VoiceTool />
-        <button className="btn primary postbtn" type="submit" disabled={!ready}>
-          {busy ? 'Posting…' : 'Post'}
-        </button>
-      </div>
-    </form>
+        </div>
+        <div className="ctools">
+          <button className="tool" type="button" onClick={ev.pickFiles}>
+            <Icon name="image" />
+            <span>Photo</span>
+          </button>
+          <button
+            className="tool more"
+            type="button"
+            data-add="person"
+            aria-haspopup="listbox"
+            onClick={(e) => addPerson(e.currentTarget)}
+          >
+            <Icon name="person" />
+            <span>Person</span>
+          </button>
+          <button
+            className="tool more"
+            type="button"
+            data-add="tag"
+            aria-haspopup="listbox"
+            onClick={(e) => addTag(e.currentTarget)}
+          >
+            <Icon name="tag" />
+            <span>Tag</span>
+          </button>
+          <button
+            className="tool more"
+            type="button"
+            data-add="space"
+            aria-haspopup="listbox"
+            onClick={(e) => addSpace(e.currentTarget)}
+          >
+            {s ? (
+              <>
+                <Dot c={s.color} />
+                <span className="sname">{s.name}</span>
+              </>
+            ) : (
+              <>
+                <Icon name="folder" />
+                <span>Space</span>
+              </>
+            )}
+          </button>
+          <button
+            className="tool more"
+            type="button"
+            data-add="more"
+            aria-haspopup="listbox"
+            onClick={(e) => addEvent(e.currentTarget)}
+          >
+            <Icon name="chapter" />
+            <span>Chapter</span>
+          </button>
+          <span className="grow" />
+          <span className={`left${left < 0 ? ' over' : ''}`} aria-hidden="true">
+            {count}
+          </span>
+          <span className="sr" role="status">
+            {count && spoken}
+          </span>
+          <VoiceTool />
+          {/* Always in the brand colour; with nothing written yet it takes her to the box. */}
+          <button className="btn primary postbtn" type="submit" aria-disabled={!ready}>
+            {busy ? 'Posting…' : 'Post'}
+          </button>
+        </div>
+      </form>
+    </div>
   );
 }
 

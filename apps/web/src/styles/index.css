@@ -1,5 +1,5 @@
 /*
- * The whole look of Mira: tokens, components, then narrower screens. It is the stylesheet of
+ * The whole look of Myraa: tokens, components, then narrower screens. It is the stylesheet of
  * the approved preview (docs/design/preview.html), so change the two together. DESIGN.md says why.
  */
 @import './native-shell.css';
@@ -52,6 +52,7 @@
   --hand-c: #3d6f80;
   --ok: #3f7f55;
   --danger: #b3402a;
+  --off: #7c8583; /* a switch that is off: 3:1 on paper, so it can be seen */
   --shadow: 0 1px 2px rgba(30, 42, 48, 0.05), 0 6px 20px -10px rgba(30, 42, 48, 0.16);
   --img-filter: none;
   --r-md: 12px;
@@ -103,6 +104,7 @@
   --hand-c: #9fcde2;
   --ok: #8fcc9f;
   --danger: #f39a85;
+  --off: #6d8289;
   --shadow: none;
   --base: #182a31;
   --tint: 4%;
@@ -162,7 +164,7 @@ body {
 body {
   background: var(--paper);
   color: var(--ink);
-  font: 400 16px/1.55 var(--body);
+  font: 400 1rem/1.55 var(--body);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   transition: background 0.3s;
@@ -296,7 +298,7 @@ svg.i {
   align-items: center;
   gap: 10px;
   padding: 4px 10px 20px;
-  font: 500 22px/1 var(--display);
+  font: 500 1.375rem/1 var(--display);
   letter-spacing: -0.015em;
 }
 .side .brand {
@@ -305,7 +307,7 @@ svg.i {
   transition: background 0.15s;
 }
 .side .brand:hover {
-  background: var(--sunk);
+  background: none; /* the logo is a way home, not a button to light up */
 }
 .mark {
   width: 30px;
@@ -361,7 +363,7 @@ svg.i {
   border-radius: 10px;
   color: var(--ink-2);
   font-weight: 500;
-  font-size: 15px;
+  font-size: 1rem;
   text-align: left;
   transition:
     background 0.15s,
@@ -397,7 +399,7 @@ svg.i {
 }
 .nav kbd {
   margin-left: auto;
-  font: 500 11.5px var(--body);
+  font: 500 0.75rem var(--body);
   font-variant-numeric: tabular-nums;
   color: var(--ink-3);
   background: var(--sunk);
@@ -423,7 +425,7 @@ svg.i {
   gap: 12px;
   min-height: 36px;
   padding: 7px 10px;
-  font: 600 13.5px/22px var(--body);
+  font: 600 0.875rem/22px var(--body);
   color: var(--ink-3);
   border-radius: 10px;
 }
@@ -590,7 +592,7 @@ body.dragmem [data-space-drop] {
   place-items: center;
   background: #fde3c7;
   color: #8a4708;
-  font: 500 16px var(--display);
+  font: 500 1rem var(--display);
   flex: none;
 }
 [data-theme='night'] .avatar {
@@ -600,7 +602,7 @@ body.dragmem [data-space-drop] {
 .me small {
   display: block;
   color: var(--ink-3);
-  font-size: 13px;
+  font-size: 0.875rem;
   line-height: 1.3;
 }
 .menu {
@@ -622,7 +624,7 @@ body.dragmem [data-space-drop] {
   width: 100%;
   padding: 9px 10px;
   border-radius: 9px;
-  font-size: 15px;
+  font-size: 1rem;
   text-align: left;
   white-space: nowrap;
 }
@@ -645,7 +647,7 @@ body.dragmem [data-space-drop] {
   align-items: stretch;
   gap: 6px;
   padding: 4px 4px 6px;
-  font-size: 13.5px;
+  font-size: 0.875rem;
   color: var(--ink-3);
 }
 .menu .mrow > span {
@@ -662,7 +664,7 @@ body.dragmem [data-space-drop] {
   width: auto;
   min-height: 28px;
   padding: 3px 9px;
-  font-size: 13px;
+  font-size: 0.875rem;
   border-radius: 7px;
 }
 .menu .seg button[aria-checked='true'] {
@@ -686,7 +688,7 @@ body.dragmem [data-space-drop] {
   margin: 0 -6px;
   border-radius: 8px;
   color: var(--danger);
-  font-size: 14.5px;
+  font-size: 0.875rem;
   font-weight: 500;
 }
 .mdelete:hover:not(:disabled) {
@@ -702,7 +704,7 @@ body.dragmem [data-space-drop] {
 }
 .mconfirm p {
   margin: 2px 0 10px;
-  font-size: 14px;
+  font-size: 0.875rem;
   line-height: 1.45;
   color: var(--ink-2);
 }
@@ -714,7 +716,7 @@ body.dragmem [data-space-drop] {
 .mconfirm .btn {
   min-height: 34px;
   padding: 6px 14px;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 /* thin: a rail of icons, with the profile at the bottom */
 .app.noside {
@@ -829,7 +831,7 @@ body.dragmem [data-space-drop] {
 }
 .mlabel {
   display: block;
-  font: 600 11.5px var(--body);
+  font: 600 0.75rem var(--body);
   letter-spacing: 0.04em;
   color: var(--ink-3);
   margin: 0 2px 6px;
@@ -841,7 +843,7 @@ body.dragmem [data-space-drop] {
   padding: 8px 10px;
   background: var(--paper);
   outline: 0;
-  font-size: 15px;
+  font-size: 1rem;
   margin-bottom: 14px;
 }
 .minput:focus {
@@ -906,7 +908,7 @@ button.brand {
   top: 0;
   z-index: 6;
   margin-top: -36px;
-  padding: 36px 0 20px;
+  padding: 26px 0 20px; /* level with the Myraa logo */
   background: var(--grain), var(--paper);
   background-attachment: fixed;
   border-bottom: 1px solid var(--line-strong);
@@ -914,25 +916,25 @@ button.brand {
 /* Phone: it stays put too, just under the top bar (60px plus the status bar) */
 @media (max-width: 900px) {
   .postbar {
-    top: calc(60px + env(safe-area-inset-top, 0px));
-    z-index: 19;
-    margin: -16px -16px 0;
-    padding: 16px 16px 14px;
-    background: var(--paper);
+    position: static;
+    margin: 0;
+    padding: 0;
+    background: none;
+    border: 0;
   }
 }
 h1.title {
-  font: 500 40px/1.1 var(--display);
+  font: 500 2.5rem/1.1 var(--display);
   letter-spacing: -0.02em;
   margin: 0;
 }
 h1.title.sm {
-  font-size: 32px;
+  font-size: 2.125rem;
 }
 .sub {
   color: var(--ink-2);
   margin: 8px 0 0;
-  font-size: 16px;
+  font-size: 1rem;
 }
 
 /* ---------- Composer ---------- */
@@ -957,7 +959,7 @@ h1.title.sm {
   outline: 0;
   background: none;
   resize: none;
-  font: 400 19px/1.45 var(--display);
+  font: 400 1.125rem/1.45 var(--display);
   min-height: 30px;
   field-sizing: content;
   max-height: calc(12lh + 4px);
@@ -976,7 +978,7 @@ h1.title.sm {
   display: inline-flex;
   gap: 6px;
   align-items: center;
-  font: 600 14px var(--body);
+  font: 600 0.875rem var(--body);
   color: var(--brand);
 }
 .kindchip svg {
@@ -991,7 +993,7 @@ h1.title.sm {
   margin-top: 8px;
   background: none;
   outline: 0;
-  font-size: 15px;
+  font-size: 1rem;
   color: var(--ink-2);
 }
 .extra:focus {
@@ -1022,7 +1024,7 @@ h1.title.sm {
   gap: 4px 8px;
   flex-wrap: wrap;
   margin: -4px 0 4px -8px;
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--ink-2);
 }
 .whenbtn {
@@ -1050,14 +1052,14 @@ h1.title.sm {
   border-radius: 8px;
   padding: 3px 8px;
   background: var(--paper);
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--ink);
 }
 .restask {
   display: block;
   width: 100%;
   text-align: left;
-  font: 400 19px/1.45 var(--display);
+  font: 400 1.125rem/1.45 var(--display);
   color: var(--ink-3);
   min-height: 44px;
   overflow-wrap: anywhere;
@@ -1070,7 +1072,7 @@ h1.title.sm {
   overflow: hidden;
 }
 .fullbtn {
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 500;
   color: var(--ink-2);
   min-height: 32px;
@@ -1079,7 +1081,7 @@ h1.title.sm {
   text-underline-offset: 4px;
 }
 .left {
-  font-size: 13px;
+  font-size: 0.875rem;
   color: var(--ink-3);
   margin-right: 10px;
   font-variant-numeric: tabular-nums;
@@ -1093,7 +1095,7 @@ h1.title.sm {
 }
 .postmsg {
   margin: 10px 0 0;
-  font-size: 14.5px;
+  font-size: 0.875rem;
   color: var(--ink);
   background: var(--sunk);
   border-radius: 10px;
@@ -1117,7 +1119,7 @@ h1.title.sm {
   padding: 0 8px;
   border-radius: 6px;
   color: var(--ink-3);
-  font-size: 13.5px;
+  font-size: 0.875rem;
   font-weight: 500;
 }
 .addtag:hover,
@@ -1186,7 +1188,7 @@ h1.title.sm {
   padding: 6px 10px;
   border-radius: 9px;
   color: var(--ink-2);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 500;
 }
 .tool:hover {
@@ -1200,18 +1202,18 @@ h1.title.sm {
   height: 18px;
   border: 1.5px solid currentColor;
   border-radius: 5px;
-  font: 600 12px/1 var(--body);
+  font: 600 0.75rem/1 var(--body);
 }
 .ctools .grow {
   flex: 1;
 }
 .hint {
-  font-size: 12.5px;
+  font-size: 0.75rem;
   color: var(--ink-3);
   margin-right: 10px;
 }
 .hint kbd {
-  font: 600 12px var(--body);
+  font: 600 0.75rem var(--body);
   border: 1px solid var(--line);
   border-radius: 5px;
   padding: 0 5px;
@@ -1225,7 +1227,7 @@ h1.title.sm {
   padding: 8px 18px;
   border-radius: var(--r-full);
   font-weight: 600;
-  font-size: 15px;
+  font-size: 1rem;
   transition:
     background 0.15s,
     transform 0.14s var(--ease-out);
@@ -1287,7 +1289,7 @@ a.btn {
   height: 24px;
   padding: 0 8px;
   border-radius: 6px;
-  font: 500 13px/1 var(--body);
+  font: 500 0.875rem/1 var(--body);
   background: var(--tg-bg);
   color: var(--tg-fg);
   white-space: nowrap;
@@ -1452,18 +1454,18 @@ button.tg:hover {
   background: var(--sunk);
   border-radius: 8px;
   padding: 8px 10px;
-  font-size: 14.5px;
+  font-size: 0.875rem;
   margin-bottom: 2px;
 }
 .poph {
-  font: 600 11.5px var(--body);
+  font: 600 0.75rem var(--body);
   letter-spacing: 0.04em;
   color: var(--ink-3);
   padding: 8px 8px 4px;
 }
 /* the filter's groups: Show, Spaces, Chapters, People, Tags */
 .popg {
-  font: 600 12px var(--body);
+  font: 600 0.75rem var(--body);
   color: var(--ink-3);
   padding: 8px 8px 4px;
 }
@@ -1488,7 +1490,7 @@ button.tg:hover {
   padding: 6px 8px;
   border-radius: 8px;
   text-align: left;
-  font-size: 14.5px;
+  font-size: 0.875rem;
 }
 .opt.on {
   background: var(--sunk);
@@ -1519,12 +1521,12 @@ button.tg:hover {
 .opt b {
   display: block;
   font-weight: 600;
-  font-size: 14.5px;
+  font-size: 0.875rem;
 }
 .opt small {
   display: block;
   color: var(--ink-3);
-  font-size: 12.5px;
+  font-size: 0.75rem;
 }
 .opt .sname {
   min-width: 0;
@@ -1534,11 +1536,11 @@ button.tg:hover {
 }
 .popc {
   color: var(--ink-3);
-  font-size: 13.5px;
+  font-size: 0.875rem;
 }
 .popempty {
   color: var(--ink-3);
-  font-size: 13.5px;
+  font-size: 0.875rem;
   padding: 6px 8px;
   margin: 0;
 }
@@ -1560,7 +1562,7 @@ button.tg:hover {
   border-radius: var(--r-full);
   border: 1px solid var(--line);
   background: var(--surface);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 500;
   color: var(--ink-2);
 }
@@ -1576,7 +1578,7 @@ button.tg:hover {
 .chip.small {
   min-height: 30px;
   padding: 3px 11px;
-  font-size: 13.5px;
+  font-size: 0.875rem;
 }
 .chip.add {
   border-style: dashed;
@@ -1593,7 +1595,7 @@ button.tg:hover {
 
 /* ---------- Feed ---------- */
 .day {
-  font: 500 22px/1.25 var(--display);
+  font: 500 1.375rem/1.25 var(--display);
   letter-spacing: -0.01em;
   color: var(--ink);
   margin: 44px 0 14px;
@@ -1640,7 +1642,7 @@ button.tg:hover {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 13.5px;
+  font-size: 0.875rem;
   color: var(--ink-3);
   min-height: 30px;
   flex-wrap: wrap;
@@ -1690,7 +1692,7 @@ button.tg:hover {
   gap: 8px;
   min-height: 34px;
   margin: -6px -10px 0 0;
-  font-size: 13.5px;
+  font-size: 0.875rem;
   color: var(--ink-3);
 }
 .ptop time {
@@ -1768,7 +1770,7 @@ button.tg:hover {
   align-items: center;
   gap: 4px;
   margin-left: auto;
-  font-size: 13px;
+  font-size: 0.875rem;
   color: var(--ink-3);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -1778,7 +1780,7 @@ button.tg:hover {
   align-items: center;
   min-height: 32px;
   margin-top: 4px;
-  font-size: 14.5px;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--ink-2);
 }
@@ -1795,33 +1797,33 @@ button.tg:hover {
 }
 /* short things land harder: the fewer the words, the larger they are set. The opening quote hangs. */
 .q {
-  font: 500 26px/1.28 var(--display);
+  font: 500 1.75rem/1.28 var(--display);
   letter-spacing: -0.015em;
   margin: 0;
   text-wrap: pretty;
   text-indent: -0.4em;
 }
 .q.short {
-  font-size: 34px;
+  font-size: 2.125rem;
   line-height: 1.16;
   letter-spacing: -0.022em;
   text-wrap: balance;
 }
 .q.long {
-  font: 400 21px/1.5 var(--display);
+  font: 400 1.375rem/1.5 var(--display);
 }
 .from {
   margin-top: 10px;
   color: var(--ink-2);
-  font-size: 15px;
+  font-size: 1rem;
 }
 .note {
-  font: 400 21px/1.42 var(--display);
+  font: 400 1.375rem/1.42 var(--display);
   margin: 0;
   text-wrap: pretty;
 }
 .text {
-  font-size: 17px;
+  font-size: 1.125rem;
   line-height: 1.6;
   margin: 8px 0 0;
   text-wrap: pretty;
@@ -1830,12 +1832,12 @@ button.tg:hover {
   display: none;
 }
 .ptitle {
-  font: 500 25px/1.2 var(--display);
+  font: 500 1.375rem/1.2 var(--display);
   margin: 0;
   letter-spacing: -0.015em;
 }
 .hand {
-  font: 600 22px/1.1 var(--hand);
+  font: 600 1.375rem/1.1 var(--hand);
   color: var(--hand-c);
   margin-top: 2px;
 }
@@ -1843,16 +1845,34 @@ button.tg:hover {
   display: none;
 }
 .photo {
+  position: relative;
   margin: 12px -4px 0;
   border-radius: var(--r-md);
   overflow: hidden;
   background: var(--sunk);
 }
+/* The same photo, blurred, fills the sides: no grey bands, nothing cut. */
+.photo .rblur {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.photo .rblur img {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  object-fit: cover;
+  filter: blur(22px) saturate(1.2) brightness(0.92);
+  transform: scale(1.3);
+}
+.photo > img {
+  position: relative;
+}
 .photo img {
   width: 100%;
   height: auto;
-  max-height: 460px;
-  object-fit: cover;
+  max-height: min(280px, 36vh); /* the whole card fits on one screen */
+  object-fit: contain;
 }
 .more-photos {
   display: flex;
@@ -1869,19 +1889,19 @@ button.tg:hover {
 .k-photo .text,
 .k-photo.wcard .text {
   font-family: var(--display);
-  font-size: 19px;
+  font-size: 1.125rem;
   line-height: 1.42;
   margin-top: 14px;
 }
 .k-photo.wcard .text {
-  font-size: 18px;
+  font-size: 1.125rem;
   margin-top: 0;
 }
 .winmark {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font: 600 14px var(--body);
+  font: 600 0.875rem var(--body);
   color: color-mix(in srgb, var(--wins) 82%, var(--ink));
   margin-bottom: 4px;
 }
@@ -1889,7 +1909,7 @@ button.tg:hover {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 12.5px;
+  font-size: 0.75rem;
   color: var(--ink-3);
 }
 .empty {
@@ -1898,7 +1918,7 @@ button.tg:hover {
   color: var(--ink-2);
 }
 .empty h2 {
-  font: 500 26px var(--display);
+  font: 500 1.75rem var(--display);
   color: var(--ink);
   margin: 0 0 6px;
 }
@@ -1906,7 +1926,8 @@ button.tg:hover {
 /* ---------- Right rail ---------- */
 .rail {
   position: sticky;
-  top: 36px;
+  top: 26px;
+  margin-top: -10px;
   display: flex;
   flex-direction: column;
   gap: 18px;
@@ -1983,12 +2004,12 @@ button.tg:hover {
   bottom: 66px;
 }
 .textonly .rbody .serif {
-  font-size: 25px;
+  font-size: 1.375rem;
   line-height: 1.24;
   -webkit-line-clamp: 8;
 }
 .textonly .rbody .serif.short {
-  font-size: 33px;
+  font-size: 2.125rem;
   line-height: 1.14;
   letter-spacing: -0.02em;
 }
@@ -2003,7 +2024,7 @@ button.tg:hover {
   right: 14px;
   display: flex;
   align-items: center;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
 }
 .onphoto .rtop {
@@ -2011,6 +2032,7 @@ button.tg:hover {
 }
 .rtop .rcount {
   margin-left: auto;
+  margin-right: 8px;
   font-weight: 500;
   opacity: 0.8;
   font-variant-numeric: tabular-nums;
@@ -2024,7 +2046,7 @@ button.tg:hover {
   padding: 0 20px;
 }
 .rbody .serif {
-  font-size: 22px;
+  font-size: 1.375rem;
   line-height: 1.22;
   display: -webkit-box;
   -webkit-line-clamp: 5;
@@ -2035,7 +2057,7 @@ button.tg:hover {
   display: block;
   margin-top: 8px;
   opacity: 0.88;
-  font-size: 13px;
+  font-size: 0.875rem;
 }
 .rctrl {
   position: absolute;
@@ -2058,7 +2080,7 @@ button.tg:hover {
   border-radius: var(--r-full);
   background: color-mix(in srgb, currentColor 11%, transparent);
   color: inherit;
-  font-size: 13.5px;
+  font-size: 0.875rem;
   font-weight: 600;
   transition: transform 0.14s var(--ease-out);
 }
@@ -2076,7 +2098,7 @@ button.tg:hover {
   min-height: 36px;
 }
 .rtop .rbtn.ic {
-  margin-left: 8px;
+  margin-left: auto; /* stays at the right edge, with or without a count */
   text-shadow: none;
 }
 .rbtn svg {
@@ -2144,7 +2166,7 @@ button.tg:hover {
   padding: 12px 6px 0;
 }
 .rslide:not(.textonly) .rbody .serif {
-  font-size: 19px;
+  font-size: 1.125rem;
   -webkit-line-clamp: 3;
 }
 
@@ -2162,7 +2184,7 @@ button.tg:hover {
 }
 .pal p {
   margin: 0;
-  font-size: 14.5px;
+  font-size: 0.875rem;
   line-height: 1.45;
   color: var(--ink-2);
 }
@@ -2170,7 +2192,8 @@ button.tg:hover {
   grid-column: 1/-1;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  text-wrap: balance;
   width: 100%;
   min-height: 44px;
   padding: 8px 12px;
@@ -2178,7 +2201,7 @@ button.tg:hover {
   background: var(--accent-wash);
   color: var(--accent-ink);
   font-weight: 600;
-  font-size: 14.5px;
+  font-size: 0.875rem;
   text-align: left;
   transition: background 0.15s;
 }
@@ -2269,6 +2292,19 @@ button.tg:hover {
 .listmode .spost {
   max-width: 680px;
 }
+/* A space's post box stays at the top while its memories scroll under it, as on Home. */
+@media (min-width: 901px) {
+  .spost {
+    position: sticky;
+    top: 0;
+    z-index: 6;
+    padding: 16px 0;
+    margin-bottom: 16px;
+    background: var(--grain), var(--paper);
+    background-attachment: fixed;
+    border-bottom: 1px solid var(--line-strong);
+  }
+}
 .shead h1 {
   flex: 1;
   min-width: 0;
@@ -2285,7 +2321,7 @@ button.tg:hover {
   min-height: 32px;
   padding: 4px 12px;
   border-radius: 8px;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 500;
   color: var(--ink-2);
   display: inline-flex;
@@ -2298,15 +2334,18 @@ button.tg:hover {
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 }
 /* newest first, left to right: script deals cards into the shortest column */
+/* Places are worked out by script; the cards themselves stay in date order in the page. */
 .wall {
-  display: flex;
-  align-items: flex-start;
-  gap: 14px;
+  position: relative;
   margin-top: 24px;
 }
-.wcol {
-  flex: 1 1 0;
-  min-width: 0;
+.wall.cols .wcell {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.wall.cols .wcard {
+  margin: 0;
 }
 .wcard {
   margin: 0 0 14px;
@@ -2330,30 +2369,30 @@ button.tg:hover {
   padding: 16px 18px 4px;
 }
 .wcard .q {
-  font-size: 22px;
+  font-size: 1.375rem;
 }
 .wcard .q.short {
-  font-size: 27px;
+  font-size: 1.75rem;
   line-height: 1.18;
 }
 .wcard .q.long {
-  font-size: 18px;
+  font-size: 1.125rem;
   line-height: 1.45;
 }
 .wcard .note {
-  font-size: 18px;
+  font-size: 1.125rem;
 }
 .wcard .text {
-  font-size: 15.5px;
+  font-size: 1rem;
   margin-top: 4px;
 }
 .wcard .ptitle {
-  font-size: 21px;
+  font-size: 1.375rem;
 }
 .wcard .ptop {
   margin: 0;
   padding: 6px 8px 0 18px;
-  font-size: 13px;
+  font-size: 0.875rem;
 }
 .wcard .pfoot {
   margin: 0;
@@ -2411,7 +2450,7 @@ button.tg:hover {
   padding: 9vh 28px 120px;
 }
 .postpage h1 {
-  font: 500 clamp(34px, 4.2vw, 48px)/1.08 var(--display);
+  font: 500 clamp(2.125rem, 4.2vw, 3rem)/1.08 var(--display);
   letter-spacing: -0.02em;
   margin: 0 0 8px;
 }
@@ -2423,7 +2462,7 @@ button.tg:hover {
   border-radius: 20px;
 }
 .postpage .composer textarea {
-  font-size: 24px;
+  font-size: 1.375rem;
   min-height: 120px;
   max-height: none;
 }
@@ -2449,7 +2488,7 @@ button.tg:hover {
   flex-wrap: wrap;
   align-items: center;
   color: var(--ink-2);
-  font-size: 15px;
+  font-size: 1rem;
 }
 .postpage .after {
   margin-top: 28px;
@@ -2457,27 +2496,40 @@ button.tg:hover {
   gap: 14px;
 }
 .starters {
+  display: grid;
+  gap: 8px;
+  margin: 22px 0 0;
+}
+.starters p {
+  margin: 0 4px;
   color: var(--ink-2);
-  margin: 22px 4px 0;
-  font-size: 16px;
-  line-height: 1.9;
 }
 .postpage:has(textarea:not(:placeholder-shown)) .starters {
   display: none;
 }
-.starters span {
-  white-space: nowrap;
-}
 .starters button {
-  font: inherit;
-  color: var(--ink);
-  text-decoration: underline;
-  text-decoration-color: var(--line-strong);
-  text-underline-offset: 5px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 12px;
+  min-height: 48px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  font-weight: 600;
+  text-align: left;
 }
 .starters button:hover {
-  text-decoration-color: var(--brand);
-  color: var(--brand);
+  border-color: var(--line-strong);
+}
+.starters svg {
+  color: var(--ink-3);
+}
+.starters small {
+  font-weight: 400;
+  font-size: 0.875rem;
+  color: var(--ink-3);
 }
 .beside {
   margin: 14px 0 0;
@@ -2541,14 +2593,9 @@ button.tg:hover {
 .pimg img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  object-position: 50% 35%;
-  transition: transform 0.6s var(--ease-out);
+  object-fit: contain; /* a photographed note is never cut */
 }
 @media (hover: hover) and (pointer: fine) {
-  .pin:hover .pimg img {
-    transform: scale(1.025);
-  }
   .pin:hover .pcap {
     color: var(--ink);
   }
@@ -2567,16 +2614,16 @@ button.tg:hover {
   margin-top: 46px;
 }
 .mmonth .day {
-  font-size: 28px;
+  font-size: 1.75rem;
   margin: 0 0 16px;
 }
 .pq.short {
-  font-size: 28px;
+  font-size: 1.75rem;
   line-height: 1.16;
   letter-spacing: -0.018em;
 }
 .pq {
-  font: 500 22px/1.28 var(--display);
+  font: 500 1.375rem/1.28 var(--display);
   letter-spacing: -0.012em;
   text-wrap: pretty;
   display: -webkit-box;
@@ -2587,7 +2634,7 @@ button.tg:hover {
 }
 .pwho {
   margin-top: auto;
-  font-size: 14.5px;
+  font-size: 0.875rem;
   line-height: 1.4;
   color: var(--ink-2);
   display: -webkit-box;
@@ -2599,7 +2646,7 @@ button.tg:hover {
 .pcap {
   display: block;
   padding: 9px 2px 0;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 500;
   color: var(--ink-2);
   transition: color 0.15s;
@@ -2610,7 +2657,7 @@ button.tg:hover {
 
 /* ---------- Journey ---------- */
 .jline {
-  font: 400 30px/1.3 var(--display);
+  font: 400 1.75rem/1.3 var(--display);
   letter-spacing: -0.015em;
   margin: 18px 0 0;
   text-wrap: pretty;
@@ -2640,7 +2687,7 @@ button.tg:hover {
 }
 .selwrap select {
   appearance: none;
-  font: 500 26px/1.2 var(--display);
+  font: 500 1.75rem/1.2 var(--display);
   background: var(--surface);
   border: 1px solid var(--line-strong);
   border-radius: 10px;
@@ -2659,13 +2706,13 @@ button.tg:hover {
 }
 .yearbar small {
   color: var(--ink-3);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .legend {
   display: flex;
   gap: 14px;
   flex-wrap: wrap;
-  font-size: 13px;
+  font-size: 0.875rem;
   color: var(--ink-3);
   margin-left: auto;
 }
@@ -2675,34 +2722,42 @@ button.tg:hover {
   gap: 6px;
 }
 .legend i {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
   display: inline-block;
-  background: var(--ink);
+  box-shadow: inset 0 0 0 1.5px var(--ink);
 }
-.legend i.off {
-  background: transparent;
+.legend i.none {
   box-shadow: inset 0 0 0 1.5px var(--line-strong);
 }
-/* Journey: one small black-and-white dot per week; bigger dot = more kept */
-.yrow {
-  display: grid;
-  grid-template-columns: 72px repeat(14, minmax(0, 1fr));
-  margin-bottom: 8px;
-  align-items: center;
-  justify-items: center;
+.legend i.half {
+  background: linear-gradient(to top, var(--ink) 50%, transparent 50%);
 }
-.yrow .q4 {
-  justify-self: start;
-  font-size: 13px;
-  color: var(--ink-3);
+.legend i.full {
+  background: var(--ink);
+}
+/* Journey: a small square per week, empty, half or full */
+/* A month to a line, only from her first one on */
+.jmonths {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(232px, 1fr));
+  gap: 6px 20px;
+}
+.jmonth {
+  display: grid;
+  grid-template-columns: 36px repeat(5, 36px);
+  align-items: center;
+}
+.jmonth > span:first-child {
+  font-size: 0.875rem;
+  color: var(--ink-2);
   font-weight: 500;
 }
 .wk {
   width: 36px;
   height: 36px;
-  border-radius: 50%;
+  border-radius: 9px;
   display: grid;
   place-items: center;
   transition:
@@ -2710,23 +2765,25 @@ button.tg:hover {
     opacity 0.2s;
 }
 .wk i {
-  width: var(--s, 10px);
-  height: var(--s, 10px);
-  border-radius: 50%;
-  background: var(--ink);
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
   display: block;
+  box-shadow: inset 0 0 0 1.5px var(--ink);
 }
 .wk.none i {
-  width: 10px;
-  height: 10px;
-  background: transparent;
   box-shadow: inset 0 0 0 1.5px var(--line-strong);
+}
+.wk.half i {
+  background: linear-gradient(to top, var(--ink) 50%, transparent 50%);
+}
+.wk.full i {
+  background: var(--ink);
 }
 .wk.ahead i,
 .wk.before i {
-  width: 5px;
-  height: 5px;
-  background: var(--line-strong);
+  box-shadow: inset 0 0 0 1px var(--line);
+  opacity: 0.6;
 }
 .wk.ahead,
 .wk.before {
@@ -2736,6 +2793,12 @@ button.tg:hover {
   box-shadow: 0 0 0 1.5px var(--ink-3);
 }
 .wk.sel i {
+  box-shadow: inset 0 0 0 2px var(--brand);
+}
+.wk.sel.half i {
+  background: linear-gradient(to top, var(--brand) 50%, transparent 50%);
+}
+.wk.sel.full i {
   background: var(--brand);
 }
 .wk:not(.ahead):not(.before):hover {
@@ -2757,7 +2820,7 @@ button.tg:hover {
   white-space: nowrap;
   background: var(--ink);
   color: var(--paper);
-  font: 500 12px var(--body);
+  font: 500 0.75rem var(--body);
   padding: 5px 8px;
   border-radius: 6px;
   z-index: 5;
@@ -2773,7 +2836,7 @@ button.tg:hover {
   top: 30px;
 }
 .chapters h2 {
-  font: 500 22px var(--display);
+  font: 500 1.375rem var(--display);
   margin: 0 0 8px 12px;
 }
 .chap {
@@ -2802,12 +2865,12 @@ button.tg:hover {
   margin: 4px -4px 0;
 }
 .chap b {
-  font: 500 18px var(--display);
+  font: 500 1.125rem var(--display);
   display: block;
 }
 .chap small {
   color: var(--ink-3);
-  font-size: 13.5px;
+  font-size: 0.875rem;
 }
 .weekpanel {
   margin-top: 36px;
@@ -2823,7 +2886,7 @@ button.tg:hover {
   flex-wrap: wrap;
 }
 .weekpanel h2 {
-  font: 500 28px var(--display);
+  font: 500 1.75rem var(--display);
   margin: 0;
 }
 .wpb {
@@ -2876,7 +2939,7 @@ button.tg:hover {
   padding: 6px 12px;
   border-radius: 9px;
   color: var(--ink-2);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 500;
 }
 .fbtn:hover {
@@ -2897,7 +2960,7 @@ button.tg:hover {
   border-radius: 9px;
   background: var(--brand);
   color: var(--on-brand);
-  font-size: 11.5px;
+  font-size: 0.75rem;
   font-weight: 700;
   display: inline-grid;
   place-items: center;
@@ -2910,7 +2973,7 @@ button.tg:hover {
   margin: 10px 0 0;
 }
 .fbar .link {
-  font-size: 13.5px;
+  font-size: 0.875rem;
 }
 .sugg {
   margin-top: 28px;
@@ -2932,13 +2995,13 @@ button.tg:hover {
   }
 }
 .sugg h2 {
-  font: 500 20px var(--display);
+  font: 500 1.375rem var(--display);
   margin: 0 0 12px;
 }
 .chip .avatar {
   width: 26px;
   height: 26px;
-  font-size: 13px;
+  font-size: 0.875rem;
   margin-left: -8px;
 }
 
@@ -2958,7 +3021,7 @@ button.tg:hover {
   border: 0;
   outline: 0;
   background: none;
-  font: 400 22px var(--display);
+  font: 400 1.375rem var(--display);
   min-height: 52px;
 }
 /* the clear ×: the system draws it bright blue, so it gets an ink-3 one, 44px on touch */
@@ -2979,7 +3042,7 @@ button.tg:hover {
 }
 .helper {
   color: var(--ink-3);
-  font-size: 14.5px;
+  font-size: 0.875rem;
   margin-top: 12px;
 }
 
@@ -2991,13 +3054,13 @@ button.tg:hover {
   margin-top: 34px;
 }
 .sgroup h2 {
-  font: 500 24px var(--display);
+  font: 500 1.375rem var(--display);
   margin: 0 0 4px;
 }
 .sgroup > p {
   color: var(--ink-2);
   margin: 0 0 14px;
-  font-size: 15px;
+  font-size: 1rem;
 }
 .rows {
   background: var(--surface);
@@ -3024,13 +3087,13 @@ button.tg:hover {
 }
 .row small {
   color: var(--ink-3);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .switch {
   width: 44px;
   height: 26px;
   border-radius: 13px;
-  background: var(--line-strong);
+  background: var(--off);
   position: relative;
   flex: none;
   transition: background 0.2s;
@@ -3056,7 +3119,7 @@ button.tg:hover {
 .link {
   color: var(--brand);
   font-weight: 600;
-  font-size: 14.5px;
+  font-size: 0.875rem;
   min-height: 36px;
   padding: 0 4px;
 }
@@ -3086,7 +3149,7 @@ button.tg:hover {
 .row .fielderr {
   display: block;
   color: var(--danger);
-  font-size: 14px;
+  font-size: 0.875rem;
   margin-top: 6px;
 }
 /* A narrow screen: a wide control (Day · Night · Auto, a name field) drops under its words instead of squeezing them. */
@@ -3109,7 +3172,7 @@ button.tg:hover {
   align-items: center;
   padding: 8px 0;
   border-top: 1px solid var(--line);
-  font-size: 15px;
+  font-size: 1rem;
 }
 .held span {
   flex: 1;
@@ -3117,7 +3180,7 @@ button.tg:hover {
 }
 .held time {
   display: block;
-  font-size: 13px;
+  font-size: 0.875rem;
   color: var(--ink-3);
 }
 
@@ -3177,16 +3240,16 @@ dialog[open] {
   margin-top: -2px; /* centred on the date line */
 }
 .reader .q {
-  font-size: 32px;
+  font-size: 2.125rem;
 }
 .reader .q.short {
-  font-size: 42px;
+  font-size: 2.5rem;
 }
 .reader .q.long {
-  font-size: 25px;
+  font-size: 1.375rem;
 }
 .reader .note {
-  font-size: 27px;
+  font-size: 1.75rem;
 }
 .reader .readbody {
   padding: 14px 0 10px;
@@ -3200,7 +3263,7 @@ dialog[open] {
   margin: 4px 0;
 }
 .editform label {
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--ink-2);
   display: grid;
@@ -3208,7 +3271,7 @@ dialog[open] {
 }
 .editform .minput {
   margin: 0;
-  font: 400 17px/1.5 var(--display);
+  font: 400 1.125rem/1.5 var(--display);
   color: var(--ink);
 }
 .editform textarea {
@@ -3218,7 +3281,7 @@ dialog[open] {
   max-height: 40svh;
 }
 .editform input:is([type='date'], [type='time']) {
-  font: 400 15px var(--body);
+  font: 400 1rem var(--body);
   min-height: 44px;
 }
 .twhen {
@@ -3228,7 +3291,7 @@ dialog[open] {
   align-items: end;
 }
 .reader .photo img {
-  max-height: 56svh;
+  max-height: 40svh; /* with the words and buttons, all on one screen */
   object-fit: contain;
   background: var(--sunk);
 }
@@ -3239,51 +3302,52 @@ dialog[open] {
   padding-top: 16px;
   border-top: 1px solid var(--line);
 }
-/* Memory window: one row of icons, Delete alone at the far end so it is never hit by mistake. The words stay
-   for screen readers and as tooltips. Phones get the same row at 44px (see the phone section). */
-.reader .lbl {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
-.reader .bar > span {
-  display: none;
-}
-.reader .bar .btn {
-  width: 40px;
-  height: 40px;
-  min-height: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: none;
+/* Memory window: four actions with their words, the rest behind More. */
+.reader .bar button {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 56px;
+  padding: 6px 2px;
+  border-radius: 12px;
+  font: 500 0.875rem/1.2 var(--body);
   color: var(--ink-2);
 }
-.reader .bar .btn:hover,
-.reader .bar .btn:active {
+.reader .bar button:hover {
   background: var(--sunk);
+  color: var(--ink);
 }
-.reader .bar .btn svg {
+.reader .bar svg {
   width: 20px;
   height: 20px;
 }
-.reader .bar .btn.danger {
-  margin-left: auto;
-  color: var(--danger);
+/* Cancel stays quiet, Save is the one filled button. */
+.formbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
 }
-.reader .addtag {
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  justify-content: center;
-  border-radius: 50%;
+.formbar .btn {
+  min-height: 44px;
+  min-width: 88px;
 }
-.reader .addtag svg {
-  width: 17px;
-  height: 17px;
+.formbar .link {
+  margin-right: auto;
+}
+.btn.plain {
+  color: var(--ink-2);
+}
+.btn.plain:hover {
+  background: var(--sunk);
 }
 /* rounded on every side: no scrollbar drawn over the corners */
 dialog,
@@ -3362,7 +3426,7 @@ dialog,
 }
 .first h1 {
   text-wrap: balance;
-  font: 500 clamp(34px, 4.8vw, 54px)/1.08 var(--display);
+  font: 500 clamp(2.125rem, 4.8vw, 3.375rem)/1.08 var(--display);
   letter-spacing: -0.02em;
   margin: 0;
 }
@@ -3377,7 +3441,7 @@ dialog,
   background: none;
   text-align: center;
   resize: none;
-  font: 400 clamp(21px, 2.6vw, 27px)/1.45 var(--display);
+  font: 400 clamp(1.3125rem, 2.6vw, 1.6875rem)/1.45 var(--display);
   min-height: 96px;
   caret-color: var(--brand);
 }
@@ -3387,7 +3451,7 @@ dialog,
 .first .foot {
   text-align: center;
   padding: 0 28px 26px;
-  font-size: 13px;
+  font-size: 0.875rem;
   color: var(--ink-3);
 }
 .receipt {
@@ -3510,33 +3574,33 @@ dialog,
   filter: none;
 }
 .slide p {
-  font: 400 clamp(26px, 3.2vw, 42px)/1.26 var(--display);
+  font: 400 clamp(1.625rem, 3.2vw, 2.625rem)/1.26 var(--display);
   letter-spacing: -0.015em;
   max-width: 24em;
   margin: 0 auto;
   text-wrap: balance;
 }
 .slide p.short {
-  font-size: clamp(36px, 5vw, 64px);
+  font-size: clamp(2.25rem, 5vw, 4rem);
   line-height: 1.1;
   letter-spacing: -0.025em;
 }
 .slide p.long {
-  font-size: clamp(20px, 2.1vw, 27px);
+  font-size: clamp(1.25rem, 2.1vw, 1.6875rem);
   line-height: 1.45;
 }
 .slide img + div p {
-  font-size: clamp(20px, 2.2vw, 28px);
+  font-size: clamp(1.25rem, 2.2vw, 1.75rem);
   margin-top: 22px;
 }
 .slide small {
   display: block;
   margin-top: 18px;
   color: var(--fg2);
-  font-size: 15px;
+  font-size: 1rem;
 }
 .slide .who {
-  font-size: 18px;
+  font-size: 1.125rem;
   color: var(--fg);
   margin-top: 20px;
   display: block;
@@ -3572,7 +3636,7 @@ dialog,
 }
 .cinema .ghostbtn {
   color: var(--fg2);
-  font-size: 14.5px;
+  font-size: 0.875rem;
   min-height: 44px;
   padding: 0 12px;
   border-radius: 10px;
@@ -3592,7 +3656,7 @@ dialog,
 }
 .ask h1 {
   outline: 0;
-  font: 500 clamp(34px, 4.6vw, 52px)/1.08 var(--display);
+  font: 500 clamp(2.125rem, 4.6vw, 3.25rem)/1.08 var(--display);
   letter-spacing: -0.02em;
   margin: 0 0 10px;
   text-wrap: balance;
@@ -3600,7 +3664,7 @@ dialog,
 .ask > p {
   margin: 0 0 26px;
   color: var(--ink-2);
-  font-size: 17px;
+  font-size: 1.125rem;
   max-width: 34em;
 }
 .need {
@@ -3611,7 +3675,7 @@ dialog,
   text-align: left;
   padding: 17px 4px;
   border-top: 1px solid var(--line-strong);
-  font: 400 clamp(20px, 2.4vw, 25px)/1.25 var(--display);
+  font: 400 clamp(1.25rem, 2.4vw, 1.5625rem)/1.25 var(--display);
   transition:
     padding 0.2s var(--ease-out),
     color 0.15s,
@@ -3632,7 +3696,7 @@ dialog,
 }
 .talk {
   color: var(--ink-2);
-  font-size: 15px;
+  font-size: 1rem;
   min-height: 44px;
   text-decoration: underline;
   text-decoration-color: var(--line-strong);
@@ -3644,24 +3708,34 @@ dialog,
   margin: 0;
 }
 .lines li {
+  position: relative;
   display: flex;
-  gap: 16px;
-  align-items: baseline;
-  padding: 14px 4px;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  min-height: 48px;
+  padding: 12px 4px;
   border-top: 1px solid var(--line-strong);
 }
 .lines span {
-  flex: 1;
+  flex: 1 1 11rem;
 }
 .lines small {
   display: block;
   color: var(--ink-2);
+  font-size: 0.875rem;
 }
 .lines a {
-  font: 500 24px var(--display);
-  color: var(--brand);
-  text-decoration: none;
-  padding: 6px 0;
+  min-height: 48px;
+}
+.lines a.primary {
+  color: var(--on-brand);
+}
+/* one way to reach it: the whole row is the button */
+.lines a.whole::after {
+  content: '';
+  position: absolute;
+  inset: 0;
 }
 /* Phone: everything the sidebar holds, one tap away */
 .scrim {
@@ -3692,7 +3766,7 @@ dialog,
 }
 .sheet .nav button {
   min-height: 50px;
-  font-size: 17px;
+  font-size: 1.125rem;
 }
 .sheet .nav .sdots {
   width: 44px;
@@ -3700,7 +3774,7 @@ dialog,
   opacity: 1;
 }
 .sheet h2 {
-  font: 500 24px var(--display);
+  font: 500 1.375rem var(--display);
   margin: 0;
 }
 
@@ -3711,7 +3785,7 @@ dialog,
   background: color-mix(in srgb, var(--paper) 90%, transparent);
   display: none;
   place-items: center;
-  font: 500 30px var(--display);
+  font: 500 1.75rem var(--display);
   border: 3px dashed var(--brand);
   margin: 12px;
   border-radius: 24px;
@@ -3762,6 +3836,10 @@ body.dragging .drop {
     order: 3;
     margin-top: 0;
   }
+  /* This week comes first, before the map and the chapters. */
+  .weekpanel.lead {
+    order: 1;
+  }
   .jgrid {
     gap: 28px;
   }
@@ -3809,7 +3887,7 @@ body.dragging .drop {
   }
   .door b {
     display: block;
-    font: 500 18px/1.25 var(--display);
+    font: 500 1.125rem/1.25 var(--display);
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
@@ -3818,7 +3896,7 @@ body.dragging .drop {
   .door small {
     display: block;
     color: var(--ink-2);
-    font-size: 13.5px;
+    font-size: 0.875rem;
   }
   .door .th {
     width: 60px;
@@ -3829,7 +3907,7 @@ body.dragging .drop {
     display: grid;
     place-items: center;
     background: color-mix(in srgb, var(--c, var(--brand)) 26%, var(--surface));
-    font: 500 44px/1 var(--display);
+    font: 500 2.5rem/1 var(--display);
     color: color-mix(in srgb, var(--c) 75%, var(--ink));
   }
   .door .th span {
@@ -3934,13 +4012,10 @@ body.dragging .drop {
     position: absolute;
     inset: -9px -4px;
   }
-  .starters {
-    line-height: 44px;
-  }
   /* 16px stops iPhone zooming the page when the box is tapped */
   .minput {
     min-height: 44px;
-    font-size: 16px;
+    font-size: 1rem;
   }
   /* An app shows no scrollbar and doesn't bounce the whole page. */
   html {
@@ -3967,7 +4042,7 @@ body.dragging .drop {
   }
   .mtop .brand {
     padding: 0;
-    font-size: 20px;
+    font-size: 1.375rem;
   }
   .tabs {
     display: grid;
@@ -3988,7 +4063,7 @@ body.dragging .drop {
     gap: 3px;
     min-height: 52px;
     justify-content: center;
-    font-size: 11.5px;
+    font-size: 0.75rem;
     font-weight: 600;
     color: var(--ink-3);
     border-radius: 12px;
@@ -4013,7 +4088,7 @@ body.dragging .drop {
     stroke-width: 2.2;
   }
   h1.title {
-    font-size: 32px;
+    font-size: 2.125rem;
   }
   .acts {
     opacity: 1;
@@ -4026,16 +4101,16 @@ body.dragging .drop {
     padding: 14px 18px 12px;
   }
   .q {
-    font-size: 24px;
+    font-size: 1.375rem;
   }
   .q.short {
-    font-size: 30px;
+    font-size: 1.75rem;
   }
   .wcard .q {
-    font-size: 23px;
+    font-size: 1.375rem;
   }
   .wcard .q.short {
-    font-size: 29px;
+    font-size: 1.75rem;
   }
   .reader {
     padding: 14px 20px 18px;
@@ -4051,7 +4126,7 @@ body.dragging .drop {
     margin: -7px -10px 0 0;
   }
   .reader .q.short {
-    font-size: 36px;
+    font-size: 2.125rem;
   }
   .tool,
   .fbtn,
@@ -4082,7 +4157,7 @@ body.dragging .drop {
     gap: 8px;
   }
   .jline {
-    font-size: 24px;
+    font-size: 1.375rem;
   }
   .slide {
     padding: 10px 22px;
@@ -4107,7 +4182,7 @@ body.dragging .drop {
     min-height: 44px;
   }
   .whenin {
-    font-size: 16px;
+    font-size: 1rem;
   }
   /* writing takes the whole phone: × and Post on top, the tools just above the keyboard */
   .writing .mtop,
@@ -4130,7 +4205,7 @@ body.dragging .drop {
     padding: 64px 20px 0;
   }
   .writing .composer textarea {
-    font-size: 22px;
+    font-size: 1.375rem;
     min-height: 96px;
   }
   .writing .whenrow {
@@ -4197,10 +4272,10 @@ body.dragging .drop {
     max-width: none;
   }
   .pq {
-    font-size: 18px;
+    font-size: 1.125rem;
   }
   .pq.short {
-    font-size: 21px;
+    font-size: 1.375rem;
   }
   .ptext .pwho {
     -webkit-line-clamp: 2;
@@ -4209,14 +4284,13 @@ body.dragging .drop {
     padding: 16px 16px 14px;
   }
   .pwho {
-    font-size: 13px;
+    font-size: 0.875rem;
   }
-  /* a quarter wraps into two rows of seven, so each week is about 50px wide: easy to tap */
-  .yrow {
-    grid-template-columns: repeat(7, minmax(0, 1fr));
+  .jmonths {
+    grid-template-columns: 1fr;
   }
-  .yrow .q4 {
-    display: none;
+  .jmonth {
+    grid-template-columns: 48px repeat(5, minmax(44px, 1fr));
   }
   .wk {
     width: 100%;
@@ -4241,34 +4315,19 @@ body.dragging .drop {
     min-width: 45%;
   }
   .reader .bar {
-    gap: 8px;
+    gap: 4px;
   }
-  /* Memory window on a phone: the same icon row at touch size. */
-  .reader .bar .btn {
-    width: 44px;
-    height: 44px;
+  .formbar .btn.primary {
+    flex: 1 1 100%;
+    order: -1;
+    min-height: 48px;
   }
-  .reader .bar .btn svg {
-    width: 22px;
-    height: 22px;
-  }
-  .reader .addtag {
-    width: 44px;
-    height: 44px;
-  }
-  .reader .addtag svg {
-    width: 19px;
-    height: 19px;
+  .formbar .btn.plain {
+    flex: 1;
   }
   dialog,
   .reader {
     border-radius: 28px;
-  }
-  .reader .bar > span {
-    display: none;
-  }
-  .reader .bar > :is(.act, .danger) {
-    margin-left: auto;
   }
   .menu {
     left: auto;
@@ -4282,11 +4341,8 @@ body.dragging .drop {
   }
 }
 @media (max-width: 380px) {
-  .ctools {
-    flex-wrap: wrap;
-  }
   .mtop .brand {
-    font-size: 18px;
+    font-size: 1.125rem;
     gap: 8px;
   }
 }
@@ -4308,10 +4364,6 @@ body.dragging .drop {
     content: '';
     position: absolute;
     inset: -9px 0;
-  }
-  .starters button {
-    padding-block: 7px;
-    margin-block: -7px;
   }
   .ctools .tool.more,
   .link {
@@ -4353,7 +4405,7 @@ body.dragging .drop {
 }
 /* First visit: the promise, in one line above the question. */
 .first .promise {
-  font: 500 13.5px/1.4 var(--body);
+  font: 500 0.875rem/1.4 var(--body);
   color: var(--ink-3);
 }
 /* Reader: Around this time, at the end of the memory. */
@@ -4373,7 +4425,7 @@ body.dragging .drop {
 }
 .around h3 {
   margin: 0;
-  font: 500 17px/1.3 var(--display);
+  font: 500 1.125rem/1.3 var(--display);
 }
 /* Date and time on a small line above the words, so the words get the full width. */
 .around > button {
@@ -4401,7 +4453,7 @@ body.dragging .drop {
 .around time {
   order: -1;
   color: var(--ink-3);
-  font-size: 12.5px;
+  font-size: 0.75rem;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
@@ -4419,7 +4471,7 @@ body.dragging .drop {
   background: none;
   text-align: left;
   color: var(--ink-2);
-  font-size: 14.5px;
+  font-size: 0.875rem;
 }
 .rail > .quietdoor span {
   flex: 1;
@@ -4451,7 +4503,7 @@ dialog.sharesheet {
 }
 .sharehead h2 {
   margin: 0;
-  font: 600 17px var(--body);
+  font: 600 1.125rem var(--body);
   color: var(--ink);
 }
 .sharepic {
@@ -4503,12 +4555,12 @@ dialog.sharesheet {
   justify-content: space-between;
   gap: 12px;
   width: 100%;
-  font-size: 14.5px;
+  font-size: 0.875rem;
   color: var(--ink-2);
 }
 .sharenote {
   margin: 0;
-  font-size: 13.5px;
+  font-size: 0.875rem;
   line-height: 1.45;
   color: var(--ink-3);
 }
@@ -4575,9 +4627,8 @@ dialog.sharesheet {
 
 /* ---------- Voice: the mic beside Post, the recording strip, and playback ---------- */
 .tool.mic {
-  width: 40px;
-  padding: 0;
   justify-content: center;
+  margin-right: 4px; /* Speak sits just before Post, with room to breathe */
 }
 .ctools:has(.vstrip) > :not(.vstrip) {
   display: none;
@@ -4604,7 +4655,7 @@ dialog.sharesheet {
 }
 .vtime {
   min-width: 38px;
-  font: 600 14.5px var(--body);
+  font: 600 0.875rem var(--body);
   font-variant-numeric: tabular-nums;
   color: var(--ink);
 }
@@ -4706,12 +4757,14 @@ dialog.sharesheet {
   transform: scaleX(var(--p, 0));
 }
 .vlen {
-  font-size: 13px;
+  font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
   color: var(--ink-3);
 }
 @media (max-width: 900px) {
-  .tool.mic,
+  .tool.mic {
+    min-width: 44px;
+  }
   .vplay button {
     width: 44px;
     height: 44px;
@@ -4740,7 +4793,7 @@ dialog.sharesheet {
   min-height: 120px;
   padding: 20px;
   text-align: center;
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--ink-2);
   background: var(--sunk);
   border-radius: var(--r-md);
@@ -4750,7 +4803,7 @@ dialog.sharesheet {
   gap: 10px;
 }
 .ask h2 {
-  font: 500 24px/1.25 var(--display);
+  font: 500 1.375rem/1.25 var(--display);
   margin: 30px 0 6px;
 }
 .pinform {
@@ -4812,4 +4865,518 @@ dialog.sharesheet {
 }
 .btn.ghost.danger:hover {
   background: color-mix(in srgb, var(--danger) 8%, var(--surface));
+}
+
+/* ---------- 19 Dec 2026: from the design review ---------- */
+html {
+  font-size: 100%; /* sizes are in rem, so they grow with the text size she sets */
+}
+.exmark {
+  flex: none;
+  padding: 1px 7px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.ptop .exmark {
+  margin-right: auto;
+}
+.ptop time:has(+ .exmark) {
+  margin-right: 0;
+}
+/* The post box opens over the page, so nothing under it moves. */
+.cwrap {
+  position: relative;
+}
+.composer.over {
+  position: absolute;
+  z-index: 8;
+  top: 0;
+  left: 0;
+  right: 0;
+  box-shadow: 0 18px 44px -14px rgba(30, 42, 48, 0.35);
+}
+.vnote {
+  flex: 1 1 100%;
+  margin: 6px 2px 0;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+.vstrip:has(.vnote) {
+  flex-wrap: wrap;
+}
+/* Popover */
+.pop > .seg {
+  margin: 4px 2px 6px;
+}
+.pop > .seg button {
+  flex: 1;
+  justify-content: center;
+}
+.pop.big {
+  width: 320px;
+}
+.mrule {
+  width: 100%;
+}
+.pop .mrule {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 6px 0;
+}
+.phead .fbtn,
+.tbar .fbtn {
+  flex: none;
+}
+.nav .nested {
+  padding-left: 28px;
+}
+.side .avatar svg,
+.menu .avatar svg {
+  width: 16px;
+  height: 16px;
+}
+label.row.tap {
+  cursor: pointer;
+}
+span.grow {
+  display: block;
+}
+.empty .btn {
+  margin-top: 16px;
+}
+.btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.btn.danger.sos {
+  background: var(--danger);
+  color: var(--paper);
+  min-height: 52px;
+  justify-self: start;
+  margin-bottom: 18px;
+}
+.ask h3 {
+  margin: 14px 0 4px;
+  font: 600 0.875rem var(--body);
+  color: var(--ink-2);
+}
+.askways,
+.ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.askways {
+  margin-bottom: 10px;
+}
+.ask > .talk {
+  justify-self: start;
+}
+.ways {
+  flex: 1 1 100%;
+  justify-content: center;
+  gap: 4px 20px;
+}
+.ways .talk {
+  min-height: 48px;
+}
+.pimg .rblur {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.pimg .rblur img {
+  filter: blur(22px) saturate(1.2) brightness(0.92);
+  transform: scale(1.3);
+  object-fit: cover;
+}
+.pimg > img {
+  position: relative;
+}
+/* A photo slide fits the screen: the photo takes what the words leave, nothing scrolls. */
+.slide.withphoto {
+  grid-template-rows: minmax(120px, 1fr) auto;
+  align-content: stretch;
+  overflow: hidden;
+  padding-top: 0;
+}
+.slide.withphoto img {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  max-width: min(1000px, 100%);
+  min-height: 0;
+}
+.slide.withphoto img + div {
+  min-height: 0;
+}
+.slide.withphoto img + div p {
+  margin-top: 16px;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.paper .slide.withphoto img + div p {
+  -webkit-line-clamp: 6; /* proof is read at her own pace */
+}
+.slide.withphoto small {
+  margin-top: 10px;
+}
+.pline {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  padding: 2px 2px 0;
+  font: 400 1rem/1.35 var(--display);
+  color: var(--ink);
+}
+.weekpanel.lead {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+.jmap + .weekpanel.lead {
+  margin-top: 36px;
+  padding-top: 30px;
+  border-top: 1px solid var(--line);
+}
+.yearbar h2 {
+  margin: 0;
+  font: 500 1.375rem var(--display);
+}
+/* Chapters page: the list on the left, what it opens on the right */
+@media (min-width: 1101px) {
+  .jgrid.listfirst {
+    grid-template-columns: 260px minmax(0, 1fr);
+  }
+  .jgrid.listfirst .chapters {
+    order: -1;
+  }
+}
+/* On a full screen the message sits on top, clear of the buttons. */
+body:has(.cinema) .toast {
+  bottom: auto;
+  top: 84px;
+}
+.day:focus {
+  outline: none;
+}
+.day {
+  scroll-margin-top: 220px;
+}
+@media (max-width: 900px) {
+  .composer.rest {
+    padding: 0;
+  }
+  .composer.rest .restask {
+    min-height: 56px;
+    padding: 14px 18px;
+  }
+  .postbar + .quietdoor {
+    margin-top: 8px;
+    min-height: 48px;
+    font-weight: 500;
+  }
+  .quietdoor + .tbar {
+    margin-top: 18px;
+  }
+  .day {
+    scroll-margin-top: 76px;
+  }
+  .pop.low {
+    left: 0 !important;
+    right: 0;
+    top: auto !important;
+    bottom: 0;
+    width: 100%;
+    max-height: 78svh !important;
+    padding: 14px 14px calc(14px + env(safe-area-inset-bottom));
+    border-radius: 22px 22px 0 0;
+    box-shadow: 0 -16px 60px rgba(0, 0, 0, 0.35);
+    animation: up 0.3s cubic-bezier(0.32, 0.72, 0, 1) both;
+  }
+  .pop.low h2 {
+    margin: 0;
+    font: 500 1.375rem var(--display);
+  }
+  /* Writing: the tools stand in one row, each with its word under it. */
+  .writing .ctools {
+    gap: 0;
+  }
+  .writing .ctools > .tool {
+    flex: 1 1 0;
+    min-width: 0;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    padding: 4px 0;
+    min-height: 52px;
+    font-size: 0.8125rem;
+  }
+  .writing .ctools > .tool span {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .writing .ctools > .grow {
+    display: none;
+  }
+  .writing .starters {
+    margin: 26px 16px 0;
+  }
+  .act,
+  .fbtn {
+    min-width: 44px;
+  }
+}
+
+/* The bin, at the end of Settings */
+.bintitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.bintitle svg {
+  width: 18px;
+  height: 18px;
+  color: var(--ink-2);
+}
+small.binempty {
+  display: block;
+  margin-top: 8px;
+}
+
+/* An open memory: one short, quiet line on top, so the eye goes to the words. */
+.reader .meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  font-size: 0.875rem;
+  color: var(--ink-3);
+}
+.reader .meta time {
+  font-size: inherit;
+  color: inherit;
+}
+
+/* Filter: a day or a stretch of days */
+.fdates {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 2px 2px 8px;
+}
+.fdates label {
+  display: grid;
+  gap: 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.fdates input {
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font: 400 1rem var(--body);
+}
+
+/* the blur behind shows through the sides */
+.reader .photo > img {
+  background: none;
+}
+.reader .photo img {
+  max-height: 36svh;
+}
+
+.rtop .rcount + .rbtn.ic {
+  margin-left: 0;
+}
+
+/* The post box grows where it is: what she needs slides in and the page moves down with it. */
+.composer.live :is(.whenrow, .props, .more) {
+  animation: cgrow 0.24s var(--ease-out) both;
+}
+@keyframes cgrow {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .composer.live :is(.whenrow, .props, .more) {
+    animation: none;
+  }
+}
+
+/* Design review, 19 Dec 2026 (second round) */
+/* Every Moments cover gets a thin frame, drawn over the photo so it never shifts. */
+.pimg::after,
+.ptext::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: inherit;
+  pointer-events: none;
+}
+/* See all chapters: the light slate of the sidebar's current page, so it reads from across the room. */
+.chap.seeall {
+  background: var(--brand-wash);
+  border: 1px solid color-mix(in srgb, var(--brand) 22%, var(--line));
+  color: var(--brand);
+}
+.chap.seeall:hover {
+  background: color-mix(in srgb, var(--brand) 16%, var(--surface));
+  color: var(--brand);
+}
+.rctrl .rnote {
+  align-self: center;
+  margin-left: 6px;
+  font-size: 0.8125rem;
+  color: inherit;
+  opacity: 0.72;
+  white-space: nowrap;
+}
+/* Settings: a list, and a page for each part. */
+.navrow {
+  width: 100%;
+  text-align: left;
+  color: inherit;
+}
+.navrow:hover {
+  background: var(--sunk);
+}
+.navrow > svg {
+  width: 18px;
+  height: 18px;
+  color: var(--ink-3);
+}
+.sback {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+.sback svg {
+  width: 16px;
+  height: 16px;
+}
+.binlist {
+  margin: 0;
+  padding: 4px 18px;
+}
+.binlist li:first-child {
+  border-top: 0;
+}
+.legal {
+  margin-top: 12px;
+  font-size: 1rem;
+  line-height: 1.6;
+}
+.legal h2 {
+  font: 500 1.25rem var(--display);
+  margin: 28px 0 6px;
+}
+.legal p {
+  margin: 0 0 10px;
+  color: var(--ink-2);
+}
+.legal .legaldate {
+  font-size: 0.875rem;
+  color: var(--ink-3);
+}
+/* Space menu: Pin sits above Delete, in ink. */
+.mdelete.mpin {
+  color: var(--ink);
+}
+.mdelete.mpin:hover {
+  background: var(--sunk);
+}
+.mdelete svg {
+  width: 16px;
+  height: 16px;
+}
+.sitem.pinned .sname + svg {
+  width: 13px;
+  height: 13px;
+  flex: none;
+  color: var(--ink-3);
+}
+
+/* Far down a page: Filter and Back to the top, bottom right. They fade in; nothing slides. */
+.floatnav {
+  position: fixed;
+  z-index: 30;
+  right: 28px;
+  bottom: 28px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  animation: cfade 0.18s ease-out;
+}
+.floatnav .fbtn,
+.floatnav .totop {
+  min-height: 44px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-full);
+  box-shadow: var(--shadow);
+}
+.floatnav .fbtn {
+  padding: 8px 16px;
+}
+.floatnav .totop {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  color: var(--ink);
+}
+.floatnav .totop:hover,
+.floatnav .fbtn:hover {
+  background: var(--sunk);
+}
+.floatnav .totop svg {
+  width: 18px;
+  height: 18px;
+}
+@keyframes cfade {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .floatnav {
+    animation: none;
+  }
+}
+@media (max-width: 900px) {
+  .floatnav {
+    right: 16px;
+    bottom: calc(84px + env(safe-area-inset-bottom));
+  }
+}
+/* A message at the bottom of a phone pushes the floating buttons up instead of covering them. */
+@media (max-width: 900px) {
+  body:has(.toast) .floatnav {
+    bottom: calc(140px + env(safe-area-inset-bottom));
+  }
+}
+
+/* Lock screen: the way out when the passcode is forgotten. */
+.first .lockhelp {
+  max-width: 300px;
+  font-size: 13px;
+  color: var(--ink-3);
+  text-align: center;
 }

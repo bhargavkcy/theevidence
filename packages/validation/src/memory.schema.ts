@@ -36,7 +36,16 @@ export const MemorySchema: z.ZodType<Memory> = z.object({
   title: z.string().max(500),
   text: z.string().max(20_000),
   photos: z.array(PhotoSchema).max(50),
-  voice: z.object({ id, ms: z.number().int().nonnegative().max(60 * 60 * 1000) }).optional(),
+  voice: z
+    .object({
+      id,
+      ms: z
+        .number()
+        .int()
+        .nonnegative()
+        .max(60 * 60 * 1000),
+    })
+    .optional(),
   tags: z.array(short(100)).max(20),
   people: z.array(short(200)).max(50),
   spaceId: id.nullable(),
@@ -73,4 +82,15 @@ export const EventSchema: z.ZodType<MemoryEvent> = z.object({
 
 export const SettingsSchema: z.ZodType<Settings> = z.object({
   appearance: z.enum(APPEARANCES),
+  silencedPeople: z.array(short(80)).max(500).default([]),
+  silencedEvents: z.array(id).max(500).default([]),
 });
+/** PUT /settings: the keys that change; the others stay as they were. */
+export const SettingsPatchSchema = z
+  .object({
+    appearance: z.enum(APPEARANCES),
+    silencedPeople: z.array(short(80)).max(500),
+    silencedEvents: z.array(id).max(500),
+  })
+  .partial();
+export type SettingsPatch = z.infer<typeof SettingsPatchSchema>;

@@ -45,7 +45,7 @@ export function photosRoutes(deps: AppDeps): Router {
         throw new HttpError(
           415,
           API_ERROR.unsupportedMedia,
-          'That file is not a photo or voice note Mira can keep. Try a JPEG, PNG, HEIC or WebP.',
+          'That file is not a photo or voice note Myraa can keep. Try a JPEG, PNG, HEIC or WebP.',
         );
       }
       const [photoId = '', variant = ''] = key.split(':');

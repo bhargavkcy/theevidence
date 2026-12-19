@@ -9,12 +9,16 @@ export const UsernameSchema = z
   .trim()
   .toLowerCase()
   .pipe(
-    z
-      .string()
-      .regex(/^[a-z0-9._]{3,30}$/, 'Use 3 to 30 letters, numbers, dots or underscores'),
+    z.string().regex(/^[a-z0-9._]{3,30}$/, 'Use 3 to 30 letters, numbers, dots or underscores'),
   );
 
-export const RegisterSchema = z.object({ email, password, name, username: UsernameSchema });
+/** Email and password are all it takes. A name or username can come later, in Settings. */
+export const RegisterSchema = z.object({
+  email,
+  password,
+  name: name.optional(),
+  username: UsernameSchema.optional(),
+});
 export type RegisterInput = z.infer<typeof RegisterSchema>;
 
 export const LoginSchema = z.object({
@@ -35,6 +39,9 @@ export const PasswordChangeSchema = z.object({
   newPassword: password,
 });
 export type PasswordChange = z.infer<typeof PasswordChangeSchema>;
+
+/** DELETE /account: the password again, so a borrowed signed-in phone can't do it. */
+export const AccountDeleteSchema = z.object({ password: z.string().min(1).max(200) });
 
 export const UserSchema = z.object({
   id: z.string(),

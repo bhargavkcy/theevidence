@@ -42,5 +42,6 @@ export const API_ENDPOINTS = {
   },
   account: {
     data: '/account/data',
+    remove: '/account',
   },
 } as const;

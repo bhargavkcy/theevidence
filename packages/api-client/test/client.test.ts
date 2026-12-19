@@ -42,6 +42,27 @@ function clientWith(responder: (url: string, init: RequestInit) => Response | Pr
 }
 
 describe('createApiClient', () => {
+  it('gives up on a reply that stalls after its headers, instead of waiting forever', async () => {
+    vi.useFakeTimers();
+    const { api } = clientWith(
+      (_url, init) =>
+        new Response(
+          new ReadableStream({
+            start(c) {
+              init.signal?.addEventListener('abort', () =>
+                c.error(new DOMException('aborted', 'AbortError')),
+              );
+            },
+          }),
+          { status: 200 },
+        ),
+    );
+    const pending = api.auth.me();
+    await vi.advanceTimersByTimeAsync(120_000);
+    vi.useRealTimers();
+    expect((await pending).ok).toBe(false);
+  });
+
   it('builds URLs from config, sends cookies, and returns validated data', async () => {
     const { api, calls } = clientWith(() => json(200, { memory }));
     const r = await api.memories.put(memory);

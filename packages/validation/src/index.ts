@@ -3,6 +3,8 @@ export {
   SpaceSchema,
   EventSchema,
   SettingsSchema,
+  SettingsPatchSchema,
+  type SettingsPatch,
   IsoDay,
 } from './memory.schema';
 export {
@@ -12,13 +14,8 @@ export {
   ProfilePatchSchema,
   PasswordChangeSchema,
 } from './auth.schema';
-export type {
-  RegisterInput,
-  LoginInput,
-  User,
-  ProfilePatch,
-  PasswordChange,
-} from './auth.schema';
+export { AccountDeleteSchema } from './auth.schema';
+export type { RegisterInput, LoginInput, User, ProfilePatch, PasswordChange } from './auth.schema';
 export {
   ApiErrorSchema,
   OkResponseSchema,

@@ -35,6 +35,7 @@ import {
   type PasswordChange,
   type ProfilePatch,
   type RegisterInput,
+  type SettingsPatch,
   type User,
 } from '@evidence/validation';
 
@@ -83,14 +84,18 @@ export function createApiClient(options: ApiClientOptions) {
     return `${options.origin}${API_CONFIG.basePath}${path}${qs}`;
   }
 
-  async function sendRaw(spec: {
-    method: Method;
-    path: string;
-    json?: unknown;
-    form?: FormData;
-    query?: Record<string, string>;
-    timeoutMs?: number;
-  }): Promise<Response | ApiFailure> {
+  /** Sends, then `read`s the reply, all inside the timeout: a reply that stalls midway can't hang. */
+  async function sendRaw<R>(
+    spec: {
+      method: Method;
+      path: string;
+      json?: unknown;
+      form?: FormData;
+      query?: Record<string, string>;
+      timeoutMs?: number;
+    },
+    read: (res: Response) => Promise<R>,
+  ): Promise<R | ApiFailure> {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), spec.timeoutMs ?? API_CONFIG.timeoutMs);
     const headers: Record<string, string> = { Accept: 'application/json' };
@@ -102,18 +107,19 @@ export function createApiClient(options: ApiClientOptions) {
       body = JSON.stringify(spec.json);
     }
     try {
-      return await doFetch(urlFor(spec.path, spec.query), {
+      const res = await doFetch(urlFor(spec.path, spec.query), {
         method: spec.method,
         headers,
         credentials: 'include',
         signal: controller.signal,
         ...(body !== undefined ? { body } : {}),
       });
+      return await read(res);
     } catch (err: unknown) {
       if (err instanceof Error && err.name === 'AbortError') {
         return failure(0, CLIENT_ERROR.timeout, 'The request took too long. Please try again.');
       }
-      return failure(0, CLIENT_ERROR.network, 'Can’t reach Mira. Check your connection.');
+      return failure(0, CLIENT_ERROR.network, 'Can’t reach Myraa. Check your connection.');
     } finally {
       clearTimeout(timer);
     }
@@ -136,22 +142,21 @@ export function createApiClient(options: ApiClientOptions) {
     return failure(res.status, code, message);
   }
 
-  async function request<T>(spec: RequestSpec<T>): Promise<ApiResult<T>> {
-    const res = await sendRaw(spec);
-    // Not `instanceof Response`: Expo's fetch returns its own class.
-    if ('code' in res) return res;
-    if (!res.ok) return errorFrom(res);
-    let raw: unknown;
-    try {
-      raw = await res.json();
-    } catch {
-      return failure(res.status, CLIENT_ERROR.badResponse, 'The server sent an unreadable reply.');
-    }
-    const parsed = spec.schema.safeParse(raw);
-    if (!parsed.success) {
-      return failure(res.status, CLIENT_ERROR.badResponse, 'The server sent an unexpected reply.');
-    }
-    return { ok: true, data: parsed.data };
+  function request<T>(spec: RequestSpec<T>): Promise<ApiResult<T>> {
+    return sendRaw(spec, async (res): Promise<ApiResult<T>> => {
+      if (!res.ok) return errorFrom(res);
+      let raw: unknown;
+      try {
+        raw = await res.json();
+      } catch {
+        return failure(res.status, CLIENT_ERROR.badResponse, 'The server sent an unreadable reply.');
+      }
+      const parsed = spec.schema.safeParse(raw);
+      if (!parsed.success) {
+        return failure(res.status, CLIENT_ERROR.badResponse, 'The server sent an unexpected reply.');
+      }
+      return { ok: true, data: parsed.data };
+    });
   }
 
   const map = <A, B>(r: ApiResult<A>, f: (a: A) => B): ApiResult<B> =>
@@ -245,7 +250,13 @@ export function createApiClient(options: ApiClientOptions) {
       put: async (space: Space): Promise<ApiResult<true>> =>
         ok(await send('PUT', API_ENDPOINTS.spaces.one(space.id), space, OkResponseSchema)),
       remove: async (id: string): Promise<ApiResult<true>> =>
-        ok(await request({ method: 'DELETE', path: API_ENDPOINTS.spaces.one(id), schema: OkResponseSchema })),
+        ok(
+          await request({
+            method: 'DELETE',
+            path: API_ENDPOINTS.spaces.one(id),
+            schema: OkResponseSchema,
+          }),
+        ),
     },
 
     events: {
@@ -254,7 +265,13 @@ export function createApiClient(options: ApiClientOptions) {
       put: async (event: MemoryEvent): Promise<ApiResult<true>> =>
         ok(await send('PUT', API_ENDPOINTS.events.one(event.id), event, OkResponseSchema)),
       remove: async (id: string): Promise<ApiResult<true>> =>
-        ok(await request({ method: 'DELETE', path: API_ENDPOINTS.events.one(id), schema: OkResponseSchema })),
+        ok(
+          await request({
+            method: 'DELETE',
+            path: API_ENDPOINTS.events.one(id),
+            schema: OkResponseSchema,
+          }),
+        ),
     },
 
     photos: {
@@ -274,21 +291,24 @@ export function createApiClient(options: ApiClientOptions) {
       url: (photoId: string, variant: PhotoVariant): string =>
         urlFor(API_ENDPOINTS.photos.one(photoId, variant)),
       get: async (photoId: string, variant: PhotoVariant): Promise<ApiResult<Blob>> => {
-        const res = await sendRaw({ method: 'GET', path: API_ENDPOINTS.photos.one(photoId, variant) });
-        if ('code' in res) return res;
-        if (!res.ok) return errorFrom(res);
-        try {
-          return { ok: true, data: await res.blob() };
-        } catch {
-          return failure(res.status, CLIENT_ERROR.badResponse, 'The photo could not be read.');
-        }
+        return sendRaw(
+          { method: 'GET', path: API_ENDPOINTS.photos.one(photoId, variant) },
+          async (res): Promise<ApiResult<Blob>> => {
+            if (!res.ok) return errorFrom(res);
+            try {
+              return { ok: true, data: await res.blob() };
+            } catch {
+              return failure(res.status, CLIENT_ERROR.badResponse, 'The photo could not be read.');
+            }
+          },
+        );
       },
     },
 
     settings: {
       get: async (): Promise<ApiResult<Settings>> =>
         map(await get(API_ENDPOINTS.settings, SettingsResponseSchema), (d) => d.settings),
-      put: async (settings: Settings): Promise<ApiResult<true>> =>
+      put: async (settings: SettingsPatch): Promise<ApiResult<true>> =>
         ok(await send('PUT', API_ENDPOINTS.settings, settings, OkResponseSchema)),
     },
 
@@ -309,7 +329,16 @@ export function createApiClient(options: ApiClientOptions) {
 
     account: {
       eraseData: async (): Promise<ApiResult<true>> =>
-        ok(await request({ method: 'DELETE', path: API_ENDPOINTS.account.data, schema: OkResponseSchema })),
+        ok(
+          await request({
+            method: 'DELETE',
+            path: API_ENDPOINTS.account.data,
+            schema: OkResponseSchema,
+          }),
+        ),
+      /** Erases everything and the account itself, after her password. */
+      remove: async (password: string): Promise<ApiResult<true>> =>
+        ok(await send('DELETE', API_ENDPOINTS.account.remove, { password }, OkResponseSchema)),
     },
   };
 }

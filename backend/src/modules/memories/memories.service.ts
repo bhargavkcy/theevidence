@@ -48,7 +48,10 @@ export function createMemoriesService({ db }: AppDeps) {
       const rows = await memories.page(userId, cursor ? decodeCursor(cursor) : null, limit + 1);
       const page = rows.slice(0, limit);
       const last = page.at(-1);
-      return { memories: page, nextCursor: rows.length > limit && last ? encodeCursor(last) : null };
+      return {
+        memories: page,
+        nextCursor: rows.length > limit && last ? encodeCursor(last) : null,
+      };
     },
 
     /** Create or replace. Refused when the stored copy is newer, so an old device can't win. */
@@ -61,7 +64,10 @@ export function createMemoriesService({ db }: AppDeps) {
         if (!(await memories.save(userId, memory, prev?.updatedAt ?? null))) continue;
         if (prev) {
           const kept = new Set(photoIdsOf(memory));
-          await photos.deletePhotos(userId, photoIdsOf(prev).filter((id) => !kept.has(id)));
+          await photos.deletePhotos(
+            userId,
+            photoIdsOf(prev).filter((id) => !kept.has(id)),
+          );
         }
         return memory;
       }
@@ -72,7 +78,7 @@ export function createMemoriesService({ db }: AppDeps) {
     async remove(userId: string, id: string, keep: boolean): Promise<void> {
       const memory = await memories.find(userId, id);
       if (!memory) return;
-      if (keep && !memory.isExample) {
+      if (keep) {
         await memories.putDeleted(userId, memory); // photos stay until the copy expires
         await memories.remove(userId, id);
         return;
@@ -103,7 +109,10 @@ export function createMemoriesService({ db }: AppDeps) {
         // A memory saved again under the same id keeps the photos it still uses.
         const live = await memories.find(userId, memory.id);
         const inUse = new Set(live ? photoIdsOf(live) : []);
-        await photos.deletePhotos(userId, photoIdsOf(memory).filter((id) => !inUse.has(id)));
+        await photos.deletePhotos(
+          userId,
+          photoIdsOf(memory).filter((id) => !inUse.has(id)),
+        );
         await memories.removeDeleted(userId, memory.id);
       }
       return expired.length;

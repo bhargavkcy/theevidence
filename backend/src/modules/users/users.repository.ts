@@ -23,6 +23,10 @@ export function createUsersRepository(db: Database) {
     findById: (id: string): Promise<UserDoc | null> =>
       ObjectId.isValid(id) ? db.users.findOne(byId(id)) : Promise.resolve(null),
 
+    remove: async (id: string): Promise<void> => {
+      await db.users.deleteOne(byId(id));
+    },
+
     /** Inserts a user; returns the clash instead when the email or username is taken. */
     async insert(user: Omit<UserDoc, '_id'>): Promise<UserDoc | Clash> {
       const doc: UserDoc = { _id: new ObjectId(), ...user };

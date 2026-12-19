@@ -12,8 +12,8 @@ import { VoicePlay } from './Voice';
 import { useEvidence } from '../lib/context';
 import {
   dateOf,
+  dayStamp,
   eventDates,
-  fullStamp,
   gist,
   named,
   nameRe,
@@ -160,6 +160,9 @@ export function Body({ m, full = false }: { m: Mem; full?: boolean }) {
       {m.type !== 'photo' && words}
       {first && (
         <div className="photo">
+          <span className="rblur" aria-hidden="true">
+            <Photo im={first} alt="" />
+          </span>
           <Photo im={first} alt={altOf(m)} full={full} />
         </div>
       )}
@@ -301,7 +304,7 @@ export function Card({
       data-mem={m.id}
     >
       <div className="ptop">
-        <time dateTime={m.day} title={fullStamp(m)}>
+        <time dateTime={m.day} title={dayStamp(m)}>
           {dateOf(m.when)}
         </time>
         {!noSpace && <SpaceName m={m} />}
@@ -382,7 +385,16 @@ export function usePaged<T>(key: string, list: T[]) {
     watch.observe(end.current);
     return () => watch.disconnect();
   }, [key, more, n]);
-  return { page: list.slice(0, n), end: more ? <div ref={end} /> : null };
+  return {
+    page: list.slice(0, n),
+    end: more ? <div ref={end} /> : null,
+    /** Opens at least this many, to jump down to one. */
+    reach: (want: number) => {
+      const to = Math.max(n, want + 20);
+      shown.set(key, to);
+      setN(to);
+    },
+  };
 }
 
 /** About how tall a card will be, so cards can be dealt out before they are drawn. */
@@ -394,7 +406,8 @@ function guessHeight(m: Mem, width: number): number {
   return photo + Math.min(9, lines) * (quote ? 30 : 26) + 110;
 }
 
-/** Newest first, left to right: each card goes to the shortest column. */
+/** Newest first: each card goes to the shortest column. The page keeps them in date order, for
+ *  the keyboard and for anyone listening, and only their places are worked out. */
 export function Wall({
   list,
   name,
@@ -420,20 +433,54 @@ export function Wall({
   }, []);
   const { page, end } = usePaged(name, list);
   const n = Math.max(1, Math.min(3, Math.floor((width + 14) / 284)));
-  const cols = Array.from({ length: n }, () => ({ tall: 0, cards: [] as Mem[] }));
-  for (const m of page) {
-    const col = cols.reduce((a, b) => (b.tall < a.tall ? b : a));
-    col.tall += guessHeight(m, width / n);
-    col.cards.push(m);
-  }
+  const gap = 14;
+  const w = (width - gap * (n - 1)) / n;
+  const cards = useRef(new Map<string, HTMLElement>());
+  const [heights, setHeights] = useState<ReadonlyMap<string, number>>(new Map());
+  const ids = page.map((m) => m.id).join();
+  useLayoutEffect(() => {
+    if (n < 2) return;
+    const measure = () =>
+      setHeights((old) => {
+        const next = new Map([...cards.current].map(([id, el]) => [id, el.offsetHeight]));
+        const same = next.size === old.size && [...next].every(([id, h]) => old.get(id) === h);
+        return same ? old : next;
+      });
+    measure();
+    const watch = new ResizeObserver(measure);
+    cards.current.forEach((el) => watch.observe(el));
+    return () => watch.disconnect();
+  }, [n, w, ids]);
+  // Which column is decided from the guess, so a card never changes column as photos arrive.
+  const cols = Array.from({ length: n }, () => ({ guess: 0, tall: 0 }));
+  const places = page.map((m) => {
+    const at = cols.reduce((a, c, i) => (c.guess < (cols[a]?.guess ?? 0) ? i : a), 0);
+    const col = cols[at];
+    if (!col) return {};
+    const guess = guessHeight(m, w);
+    const place = { width: w, transform: `translate(${at * (w + gap)}px, ${col.tall}px)` };
+    col.guess += guess;
+    col.tall += (heights.get(m.id) ?? guess) + gap;
+    return place;
+  });
   return (
     <>
-      <div className="wall" ref={ref} style={style}>
-        {cols.map((col, i) => (
-          <div className="wcol" key={i}>
-            {col.cards.map((m) => (
-              <Card key={m.id} m={m} wall noSpace={noSpace} />
-            ))}
+      <div
+        className={`wall${n > 1 ? ' cols' : ''}`}
+        ref={ref}
+        style={{ ...style, ...(n > 1 ? { height: Math.max(...cols.map((c) => c.tall)) } : {}) }}
+      >
+        {page.map((m, i) => (
+          <div
+            className="wcell"
+            key={m.id}
+            style={n > 1 ? places[i] : undefined}
+            ref={(el) => {
+              if (el) cards.current.set(m.id, el);
+              else cards.current.delete(m.id);
+            }}
+          >
+            <Card m={m} wall noSpace={noSpace} />
           </div>
         ))}
       </div>

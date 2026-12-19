@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { SettingsSchema } from '@evidence/validation';
+import { SettingsPatchSchema } from '@evidence/validation';
 import { userIdOf } from '../../middleware/auth';
 import type { AppDeps } from '../../types/deps';
 import { createSettingsRepository } from './settings.repository';
@@ -13,7 +13,7 @@ export function settingsRoutes({ db }: AppDeps): Router {
   });
 
   router.put('/', async (req, res) => {
-    await settings.put(userIdOf(req), SettingsSchema.parse(req.body));
+    await settings.put(userIdOf(req), SettingsPatchSchema.parse(req.body));
     res.json({ ok: true });
   });
 

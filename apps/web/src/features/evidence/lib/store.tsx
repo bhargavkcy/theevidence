@@ -29,8 +29,7 @@ import { uid } from './format';
 /** Everything about a new memory except what saving it fills in. */
 export type NewMemory = Omit<Memory, 'photos' | 'createdAt' | 'updatedAt'>;
 export type SaveResult =
-  | { ok: true; memory: Memory; warning?: string | undefined }
-  | { ok: false; error: string };
+  { ok: true; memory: Memory; warning?: string | undefined } | { ok: false; error: string };
 /** `conflict`: another device saved a newer copy, which is now on screen instead. */
 export type Saved = 'ok' | 'failed' | 'conflict';
 
@@ -129,7 +128,9 @@ export function makeSaver(put: (m: Memory) => Promise<ApiResult<Memory>>) {
     queues.set(id, settled);
     return settled;
   }
-  return { saved, save };
+  /** Settles once every save of this memory already asked for has landed or failed. */
+  const idle = (id: string): Promise<unknown> => queues.get(id) ?? Promise.resolve();
+  return { saved, save, idle };
 }
 
 async function readAll() {
@@ -259,11 +260,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const remove = useCallback(
     async (id: string) => {
+      // A save still on its way would land after the delete and bring the memory back.
+      await saver.idle(id);
       const victim = mems.current.find((m) => m.id === id);
       if (!victim) return null;
       setMems((list) => list.filter((m) => m.id !== id));
       try {
-        unwrap(await api.memories.remove(id, !victim.isExample));
+        unwrap(await api.memories.remove(id, true));
       } catch (e) {
         // Still stored: show it again rather than let the person believe it is gone.
         replace(victim);
@@ -279,7 +282,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         }
       };
     },
-    [replace, setMems, saved],
+    [replace, setMems, saved, saver],
   );
 
   const restore = useCallback(
@@ -308,7 +311,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         try {
           const before = savedSpaces.current;
           for (const s of next)
-            if (!sameSpace(before.find((x) => x.id === s.id), s)) unwrap(await api.spaces.put(s));
+            if (
+              !sameSpace(
+                before.find((x) => x.id === s.id),
+                s,
+              )
+            )
+              unwrap(await api.spaces.put(s));
           for (const s of before)
             if (!next.some((x) => x.id === s.id)) unwrap(await api.spaces.remove(s.id));
           savedSpaces.current = next;
@@ -332,24 +341,30 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [],
   );
 
-  const saveEvent = useCallback(async (e: MemoryEvent) => {
-    const old = eventRef.current.find((x) => x.id === e.id);
-    const swap = (to: MemoryEvent | undefined) =>
-      setEventsNow([...eventRef.current.filter((x) => x.id !== e.id), ...(to ? [to] : [])]);
-    swap(e);
-    const r = await api.events.put(e);
-    if (!r.ok) swap(old);
-    return r.ok;
-  }, [setEventsNow]);
+  const saveEvent = useCallback(
+    async (e: MemoryEvent) => {
+      const old = eventRef.current.find((x) => x.id === e.id);
+      const swap = (to: MemoryEvent | undefined) =>
+        setEventsNow([...eventRef.current.filter((x) => x.id !== e.id), ...(to ? [to] : [])]);
+      swap(e);
+      const r = await api.events.put(e);
+      if (!r.ok) swap(old);
+      return r.ok;
+    },
+    [setEventsNow],
+  );
 
-  const removeEvent = useCallback(async (id: string) => {
-    const it = eventRef.current.find((e) => e.id === id);
-    if (!it) return true;
-    setEventsNow(eventRef.current.filter((e) => e.id !== id));
-    const r = await api.events.remove(id);
-    if (!r.ok) setEventsNow([...eventRef.current, it]);
-    return r.ok;
-  }, [setEventsNow]);
+  const removeEvent = useCallback(
+    async (id: string) => {
+      const it = eventRef.current.find((e) => e.id === id);
+      if (!it) return true;
+      setEventsNow(eventRef.current.filter((e) => e.id !== id));
+      const r = await api.events.remove(id);
+      if (!r.ok) setEventsNow([...eventRef.current, it]);
+      return r.ok;
+    },
+    [setEventsNow],
+  );
 
   const importAll = useCallback(
     async (found: ImportParsed) => {

@@ -1,9 +1,16 @@
 import { useState, type FormEvent } from 'react';
+import { DEVICE_ONLY } from '@/lib/device-only';
 import { hashPin, useSettings } from '../lib/settings';
 import { Mark } from './Icons';
 
 /** Shown on open when a passcode is set. Nothing tender is visible behind it. */
-export function LockScreen({ onUnlock }: { onUnlock: () => void }) {
+export function LockScreen({
+  onUnlock,
+  signOut,
+}: {
+  onUnlock: () => void;
+  signOut: () => Promise<void>;
+}) {
   const s = useSettings();
   const [pin, setPin] = useState('');
   const [wrong, setWrong] = useState(false);
@@ -42,6 +49,17 @@ export function LockScreen({ onUnlock }: { onUnlock: () => void }) {
           Open
         </button>
         <p role="alert">{wrong && 'That passcode didn’t match. Try again.'}</p>
+        {DEVICE_ONLY ? (
+          <small className="lockhelp">
+            Forgot it? The passcode lives only in this browser. Clearing this site’s data removes
+            it, and your memories here with it.
+          </small>
+        ) : (
+          // Signing out forgets this browser's passcode; her password brings everything back.
+          <button className="link lockhelp" type="button" onClick={() => void signOut()}>
+            Forgot it? Sign out, then sign in with your password
+          </button>
+        )}
       </form>
     </div>
   );

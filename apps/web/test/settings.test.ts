@@ -30,3 +30,15 @@ describe('"Remember this?" setting', () => {
     expect((await loadWith({ remember: false })).remember).toBe(false);
   });
 });
+
+describe('settings pages in the address', () => {
+  it('reads the page after #settings/, and nothing else', async () => {
+    await loadWith(null);
+    const { settingsSubOf } = await import('@/features/evidence/lib/settings');
+    expect(settingsSubOf('#settings/profile')).toBe('profile');
+    expect(settingsSubOf('#settings/bin')).toBe('bin');
+    expect(settingsSubOf('#settings')).toBeNull();
+    expect(settingsSubOf('#settings/toString')).toBeNull();
+    expect(settingsSubOf('#settings/nope')).toBeNull();
+  });
+});

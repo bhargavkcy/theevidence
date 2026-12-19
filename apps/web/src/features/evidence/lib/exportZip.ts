@@ -10,23 +10,31 @@ type IndexMemory = Omit<Memory, 'photos'> & {
   photos: (Memory['photos'][number] & { file?: string })[];
 };
 
-/** Her memories (never the examples), spaces, events and every photo file, as one ZIP. */
+/**
+ * Her memories (never the examples), spaces, events and every photo file, as one ZIP.
+ * `missing` counts originals that could not be fetched, so she is told the copy is not whole.
+ */
 export async function exportEverything(
   memories: Memory[],
   spaces: Space[],
   events: MemoryEvent[],
-): Promise<Blob> {
+): Promise<{ zip: Blob; missing: number }> {
   const entries: ZipEntry[] = [];
+  let missing = 0;
   const index: IndexMemory[] = [];
   for (const m of [...memories].reverse()) {
     if (m.isExample) continue;
     const photos: IndexMemory['photos'] = [];
     for (const [i, p] of m.photos.entries()) {
-      const original = await getBlob(p.id, 'original');
+      // One more try: a dropped request must not leave a photo out of her only copy.
+      const original =
+        (await getBlob(p.id, 'original')) ?? (await getBlob(p.id, 'original'));
+      if (!original) missing++;
       const thumb = await getBlob(p.id, 'thumb');
       const base = `photos/${m.date}_${p.id}${m.photos.length > 1 ? `_${i + 1}` : ''}`;
       const file = original ? `${base}.${extFor(p.type, p.fileName ?? undefined)}` : undefined;
-      if (original && file) entries.push({ name: file, data: original, date: new Date(m.createdAt) });
+      if (original && file)
+        entries.push({ name: file, data: original, date: new Date(m.createdAt) });
       if (thumb)
         entries.push({ name: `thumbs/${p.id}.webp`, data: thumb, date: new Date(m.createdAt) });
       photos.push({ ...p, ...(file ? { file } : {}) });
@@ -37,16 +45,16 @@ export async function exportEverything(
     {
       name: 'README.txt',
       data:
-        'This is your copy of Mira.\n\n' +
-        'mira.json holds every memory: your words, days, times, tags and people,\n' +
+        'This is your copy of Myraa.\n\n' +
+        'myraa.json holds every memory: your words, days, times, tags and people,\n' +
         'and your spaces and the chapters you named.\n' +
         'The photos/ folder holds your original photos; thumbs/ are small previews.\n' +
         'You can open all of it without the app. It is yours.\n' +
-        'To bring it back, open Mira → Settings → Bring a copy back, and choose this .zip.\n\n' +
+        'To bring it back, open Myraa → Settings → Bring a copy back, and choose this .zip.\n\n' +
         'All of this was you. It still is.\n',
     },
     {
-      name: 'mira.json',
+      name: 'myraa.json',
       data: JSON.stringify(
         {
           version: SCHEMA_VERSION,
@@ -60,7 +68,7 @@ export async function exportEverything(
       ),
     },
   );
-  return makeZip(entries);
+  return { zip: await makeZip(entries), missing };
 }
 
 export interface ImportParsed {
@@ -75,7 +83,11 @@ export interface ImportParsed {
 
 const Files = z.array(z.object({ id: z.string(), file: z.string().optional() })).catch([]);
 /** Where each record's photo files are: `photos` now, `images` in backups before schema 4. */
-const FilesSchema = z.object({ id: z.string(), photos: Files.optional(), images: Files.optional() });
+const FilesSchema = z.object({
+  id: z.string(),
+  photos: Files.optional(),
+  images: Files.optional(),
+});
 const BackupSchema = z.union([
   z.object({
     memories: z.array(z.unknown()),
@@ -100,8 +112,8 @@ export async function parseImportZip(file: Blob): Promise<ImportParsed> {
   } catch {
     throw new Error('That file isn’t a readable .zip backup.');
   }
-  const json = files.find((f) => /(^|\/)(mira|evidence)\.json$/.test(f.name));
-  if (!json) throw new Error('This file isn’t a Mira backup (there’s no mira.json inside).');
+  const json = files.find((f) => /(^|\/)(myraa|mira|evidence)\.json$/.test(f.name));
+  if (!json) throw new Error('This file isn’t a Myraa backup (there’s no myraa.json inside).');
   let data: unknown;
   try {
     data = JSON.parse(await json.text());

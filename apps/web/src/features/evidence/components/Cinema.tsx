@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useEvidence, type Playlist } from '../lib/context';
-import { fullStamp, gist, readMs, sizeOf, type Mem } from '../lib/memory';
+import { dayStamp, gist, proofPicks, readMs, sizeOf, type Mem } from '../lib/memory';
 import { useStill } from '../lib/useMedia';
 import { Photo } from './Cards';
 import { Icon, tint } from './Icons';
@@ -67,7 +67,7 @@ const CloseButton = ({ close }: { close: () => void }) => (
 
 /** Weeks play on a timer in the dark; proof is read on warm paper at her own pace. */
 export function Player({ show, close }: { show: Playlist; close: () => void }) {
-  const { change, space, share } = useEvidence();
+  const { quieten, space, share, talk } = useEvidence();
   const still = useStill();
   const [list, setList] = useState(show.list);
   const [at, setAt] = useState(0);
@@ -124,7 +124,7 @@ export function Player({ show, close }: { show: Playlist; close: () => void }) {
   }, [done]);
 
   const skip = (x: Mem) => {
-    void change(x.id, { quiet: true });
+    quieten(x.id); // says so, with Undo
     const rest = list.filter((y) => y !== x);
     if (rest.length) setList(rest);
     else close();
@@ -132,25 +132,29 @@ export function Player({ show, close }: { show: Playlist; close: () => void }) {
 
   return (
     <Full
-      label={calm ? 'Your proof' : 'Moments'}
+      label={calm ? 'What you have kept' : 'Moments'}
       c={m ? space(m.space)?.color : 'kw'}
       paper={calm}
       close={close}
     >
       <div className="ctop">
-        <div className="progress" aria-hidden="true">
-          {list.map((x, i) => (
-            <i key={x.id} className={i < at ? 'done' : i === at ? 'at' : ''}>
-              {i === at && !calm && <b key={at} ref={bar} />}
-            </i>
-          ))}
-        </div>
+        {calm ? (
+          <span className="progress" />
+        ) : (
+          <div className="progress" aria-hidden="true">
+            {list.map((x, i) => (
+              <i key={x.id} className={i < at ? 'done' : i === at ? 'at' : ''}>
+                {i === at && <b key={at} ref={bar} />}
+              </i>
+            ))}
+          </div>
+        )}
         {m && (
           <button className="ghostbtn" type="button" onClick={() => skip(m)}>
             Not this one
           </button>
         )}
-        {m && (
+        {m && !calm && (
           <button
             className="cbtn"
             type="button"
@@ -166,13 +170,16 @@ export function Player({ show, close }: { show: Playlist; close: () => void }) {
         )}
         <CloseButton close={close} />
       </div>
-      <div className="slide in" key={m?.id ?? 'end'} aria-live="polite">
+      <div
+        className={`slide in${m?.images.length ? ' withphoto' : ''}`}
+        key={m?.id ?? 'end'}
+        aria-live="polite"
+      >
         {m ? (
           <Slide m={m} whole={calm} />
         ) : (
           <div>
             <p>{show.end}</p>
-            {show.sub && <small style={{ fontSize: 17 }}>{show.sub}</small>}
           </div>
         )}
       </div>
@@ -188,7 +195,7 @@ export function Player({ show, close }: { show: Playlist; close: () => void }) {
             <Icon name="prev" />
           </button>
         )}
-        {done && (
+        {done && !calm && (
           <button
             className="cbtn"
             type="button"
@@ -197,7 +204,7 @@ export function Player({ show, close }: { show: Playlist; close: () => void }) {
               setPaused(still);
             }}
           >
-            {calm ? 'Read them again' : 'Watch again'}
+            Watch again
           </button>
         )}
         <button
@@ -209,7 +216,7 @@ export function Player({ show, close }: { show: Playlist; close: () => void }) {
         >
           {done ? (
             calm ? (
-              'I’m ready to go back'
+              'Back to Home'
             ) : (
               'Done'
             )
@@ -230,6 +237,19 @@ export function Player({ show, close }: { show: Playlist; close: () => void }) {
             <Icon name="next" />
           </button>
         )}
+        {/* A way out and a way to a person, on every page of it. */}
+        {calm && (
+          <div className="ways">
+            {!done && (
+              <button className="talk" type="button" onClick={close}>
+                That’s enough for now
+              </button>
+            )}
+            <button className="talk" type="button" onClick={talk}>
+              Talk to someone
+            </button>
+          </div>
+        )}
       </div>
     </Full>
   );
@@ -249,145 +269,141 @@ function Slide({ m, whole }: { m: Mem; whole: boolean }) {
       <div>
         {words && <p className={sizeOf(text)}>{words}</p>}
         {(m.from || m.met) && <span className="who">{m.from || m.met}</span>}
-        <small>{fullStamp(m)}</small>
+        <small>{dayStamp(m)}</small>
       </div>
     </>
   );
 }
 
-/* ---------- Proof: for a hard day. She says what she needs to hear, and her own words answer. ---------- */
-const tagged = (m: Mem, ...t: string[]) => t.some((x) => m.tags.includes(x));
-const NEEDS: { t: string; end: string; pick: (m: Mem) => boolean }[] = [
-  {
-    t: 'That I’m good at what I do',
-    end: 'You did all of this.',
-    pick: (m) =>
-      m.space === 'wins' || m.type === 'win' || (m.type === 'quote' && tagged(m, 'Work')),
-  },
-  {
-    t: 'That I’m loved',
-    end: 'They meant every word.',
-    pick: (m) =>
-      (m.type === 'quote' && !tagged(m, 'Work')) || m.type === 'person' || m.space === 'loved',
-  },
-  {
-    t: 'That I’ve been brave before',
-    end: 'You’ve done hard things before.',
-    pick: (m) =>
-      m.space === 'through' ||
-      tagged(m, 'Courage', 'Health', 'I tried anyway') ||
-      (m.type === 'quote' && /brave|proud|strong|handling/i.test(m.text)),
-  },
-  {
-    t: 'Something small and good',
-    end: 'Small, and real.',
-    pick: (m) => m.space === 'joys',
-  },
-];
+/* ---------- A hard day: a few of her own good things, one at a time, with a way out on each. ---------- */
+/** What it has shown since the app opened, so it comes back to the same ones last. */
+const shownLately = new Set<string>();
 
 export function AskProof({ close }: { close: () => void }) {
-  const { mems, play, talk } = useEvidence();
-  const [none, setNone] = useState(false);
-  const answer = ({ pick, end }: (typeof NEEDS)[number]) => {
-    const [best, ...rest] = mems
-      .filter((m) => m.back && pick(m))
-      .map((m) => ({ m, k: Math.random() + (m.fav ? 0.6 : 0) }))
-      .sort((a, b) => b.k - a.k)
-      .slice(0, 5)
-      .map((x) => x.m);
-    if (!best) return setNone(true);
-    play({
-      list: [...rest, best], // the strongest one comes last
-      calm: true,
-      end,
-      // Fewer than five is never her fault, and never an empty screen.
-      sub:
-        rest.length < 4
-          ? 'Every time someone says it, keep it here. It’ll be waiting next time.'
-          : 'You kept the evidence. It’s here whenever you need it.',
-    });
+  const { mems, play, talk, go } = useEvidence();
+  const picks = (from = proofPicks(mems, shownLately)) => {
+    from.forEach((m) => shownLately.add(m.id));
+    play({ list: from, calm: true, end: 'That’s all for now. They’re here when you want them.' });
   };
+  const mine = mems.filter((m) => !m.sample);
+  const some = mine.some((m) => m.back);
+  const examples = mems.filter((m) => m.sample && m.back);
   return (
-    <Full label="What do you need to hear?" c="kw" paper close={close}>
+    <Full label="Something good" c="kw" paper close={close}>
       <div className="ctop">
         <span style={{ flex: 1 }} />
         <CloseButton close={close} />
       </div>
       <div className="ask">
         <h1 tabIndex={-1} data-first="">
-          What do you need to hear?
+          {some
+            ? 'Would something good help right now?'
+            : mine.length
+              ? 'Nothing to show right now, and that’s all right.'
+              : 'Nothing kept here yet, and that’s all right.'}
         </h1>
-        <p role="status">
-          {none
-            ? 'Nothing kept for that one yet. When it happens, keep it here. Try another for now.'
-            : 'Five things you kept, just as you kept them. Take as long as you like.'}
+        <p>
+          {some
+            ? 'These are things you kept, one at a time. Stop whenever you like.'
+            : 'You can add one small good thing now, or just talk to someone.'}
         </p>
-        {NEEDS.map((n) => (
-          <button className="need" type="button" key={n.t} onClick={() => answer(n)}>
-            {n.t}
-            <Icon name="next" />
+        <div className="askways">
+          {some ? (
+            <button className="btn primary big" type="button" onClick={() => picks()}>
+              Show me something good
+            </button>
+          ) : (
+            <button
+              className="btn primary big"
+              type="button"
+              onClick={() => {
+                close();
+                go('post');
+              }}
+            >
+              Add one small good thing
+            </button>
+          )}
+          <button className="btn ghost big" type="button" onClick={talk}>
+            Talk to someone
           </button>
-        ))}
+        </div>
+        {!some && examples.length > 0 && (
+          <button
+            className="talk"
+            type="button"
+            onClick={() => picks([...examples].sort(() => Math.random() - 0.5).slice(0, 5))}
+          >
+            See how it looks, with the examples
+          </button>
+        )}
       </div>
-      <div className="cctrl">
-        <button className="talk" type="button" onClick={talk}>
-          More than a hard day? Talk to someone
-        </button>
-      </div>
+      <div className="cctrl" />
     </Full>
   );
 }
 
 /* ---------- A moral floor, not a feature: real people to call. ---------- */
-type Line = { name: string; about: string; show: string; href: string };
-const LINES: Line[] = [
-  {
-    name: 'Tele-MANAS',
-    about: 'India. Free, 24/7, many languages',
-    show: '14416',
-    href: 'tel:14416',
-  },
-  {
-    name: 'iCall (TISS)',
-    about: 'India. Mon–Sat, 8am–10pm',
-    show: '9152987821',
-    href: 'tel:9152987821',
-  },
-  {
-    name: '988 Suicide & Crisis Lifeline',
-    about: 'United States. 24/7, call or text',
-    show: '988',
-    href: 'tel:988',
-  },
-  {
-    name: 'Samaritans',
-    about: 'UK & Ireland. Free, 24/7',
-    show: '116 123',
-    href: 'tel:116123',
-  },
-  {
-    name: 'Find a Helpline',
-    about: 'Anywhere else. Free, confidential lines',
-    show: 'Open',
-    href: 'https://findahelpline.com',
-  },
-];
-const SAFETY: Line[] = [
-  { name: 'Women Helpline', about: 'India. 24/7', show: '181', href: 'tel:181' },
-  { name: 'Emergency', about: 'India. Police or ambulance', show: '112', href: 'tel:112' },
-  {
-    name: 'Domestic Violence Hotline',
-    about: 'United States. Or text START to 88788',
-    show: '1-800-799-7233',
-    href: 'tel:18007997233',
-  },
-  {
-    name: 'National Domestic Abuse Helpline',
-    about: 'UK. Free, 24/7',
-    show: '0808 2000 247',
-    href: 'tel:08082000247',
-  },
-];
+type Country = 'India' | 'United States' | 'UK and Ireland';
+interface Line {
+  name: string;
+  about: string;
+  /** Each way to reach it: what it says, and where it goes. */
+  ways: [string, string][];
+}
+const call = (n: string): [string, string] => [`Call ${n}`, `tel:${n.replace(/\D/g, '')}`];
+/** Numbers and hours were checked against official pages on this day. */
+const CHECKED = '19 Dec 2026';
+/** Open day and night comes first. */
+const LINES: Record<Country, Line[]> = {
+  India: [
+    { name: 'Tele-MANAS', about: 'Free, day and night, many languages', ways: [call('14416')] },
+    { name: 'iCall (TISS)', about: 'Mon to Sat, 10 AM to 8 PM', ways: [call('9152987821')] },
+  ],
+  'United States': [
+    {
+      name: '988 Suicide & Crisis Lifeline',
+      about: 'Free, day and night',
+      ways: [call('988'), ['Text 988', 'sms:988']],
+    },
+  ],
+  'UK and Ireland': [{ name: 'Samaritans', about: 'Free, day and night', ways: [call('116 123')] }],
+};
+const SAFETY: Record<Country, Line[]> = {
+  India: [{ name: 'Women Helpline', about: 'Day and night', ways: [call('181')] }],
+  'United States': [
+    {
+      name: 'Domestic Violence Hotline',
+      about: 'Day and night. To text, send START',
+      ways: [call('1-800-799-7233'), ['Text 88788', 'sms:88788']],
+    },
+  ],
+  'UK and Ireland': [
+    {
+      name: 'National Domestic Abuse Helpline',
+      about: 'UK. Free, day and night',
+      ways: [call('0808 2000 247')],
+    },
+  ],
+};
+const ANYWHERE: Line = {
+  name: 'Find a Helpline',
+  about: 'Free, private lines in other countries',
+  ways: [['Open the list', 'https://findahelpline.com']],
+};
+
+/** Where she probably is, from the clock first: many phones in India are set to US English. */
+function whereabouts(): { country: Country | null; emergency: string | null } {
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  if (/^Asia\/(Kolkata|Calcutta)$/.test(zone)) return { country: 'India', emergency: '112' };
+  if (zone === 'Europe/London') return { country: 'UK and Ireland', emergency: '999' };
+  if (zone === 'Europe/Dublin') return { country: 'UK and Ireland', emergency: '112' };
+  // shortcut: a zone in the Americas with US English counts as the US; ask if people correct it.
+  if (/^(America|US)\/|^Pacific\/Honolulu$/.test(zone) && navigator.language === 'en-US')
+    return { country: 'United States', emergency: '911' };
+  return { country: null, emergency: null };
+}
+
 const Lines = ({ list }: { list: Line[] }) => (
   <ul className="lines">
     {list.map((l) => (
@@ -396,18 +412,34 @@ const Lines = ({ list }: { list: Line[] }) => (
           {l.name}
           <small>{l.about}</small>
         </span>
-        <a
-          href={l.href}
-          {...(l.href.startsWith('http') ? { target: '_blank', rel: 'noreferrer' } : {})}
-        >
-          {l.show}
-        </a>
+        {l.ways.map(([label, href], i) => (
+          <a
+            key={href}
+            // The first one covers the whole row, so there is no small number to hit.
+            className={`btn ${i ? 'ghost' : 'primary'}${l.ways.length === 1 ? ' whole' : ''}`}
+            href={href}
+            aria-label={`${label}, ${l.name}`}
+            {...(href.startsWith('http') ? { target: '_blank', rel: 'noreferrer' } : {})}
+          >
+            {label}
+          </a>
+        ))}
       </li>
     ))}
   </ul>
 );
 
 export function Talk({ close }: { close: () => void }) {
+  const { country, emergency } = whereabouts();
+  const rest = (Object.keys(LINES) as Country[]).filter((c) => c !== country);
+  const near = country ? [country] : [];
+  const byCountry = (all: Record<Country, Line[]>, list: Country[]) =>
+    list.map((c) => (
+      <div key={c}>
+        <h3>{c}</h3>
+        <Lines list={all[c]} />
+      </div>
+    ));
   return (
     <Full label="Talk to someone" c="little" paper close={close}>
       <div className="ctop">
@@ -418,17 +450,35 @@ export function Talk({ close }: { close: () => void }) {
         <h1 tabIndex={-1} data-first="">
           You don’t have to carry it alone.
         </h1>
+        {emergency ? (
+          <a className="btn danger big sos" href={`tel:${emergency}`}>
+            In danger now? Call {emergency}
+          </a>
+        ) : (
+          <p>
+            <b>In danger now?</b> Call your local emergency number.
+          </p>
+        )}
         <p>
           If you’re thinking about ending your life, or just can’t carry today, please talk to
-          someone. If you’re in immediate danger, call your local emergency number.
+          someone. You don’t need to know what to say.
         </p>
-        <Lines list={LINES} />
+        {byCountry(LINES, near)}
         <h2>If you feel unsafe with someone you love</h2>
         <p>
           Fights are normal. Fear isn’t. Good memories never mean you have to stay somewhere that
           hurts you. These lines are for anyone.
         </p>
-        <Lines list={SAFETY} />
+        {byCountry(SAFETY, near)}
+        <h2>{country ? 'Other countries' : 'By country'}</h2>
+        {rest.map((c) => (
+          <div key={c}>
+            <h3>{c}</h3>
+            <Lines list={[...LINES[c], ...SAFETY[c]]} />
+          </div>
+        ))}
+        <Lines list={[ANYWHERE]} />
+        <p className="helper">Numbers and hours last checked {CHECKED}.</p>
       </div>
       <div className="cctrl" />
     </Full>

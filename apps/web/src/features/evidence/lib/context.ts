@@ -4,7 +4,15 @@ import type { MemoryEvent } from '@evidence/core';
 import type { Filter, Mem, Space } from './memory';
 
 export type View =
-  'home' | 'post' | 'moments' | 'journey' | 'chapters' | 'search' | 'settings' | 'fav' | `space:${string}`;
+  | 'home'
+  | 'post'
+  | 'moments'
+  | 'journey'
+  | 'chapters'
+  | 'search'
+  | 'settings'
+  | 'fav'
+  | `space:${string}`;
 
 export interface PopRow {
   key: string;
@@ -13,13 +21,19 @@ export interface PopRow {
   run: () => void;
   /** A small label shows above the first row of each group. */
   group?: string;
+  /** A line above it, to set it apart. */
+  rule?: boolean;
 }
 export interface PopSpec {
   anchor: HTMLElement;
   /** Asking again for the one that is open closes it. */
   id: string;
   label: string;
-  header: string;
+  header?: string;
+  /** Sits above the rows and stays when they scroll. */
+  head?: () => ReactNode;
+  /** Takes more of the screen; a sheet from the bottom on a phone. */
+  big?: boolean;
   search?: string;
   empty?: string;
   /** Stays open after a choice. */
@@ -35,6 +49,7 @@ export interface PopSpec {
 export type Dialog =
   | { kind: 'read'; id: string }
   | { kind: 'edit'; id: string }
+  | { kind: 'space' }
   | {
       kind: 'event';
       ev: MemoryEvent | null;
@@ -47,7 +62,6 @@ export type Dialog =
 export interface Playlist {
   list: Mem[];
   end: string;
-  sub?: string;
   /** No timer: she turns the pages. */
   calm?: boolean;
 }
@@ -97,10 +111,13 @@ export interface Evidence {
   change: (id: string, c: Changes) => Promise<boolean>;
   move: (id: string, space: string | null) => void;
   quieten: (id: string) => void;
-  quietenAll: (ids: string[], what: string) => void;
+  /** A person (by name) or a chapter (by id) whose memories stop, or start, coming back. */
+  silence: (kind: 'people' | 'events', who: string, on: boolean) => void;
   remove: (id: string) => void;
   saveSpace: (id: string, patch: { name?: string; color?: string }) => void;
+  /** Asks for a name first. */
   newSpace: () => void;
+  addSpace: (name: string, color: string) => void;
   /** Deletes a space. Its memories stay, in no space. Undo puts it all back. */
   removeSpace: (id: string) => void;
   /** Puts a space just before another one, or last with null. */
@@ -108,7 +125,8 @@ export interface Evidence {
   saveEvent: (ev: MemoryEvent) => void;
   removeEvent: (id: string) => void;
 
-  say: (text: string, actions?: ReactNode) => void;
+  /** `warn` when something went wrong, `wait` while it is still going. */
+  say: (text: string, actions?: ReactNode, tone?: 'warn' | 'wait' | 'brief') => void;
   hush: () => void;
   pop: (spec: PopSpec) => void;
   open: (d: Dialog) => void;

@@ -27,7 +27,11 @@ export interface DeletedMemoryDoc {
   deletedAt: Date;
 }
 
-export type SettingsDoc = Settings & { userId: string; updatedAt: Date };
+// Older rows lack the newer keys; the repository fills the defaults on read.
+export type SettingsDoc = { [K in keyof Settings]?: Settings[K] | undefined } & {
+  userId: string;
+  updatedAt: Date;
+};
 
 /** One fixed-window counter of the attempt limits; MongoDB drops it once `expiresAt` passes. */
 export interface RateLimitDoc {

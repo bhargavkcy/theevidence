@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Mira</title>
+<title>Myraa</title>
 <meta name="theme-color" content="#f7f6f2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -805,7 +805,7 @@ dialog.sharesheet{width:min(720px,94vw);border-radius:24px}.sharebox{display:gri
   <aside class="side" aria-label="Sidebar">
     <div class="stop">
     <button class="sidetoggle" type="button" data-a="sidetoggle" aria-label="Make the sidebar thin" aria-expanded="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-    <button class="brand" type="button" data-a="go:home" aria-label="Mira, go to Home"><span class="mark"><svg viewBox="0 0 24 24"><path d="M12 21C-8 8 6-2 12 7c6-9 20 1 0 14Z"/></svg></span>Mira</button>
+    <button class="brand" type="button" data-a="go:home" aria-label="Myraa, go to Home"><span class="mark"><svg viewBox="0 0 24 24"><path d="M12 21C-8 8 6-2 12 7c6-9 20 1 0 14Z"/></svg></span>Myraa</button>
     <nav class="nav" id="nav" aria-label="Main"></nav>
     </div>
     <nav class="nav spaces" id="navs" aria-label="Spaces"></nav>
@@ -815,7 +815,7 @@ dialog.sharesheet{width:min(720px,94vw);border-radius:24px}.sharebox{display:gri
     </div>
   </aside>
   <main>
-    <div class="mtop"><button class="brand" type="button" data-a="mhome" aria-label="Mira, go to Home"><span class="mark"><svg viewBox="0 0 24 24"><path d="M12 21C-8 8 6-2 12 7c6-9 20 1 0 14Z"/></svg></span>Mira</button><div><button class="tool" type="button" data-a="go:search"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search</button><button class="avatar" type="button" data-a="mset" aria-label="Settings">N</button></div></div>
+    <div class="mtop"><button class="brand" type="button" data-a="mhome" aria-label="Myraa, go to Home"><span class="mark"><svg viewBox="0 0 24 24"><path d="M12 21C-8 8 6-2 12 7c6-9 20 1 0 14Z"/></svg></span>Myraa</button><div><button class="tool" type="button" data-a="go:search"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search</button><button class="avatar" type="button" data-a="mset" aria-label="Settings">N</button></div></div>
     <div id="view" tabindex="-1" style="outline:0"></div>
   </main>
 </div>
@@ -1744,7 +1744,7 @@ function pwRow(){
 function vSettings(){
   return `<div class="page"><div class="settings"><h1 class="title">Settings</h1><p class="sub">Only you can see what’s in here.</p>
   <section class="sgroup"><h2>Privacy</h2><div class="rows">
-    <div class="row"><div class="grow"><b>Lock with a passcode</b><small>Ask for a passcode when Mira opens.</small></div>${sw('lock',false,'Lock with a passcode')}</div>
+    <div class="row"><div class="grow"><b>Lock with a passcode</b><small>Ask for a passcode when Myraa opens.</small></div>${sw('lock',false,'Lock with a passcode')}</div>
     <div class="row"><div class="grow"><b>Hidden memories</b><small>They never appear in Home, search or Moments.</small></div><button class="link" type="button" data-a="soon:hidden">Manage</button></div></div></section>
   <section class="sgroup"><h2>What can come back</h2><p>Memories only return when you allow it. Nothing is sent as a notification.</p><div class="rows">
     <div class="row"><div class="grow"><b>“Remember this?” on Home</b><small>Ten older memories that slide by slowly, and “Hard day? Ask for proof”. Pauses whenever you press pause.</small></div>${sw('moments',state.moments,'Remember this on Home')}</div>
@@ -1764,7 +1764,7 @@ function vSettings(){
     <div class="row"><div class="grow"><b>Email</b><small>ananya@example.com</small></div></div>
     ${pwRow()}
     <div class="row"><div class="grow"><b>Sign out</b><small>Everything stays safe in your account.</small></div><button class="btn ghost" type="button" data-a="soon:signout">Sign out</button></div></div></section>
-  ${/iPhone|iPad|iPod/.test(navigator.userAgent) ? '<section class="sgroup"><h2>On your phone</h2><div class="rows"><div class="row"><div class="grow"><b>Get Mira on your iPhone</b><small>In Safari, tap Share, then Add to Home Screen.</small></div></div></div></section>' : `<section class="sgroup"><h2>On your phone</h2><div class="rows"><div class="row"><div class="grow"><b>Get the Android app</b><small>Android may ask you to allow installs from this browser.</small></div><a class="btn ghost" href="https://github.com/bhargavkcy/theevidence/releases/latest/download/mira.apk">Download</a></div></div></section>`}
+  ${/iPhone|iPad|iPod/.test(navigator.userAgent) ? '<section class="sgroup"><h2>On your phone</h2><div class="rows"><div class="row"><div class="grow"><b>Get Myraa on your iPhone</b><small>In Safari, tap Share, then Add to Home Screen.</small></div></div></div></section>' : `<section class="sgroup"><h2>On your phone</h2><div class="rows"><div class="row"><div class="grow"><b>Get the Android app</b><small>Android may ask you to allow installs from this browser.</small></div><a class="btn ghost" href="https://github.com/bhargavkcy/theevidence/releases/latest/download/myraa.apk">Download</a></div></div></section>`}
   <section class="sgroup"><h2>Help</h2><div class="rows"><div class="row"><div class="grow"><b>Need to talk to someone?</b><small>Free, private help lines, any time. Your memories stay just as they are.</small></div><button class="btn ghost" type="button" data-a="talk">Find help</button></div></div></section></div></div>`;
 }
 
@@ -1794,7 +1794,7 @@ function render(freshId){
   const v = state.view, act = document.activeElement, key = act?.dataset?.a, caret = act?.id === 'words' ? act.selectionStart : null, c = sp(pageSpace())?.c;
   $('#view').innerHTML = viewHtml(freshId);
   $('main').classList.toggle('tinted', !!c); if (c) $('main').style.setProperty('--c', c);
-  document.title = (VIEW_NAME[v] || sp(pageSpace())?.name || 'Home') + ' · Mira';
+  document.title = (VIEW_NAME[v] || sp(pageSpace())?.name || 'Home') + ' · Myraa';
   if ($('.sheet .nav')) $('.sheet .nav').innerHTML = placesHtml();
   document.body.classList.toggle('writing', v === 'post' && !!$('#composer'));
   foldLong(); layoutWalls(); startRem();
@@ -1855,14 +1855,14 @@ async function drawCard(m, shape, showWho){
   if (who){ g.fillStyle = '#4c5150'; g.font = '400 ' + (story ? 32 : 28) + 'px ' + SANS; y += 52; g.fillText('— ' + who, pad, y - 6); y += 12; }
   y += gap; g.strokeStyle = '#cfcec7'; g.lineWidth = 2; g.setLineDash([8, 8]); g.beginPath(); g.moveTo(pad, y); g.lineTo(pad + inner, y); g.stroke(); g.setLineDash([]);
   const fy = y + footH / 2 + 10; g.textBaseline = 'middle'; g.fillStyle = '#5f6766'; g.font = '400 ' + (story ? 30 : 26) + 'px ' + SANS; g.fillText(stamp(m), pad, fy);
-  g.textAlign = 'right'; g.fillStyle = '#2a4954'; g.font = '600 ' + (story ? 34 : 30) + 'px ' + SANS; g.fillText('Mira', pad + inner, fy);
-  const mw = g.measureText('Mira').width, sq = story ? 30 : 26; rr(pad + inner - mw - 12 - sq, fy - sq / 2, sq, sq, 7); g.fill(); g.restore();
+  g.textAlign = 'right'; g.fillStyle = '#2a4954'; g.font = '600 ' + (story ? 34 : 30) + 'px ' + SANS; g.fillText('Myraa', pad + inner, fy);
+  const mw = g.measureText('Myraa').width, sq = story ? 30 : 26; rr(pad + inner - mw - 12 - sq, fy - sq / 2, sq, sq, 7); g.fill(); g.restore();
   return new Promise((ok, no) => { try { cv.toBlob(b => b ? ok(b) : no(new Error('no image')), 'image/jpeg', 0.92); } catch (e){ no(e); } });
 }
 function shareSheet(m){
   if (!m) return;
   closePop?.();
-  const phone = matchMedia('(max-width:900px)').matches, name = 'Mira ' + dateOf(m.when) + '.jpg';
+  const phone = matchMedia('(max-width:900px)').matches, name = 'Myraa ' + dateOf(m.when) + '.jpg';
   let canShare = false; try { canShare = !!navigator.canShare?.({files:[new File([new Blob()], 'x.jpg', {type:'image/jpeg'})]}); } catch {}
   const st = {shape:'story', who:true, blob:null, url:'', err:''}, d = document.createElement('dialog'), from = document.activeElement;
   d.className = 'sharesheet'; d.setAttribute('aria-label', 'Share this memory'); document.body.append(d);
@@ -2058,7 +2058,7 @@ function closeSheet(){ if ($('.sheet')){ $('#overlay').innerHTML = ''; behind(fa
 
 /* ---------- First visit ---------- */
 function firstVisit(){
-  $('#overlay').innerHTML = `<div class="first" role="dialog" aria-modal="true" aria-label="Welcome"><div class="ftop"><div class="brand" style="padding:0"><span class="mark"><svg viewBox="0 0 24 24"><path d="M12 21C-8 8 6-2 12 7c6-9 20 1 0 14Z"/></svg></span>Mira</div><button class="link" type="button" data-a="fclose" style="color:var(--ink-2)">Skip for now</button></div>
+  $('#overlay').innerHTML = `<div class="first" role="dialog" aria-modal="true" aria-label="Welcome"><div class="ftop"><div class="brand" style="padding:0"><span class="mark"><svg viewBox="0 0 24 24"><path d="M12 21C-8 8 6-2 12 7c6-9 20 1 0 14Z"/></svg></span>Myraa</div><button class="link" type="button" data-a="fclose" style="color:var(--ink-2)">Skip for now</button></div>
     <div class="stage" id="fstage"><p class="promise">Keep the good things. Have proof on the hard days.</p><h1>What’s one thing worth keeping?</h1><p>A kind message, a photo, a small win. Only you will ever see it.</p><label class="sr" for="fw">Your first memory</label><textarea id="fw" placeholder="Something someone said…"></textarea><div class="thumbs"></div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><button class="btn ghost" type="button" data-a="attach">${I('image')}Add a photo</button><button class="btn ink" id="fkeep" type="button" data-a="fkeep" disabled style="min-height:48px;padding:0 26px">Post</button></div></div>
     <div class="foot">It stays private and it stays quiet. Come back when you want to.</div></div>`;

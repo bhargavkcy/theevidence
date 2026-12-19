@@ -4,6 +4,7 @@ import { API_ERROR } from '@evidence/constants';
 import { DEFAULT_SETTINGS, DEFAULT_SPACES } from '@evidence/core';
 import { createMemoriesService } from '../src/modules/memories/memories.service';
 import {
+  PASSWORD,
   PNG,
   WEB_ORIGIN,
   clearDb,
@@ -108,9 +109,14 @@ describe('memories', () => {
     const a = await signedIn(ctx.app, 'a@example.com');
     const b = await signedIn(ctx.app, 'b@example.com');
     const bId = (await b.get('/api/v1/auth/me')).body.user.id;
-    await a.put('/api/v1/memories/same').send({ ...makeMemory('same', { text: 'mine' }), userId: bId });
+    await a
+      .put('/api/v1/memories/same')
+      .send({ ...makeMemory('same', { text: 'mine' }), userId: bId });
     await b.delete('/api/v1/memories/same?keep=0').expect(200);
-    await b.put('/api/v1/memories/same').send(makeMemory('same', { text: 'theirs' })).expect(200);
+    await b
+      .put('/api/v1/memories/same')
+      .send(makeMemory('same', { text: 'theirs' }))
+      .expect(200);
     const mine = (await listAll(a)).memories;
     expect(mine).toHaveLength(1);
     expect(mine[0].text).toBe('mine');
@@ -201,7 +207,11 @@ describe('spaces, events and settings', () => {
     await agent.put('/api/v1/memories/in').send(makeMemory('in', { spaceId: 'kind' }));
     await agent.put('/api/v1/memories/out').send(makeMemory('out', { spaceId: 'wins' }));
     await agent.delete('/api/v1/spaces/kind').expect(200);
-    expect(ids((await agent.get('/api/v1/spaces')).body.spaces)).toEqual(['humans', 'joys', 'wins']);
+    expect(ids((await agent.get('/api/v1/spaces')).body.spaces)).toEqual([
+      'humans',
+      'joys',
+      'wins',
+    ]);
     const byId = Object.fromEntries(
       (await listAll(agent)).memories.map((m: { id: string; spaceId: string | null }) => [
         m.id,
@@ -226,7 +236,21 @@ describe('spaces, events and settings', () => {
     const agent = await signedIn(ctx.app);
     expect((await agent.get('/api/v1/settings')).body.settings).toEqual(DEFAULT_SETTINGS);
     await agent.put('/api/v1/settings').send({ appearance: 'dark' }).expect(200);
-    expect((await agent.get('/api/v1/settings')).body.settings).toEqual({ appearance: 'dark' });
+    expect((await agent.get('/api/v1/settings')).body.settings).toEqual({
+      ...DEFAULT_SETTINGS,
+      appearance: 'dark',
+    });
+    // One key at a time: a silenced person stays silenced when the theme changes.
+    await agent
+      .put('/api/v1/settings')
+      .send({ silencedPeople: ['Rohan'] })
+      .expect(200);
+    await agent.put('/api/v1/settings').send({ appearance: 'light' }).expect(200);
+    expect((await agent.get('/api/v1/settings')).body.settings).toEqual({
+      appearance: 'light',
+      silencedPeople: ['Rohan'],
+      silencedEvents: [],
+    });
     expect((await agent.put('/api/v1/settings').send({ appearance: 'blue' })).status).toBe(400);
   });
 });
@@ -258,6 +282,25 @@ describe('erase everything', () => {
     // Running it again is harmless.
     await agent.delete('/api/v1/account/data').expect(200);
   });
+
+  it('deletes the account itself only with her password, and signs every session out', async () => {
+    const agent = await signedIn(ctx.app);
+    const other = await signedIn(ctx.app, 'sam@example.com');
+    await agent.put('/api/v1/memories/m').send(makeMemory('m'));
+    await agent.delete('/api/v1/account').send({ password: 'not-it' }).expect(401);
+    expect((await agent.get('/api/v1/auth/me')).status).toBe(200);
+
+    await agent.delete('/api/v1/account').send({ password: PASSWORD }).expect(200);
+    expect((await agent.get('/api/v1/auth/me')).status).toBe(401);
+    await request(ctx.app)
+      .post('/api/v1/auth/login')
+      .send({ email: 'alex@example.com', password: PASSWORD })
+      .expect(401);
+    expect(await ctx.db.memories.countDocuments({})).toBe(0);
+    expect((await other.get('/api/v1/auth/me')).status).toBe(200);
+    // The email is free again.
+    await signedIn(ctx.app);
+  });
 });
 
 describe('CSRF origin guard', () => {
@@ -269,7 +312,11 @@ describe('CSRF origin guard', () => {
       .send(makeMemory('m'));
     expect(evil.status).toBe(403);
     expect(evil.body.error.code).toBe(API_ERROR.forbiddenOrigin);
-    await agent.put('/api/v1/memories/m').set('Origin', WEB_ORIGIN).send(makeMemory('m')).expect(200);
+    await agent
+      .put('/api/v1/memories/m')
+      .set('Origin', WEB_ORIGIN)
+      .send(makeMemory('m'))
+      .expect(200);
   });
 
   it('refuses form-encoded or plain-text bodies', async () => {

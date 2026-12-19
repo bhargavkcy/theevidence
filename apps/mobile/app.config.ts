@@ -5,16 +5,16 @@ import type { ExpoConfig } from 'expo/config';
  * shared TypeScript packages, so the few values it needs are repeated here. Keep them equal to
  * APP_CONFIG.name and COLORS.light in @evidence/config.
  */
-const APP_NAME = 'Mira';
+const APP_NAME = 'Myraa';
 const CANVAS = '#f7f6f2';
 const HEART = '#ff9933';
 // Never change this after the first public install: phones treat a new id as a different app.
-const APP_ID = 'app.mira.journal';
-const MIC = 'Record a voice note to keep in Mira. It is only heard when you press the mic.';
+const APP_ID = 'app.myraa.journal';
+const MIC = 'Record a voice note to keep in Myraa. It is only heard when you press the mic.';
 const config: ExpoConfig = {
   name: APP_NAME,
-  slug: 'mira',
-  scheme: 'mira',
+  slug: 'myraa',
+  scheme: 'myraa',
   version: '0.1.0',
   orientation: 'default',
   userInterfaceStyle: 'automatic',
@@ -43,8 +43,8 @@ const config: ExpoConfig = {
       'expo-media-library',
       {
         // The page's Photo button opens the photo library too.
-        photosPermission: 'Choose photos to keep in Mira. They stay private to your account.',
-        savePhotosPermission: 'Save the cards you make in Mira to your Photos.',
+        photosPermission: 'Choose photos to keep in Myraa. They stay private to your account.',
+        savePhotosPermission: 'Save the cards you make in Myraa to your Photos.',
       },
     ],
   ],

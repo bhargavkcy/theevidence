@@ -1,10 +1,10 @@
 /** What every page with memories shares: its title row, its own filter, and its empty state. */
 
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useEvidence } from '../lib/context';
-import { flip, NO_FILTER, type Filter } from '../lib/memory';
+import { dateOf, dayAt, flip, NO_FILTER, pageMems, type Filter } from '../lib/memory';
 import { Icon } from './Icons';
-import { activeCount, openFilter, type Fixed } from './lists';
+import { activeCount, canFilter, openFilter, type Fixed } from './lists';
 
 const useFixed = (): Fixed => {
   const { view } = useEvidence();
@@ -13,7 +13,9 @@ const useFixed = (): Fixed => {
 
 export function FilterButton() {
   const fixed = useFixed();
-  const n = activeCount(useEvidence().filter, fixed);
+  const { filter, mems, view, events } = useEvidence();
+  const n = activeCount(filter, fixed);
+  if (!canFilter(pageMems(view, mems), filter, events, fixed)) return null;
   return (
     <button
       className={`fbtn${n ? ' on' : ''}`}
@@ -32,6 +34,41 @@ export function FilterButton() {
   );
 }
 
+/** Once she scrolls at all: Filter (where the page has one) and a way back to the top, bottom right. */
+export function FloatNav() {
+  const { view } = useEvidence();
+  const [far, setFar] = useState(false);
+  useEffect(() => {
+    // A little past a stray nudge of the trackpad.
+    const look = () => setFar(scrollY > 40);
+    look();
+    addEventListener('scroll', look, { passive: true });
+    return () => removeEventListener('scroll', look);
+  }, [view]);
+  if (!far) return null;
+  // The same pages that show Filter at the top: Home, spaces, Favourites, Moments, Your story.
+  const filters = !['search', 'settings', 'post'].includes(view);
+  return (
+    <div className="floatnav">
+      {filters && <FilterButton />}
+      <button
+        className="totop"
+        type="button"
+        aria-label="Back to the top"
+        title="Back to the top"
+        onClick={() =>
+          scrollTo({
+            top: 0,
+            behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+          })
+        }
+      >
+        <Icon name="up" />
+      </button>
+    </div>
+  );
+}
+
 export function FilterBar() {
   const { filter: f, setFilter, space, event } = useEvidence();
   const fixed = useFixed();
@@ -46,6 +83,18 @@ export function FilterBar() {
     chips.push([event(id)?.name ?? 'Chapter', { ...f, events: flip(f.events, id) }]);
   for (const n of f.people) chips.push([n, { ...f, people: flip(f.people, n) }]);
   for (const t of f.tags) chips.push([`#${t}`, { ...f, tags: flip(f.tags, t) }]);
+  if (f.from || f.to) {
+    const d = (day: string) => dateOf(dayAt(day));
+    const label =
+      f.from && f.to && f.from !== f.to
+        ? `${d(f.from)} – ${d(f.to)}`
+        : f.from && f.to
+          ? d(f.from)
+          : f.from
+            ? `From ${d(f.from)}`
+            : `Until ${d(f.to ?? '')}`;
+    chips.push([label, { ...f, from: null, to: null }]);
+  }
   if (!chips.length) return null;
   return (
     <div className="fbar">
@@ -101,12 +150,21 @@ export function MonthHead({ children }: { children: string }) {
   );
 }
 
-export function Empty({ children }: { children: ReactNode }) {
+export function Empty({
+  title = 'Room for the first one',
+  action,
+  children,
+}: {
+  title?: string;
+  /** The one useful thing to do next. */
+  action?: [string, () => void];
+  children: ReactNode;
+}) {
   const { filter, setFilter } = useEvidence();
   const n = activeCount(filter, useFixed());
   return (
     <div className="empty">
-      <h2>{n ? 'No memories match' : 'Room for the first one'}</h2>
+      <h2>{n ? 'No memories match' : title}</h2>
       <p>
         {n ? (
           <>
@@ -119,6 +177,11 @@ export function Empty({ children }: { children: ReactNode }) {
           children
         )}
       </p>
+      {!n && action && (
+        <button className="btn primary" type="button" onClick={action[1]}>
+          {action[0]}
+        </button>
+      )}
     </div>
   );
 }

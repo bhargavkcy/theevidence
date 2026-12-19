@@ -88,7 +88,7 @@ export function WebShell({ origin, path }: { origin: string; path: string }) {
   if (failed) {
     return (
       <View style={[styles.fallback, { backgroundColor: palette.canvas }]}>
-        <Title>Can’t reach your notes</Title>
+        <Title>Can’t reach Myraa</Title>
         <Body muted>Nothing is lost. Check your connection and try again.</Body>
         <Button label="Try again" onPress={reload} />
       </View>

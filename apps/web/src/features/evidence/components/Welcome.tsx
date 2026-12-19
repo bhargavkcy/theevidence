@@ -29,7 +29,7 @@ export function Welcome({ done }: { done: () => void }) {
       <div className="ftop">
         <div className="brand" style={{ padding: 0 }}>
           <Mark />
-          Mira
+          Myraa
         </div>
         {!m && (
           // What she typed is not thrown away: it waits in the post box on Home.
@@ -57,9 +57,12 @@ export function Welcome({ done }: { done: () => void }) {
         </div>
       ) : (
         <div className="stage">
-          <p className="promise">Keep the good things. Have proof on the hard days.</p>
-          <h1>What’s one thing worth keeping?</h1>
-          <p>A kind message, a photo, a small win. Only you will ever see it.</p>
+          <p className="promise">Keep the good things. Have them back on the hard days.</p>
+          <h1>What’s one thing you want to remember?</h1>
+          <p>
+            A kind message, a photo, a small win.{' '}
+            {DEVICE_ONLY ? 'It stays in this browser.' : 'It’s private to your account.'}
+          </p>
           <textarea
             autoFocus
             aria-label="Your first memory"
@@ -88,7 +91,7 @@ export function Welcome({ done }: { done: () => void }) {
       <div className="foot">
         {DEVICE_ONLY
           ? 'Saved only in this browser. Clearing its data removes your memories.'
-          : 'It stays private and it stays quiet. Come back when you want to.'}
+          : 'No streaks and no reminders. Come back when you want to.'}
       </div>
     </div>
   );

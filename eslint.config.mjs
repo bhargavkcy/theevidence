@@ -8,6 +8,8 @@ export default tseslint.config(
   {
     ignores: [
       '**/node_modules/**',
+      // Local Claude Code skills and settings, not part of the app.
+      '.claude/**',
       '**/dist/**',
       '**/.next/**',
       '**/.expo/**',

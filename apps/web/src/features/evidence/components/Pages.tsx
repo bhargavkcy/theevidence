@@ -1,5 +1,9 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { DEVICE_ONLY } from '@/lib/device-only';
 import { useEvidence } from '../lib/context';
+import type { Kind } from '../lib/draft';
+import { setSettings, useSettings } from '../lib/settings';
+import { useMedia } from '../lib/useMedia';
 import {
   addDays,
   gist,
@@ -12,14 +16,14 @@ import {
   range,
   sizeOf,
   stamp,
-  topTags,
-  byUse,
+  recentNames,
   weekKey,
+  weekMonth,
   type Mem,
   type Space,
 } from '../lib/memory';
 import { Card, Photo, ratioOf, usePaged, Wall } from './Cards';
-import { Composer, setKind } from './Composer';
+import { Composer, KINDS, setKind } from './Composer';
 import { Dot, Icon, tint } from './Icons';
 import { Empty, FilterBar, FilterButton, MonthHead, PageHead } from './Page';
 
@@ -34,38 +38,28 @@ export function PostPage({
   const { mem } = useEvidence();
   const m = done ? mem(done) : undefined;
   if (m) return <Receipt key={m.id} m={m} again={() => setDone(null)} />;
-  const start = (kind: 'quote' | 'win' | 'person') => {
+  const start = (kind: Kind) => {
     setKind(kind);
     document.querySelector<HTMLElement>('.postpage textarea')?.focus();
   };
   return (
     <div className="postpage">
-      <h1>What’s worth keeping today?</h1>
-      <p className="sub">Say it before it fades. Only you will ever see it.</p>
-      <Composer onPosted={setDone} />
-      <p className="starters">
-        {/* each choice keeps its comma or full stop, so a wrap never strands one on its own line */}
-        Or start with{' '}
-        <span>
-          <button type="button" onClick={() => start('quote')}>
-            something someone said
-          </button>
-          ,
-        </span>{' '}
-        <span>
-          <button type="button" onClick={() => start('win')}>
-            something you did
-          </button>
-          ,
-        </span>{' '}
-        or{' '}
-        <span>
-          <button type="button" onClick={() => start('person')}>
-            someone who matters
-          </button>
-          .
-        </span>
+      <h1>What happened today?</h1>
+      <p className="sub">
+        Say it before it fades.{' '}
+        {DEVICE_ONLY ? 'It stays in this browser.' : 'It’s private to your account.'}
       </p>
+      <Composer onPosted={setDone} />
+      <div className="starters">
+        <p>Not sure where to start?</p>
+        {(['quote', 'win', 'person'] as const).map((k) => (
+          <button key={k} type="button" onClick={() => start(k)}>
+            <Icon name={KINDS[k].icon} />
+            {KINDS[k].label}
+            <small>{KINDS[k].about}</small>
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
@@ -161,7 +155,8 @@ function Receipt({ m, again }: { m: Mem; again: () => void }) {
 const layouts = new Map<string, 'wall' | 'list'>();
 export function SpacePage({ s }: { s: Space }) {
   const { mems, filtered } = useEvidence();
-  const [mode, setMode] = useState(layouts.get(s.id) ?? 'wall');
+  const phone = useMedia('(max-width:900px)');
+  const [mode, setMode] = useState(layouts.get(s.id) ?? (phone ? 'list' : 'wall'));
   const list = filtered(mems.filter((m) => m.space === s.id)).sort(newestFirst);
   const pick = (to: 'wall' | 'list') => {
     layouts.set(s.id, to);
@@ -189,7 +184,11 @@ export function SpacePage({ s }: { s: Space }) {
       </div>
       <FilterBar />
       {!list.length ? (
-        <Empty>Post something above, or drag a memory onto “{s.name}” in the sidebar.</Empty>
+        <Empty title={`“${s.name}” is ready`}>
+          {phone
+            ? 'Post something above, or open any memory and move it here.'
+            : `Post something above, or drag a memory onto “${s.name}” in the sidebar.`}
+        </Empty>
       ) : mode === 'wall' ? (
         <Wall name={`space:${s.id}`} list={list} noSpace />
       ) : (
@@ -213,7 +212,7 @@ function List({ list, name }: { list: Mem[]; name: string }) {
 
 /* ---------- Favourites ---------- */
 export function Favourites() {
-  const { mems, filtered } = useEvidence();
+  const { mems, filtered, go } = useEvidence();
   const list = filtered(mems.filter((m) => m.fav)).sort(newestFirst);
   return (
     <div className="page">
@@ -221,7 +220,9 @@ export function Favourites() {
       {list.length ? (
         <Wall name="fav" list={list} style={{ marginTop: 20 }} />
       ) : (
-        <Empty>Tap the heart on any memory to keep it here.</Empty>
+        <Empty title="No favourites yet" action={['Go to Home', () => go('home')]}>
+          Tap the heart on any memory and it will be here too.
+        </Empty>
       )}
     </div>
   );
@@ -238,12 +239,12 @@ export function Moments() {
   const months = new Map<string, [Date, Mem[]][]>();
   for (const [k, items] of [...weeks].sort((a, b) => b[0].localeCompare(a[0])).slice(0, 24)) {
     const start = new Date(`${k}T12:00`);
-    const month = monthLong(start);
+    const month = weekMonth(start); // the month with most of its days
     months.set(month, [...(months.get(month) ?? []), [start, items]]);
   }
   return (
     <div className="page">
-      <PageHead title="Moments" sub="Your weeks, one at a time. Open one to play it." />
+      <PageHead title="Moments" sub="Your weeks, like a little film." />
       {[...months].map(([month, list]) => (
         <section className="mmonth" key={month}>
           <div className="mhead">
@@ -276,21 +277,30 @@ export function Moments() {
           </div>
         </section>
       ))}
-      {!months.size && <Empty>Your memories show up here as weeks.</Empty>}
-      <p className="helper" style={{ marginTop: 44 }}>
-        Older weeks live in{' '}
-        <button className="link" type="button" onClick={() => go('journey')}>
-          your journey
-        </button>
-        .
-      </p>
+      {months.size ? (
+        <p className="helper" style={{ marginTop: 44 }}>
+          Older weeks are in{' '}
+          <button className="link" type="button" onClick={() => go('journey')}>
+            Your story
+          </button>
+        </p>
+      ) : (
+        <Empty title="No weeks yet" action={['Write one', () => go('post')]}>
+          What you keep gathers here, a week at a time.
+        </Empty>
+      )}
     </div>
   );
 }
 
 export const weekLabel = (start: Date) => range(start, addDays(start, 6));
-export const playWeek = (start: Date, items: Mem[]) => ({
-  list: items.filter((m) => m.back).sort((a, b) => a.when.getTime() - b.when.getTime()),
+/** In the order it happened, after `first` when there is one: a cover plays what it shows. */
+export const playWeek = (start: Date, items: Mem[], first?: Mem) => ({
+  list: items
+    .filter((m) => m.back)
+    .sort(
+      (a, b) => Number(b === first) - Number(a === first) || a.when.getTime() - b.when.getTime(),
+    ),
   end:
     weekKey(start) === weekKey(new Date())
       ? 'That’s your week so far.'
@@ -317,10 +327,14 @@ function Pin({ start, items }: { start: Date; items: Mem[] }) {
       type="button"
       style={{ ['--ar' as string]: ratio.toFixed(2) }}
       aria-label={`Play ${isNow ? 'this week' : `the week of ${label}`}: ${gist(lead)}`}
-      onClick={() => play(playWeek(start, items))}
+      onClick={() => play(playWeek(start, items, lead))}
     >
       {photo ? (
         <span className="pimg">
+          {/* The same photo, blurred, fills the frame: no empty bands, nothing cut off. */}
+          <span className="rblur" aria-hidden="true">
+            <Photo im={photo} alt="" />
+          </span>
           <Photo im={photo} alt="" />
         </span>
       ) : (
@@ -330,25 +344,25 @@ function Pin({ start, items }: { start: Date; items: Mem[] }) {
         </span>
       )}
       <span className={`pcap${isNow ? ' now' : ''}`}>{label}</span>
+      {photo && words && <span className="pline">{words}</span>}
     </button>
   );
 }
 
 /* ---------- Search ---------- */
-let recent: string[] = [];
 let favourites: string[] | null = null;
 
 export function Search() {
   const { mems, q, setQ, spaces, events } = useEvidence();
-  const [, redraw] = useState(0);
+  const recent = useSettings().recentSearches;
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
     // On a phone the keyboard would cover the suggestions, so it waits for a tap.
     if (matchMedia('(hover:hover) and (pointer:fine)').matches) input.current?.focus();
   }, []);
   const remember = (v: string) => {
-    if (v.trim()) recent = [v.trim(), ...recent.filter((x) => x !== v.trim())].slice(0, 5);
-    redraw((x) => x + 1);
+    const t = v.trim();
+    if (t) setSettings({ recentSearches: [t, ...recent.filter((x) => x !== t)].slice(0, 3) });
   };
   const find = (v: string) => {
     setQ(v);
@@ -369,6 +383,22 @@ export function Search() {
     .flatMap((id) => mems.find((m) => m.id === id && m.fav && m.back) ?? [])
     .slice(0, 3);
 
+  const browse = (
+    <div className="suggrow">
+      <Suggest
+        title="Recent tags"
+        list={recentNames(mems, (m) => m.tags).slice(0, 3)}
+        find={find}
+        hash
+      />
+      <Suggest
+        title="Recent people"
+        list={recentNames(mems, (m) => m.people).slice(0, 3)}
+        find={find}
+        face
+      />
+    </div>
+  );
   return (
     <div className="page">
       <PageHead title="Search" filter={false} />
@@ -389,6 +419,9 @@ export function Search() {
           />
         </div>
       </div>
+      {asked && recent.some((x) => x !== asked) && (
+        <Suggest title="Recent" list={recent.filter((x) => x !== asked)} find={find} icon />
+      )}
       {asked ? (
         list.length ? (
           <>
@@ -400,26 +433,14 @@ export function Search() {
         ) : (
           <div className="empty" role="status">
             <h2>Nothing matches “{asked}”</h2>
-            <p>Try fewer words, a person’s name, or a month like “November”.</p>
+            <p>Try fewer words, or one of these.</p>
+            {browse}
           </div>
         )
       ) : (
         <>
           <Suggest title="Recent" list={recent} find={find} icon />
-          <div className="suggrow">
-            <Suggest
-              title="Your most used tags"
-              list={topTags(mems).slice(0, 5)}
-              find={find}
-              hash
-            />
-            <Suggest
-              title="People in your memories"
-              list={byUse(mems.flatMap((m) => m.people)).slice(0, 5)}
-              find={find}
-              face
-            />
-          </div>
+          {browse}
           {picks.length > 0 && (
             <section className="sugg">
               <h2>From your favourites</h2>

@@ -24,7 +24,7 @@ async function shareImage(dataUrl: string, name: string, save: boolean): Promise
     if (save) {
       const { granted } = await MediaLibrary.requestPermissionsAsync(true);
       if (!granted) {
-        Alert.alert('Mira can’t save to Photos. You can allow it in Settings.');
+        Alert.alert('Myraa can’t save to Photos. You can allow it in Settings.');
         return;
       }
       await MediaLibrary.Asset.create(file.uri);

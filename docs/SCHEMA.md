@@ -1,4 +1,4 @@
-# How Mira stores data
+# How Myraa stores data
 
 Schema version **4**. The types live in `packages/core/src/model/memory.ts`, and the checks that guard every request live in `packages/validation`. This page is the readable version of both.
 
@@ -16,8 +16,8 @@ Rules for every collection:
 | --- | --- | --- |
 | `_id` | ObjectId | The user's id. The API sends it as `id`. |
 | `email` | string | Login email, lowercase. Unique. |
-| `username` | string or null | Lowercase letters, digits, `.` and `_`, 3 to 30 long. Unique. Null for accounts made before usernames; they pick one in Settings. |
-| `name` | string | The name shown in the app. |
+| `username` | string or null | Lowercase letters, digits, `.` and `_`, 3 to 30 long. Unique. Null until they pick one in Settings; sign-up asks only for email and password. |
+| `name` | string | The name shown in the app. Empty until they give one. |
 | `passwordHash` | string | scrypt hash with its own salt and settings. Never the password. |
 | `passwordChangedAt` | Date or null | Sign-ins from before this moment stop working, so changing the password signs out every other device. |
 | `createdAt` | Date | When the account was made. |
@@ -77,7 +77,7 @@ An account with no stored spaces sees the starting four (`DEFAULT_SPACES`). They
 
 Index: `{userId, id}` unique.
 
-### `events`: events, which are the same thing as chapters in Your journey
+### `events`: events, which are the same thing as chapters in Your story
 
 | Key | Type | Means |
 | --- | --- | --- |
@@ -107,10 +107,12 @@ Indexes: `{userId, "memory.id"}` unique; `deletedAt`.
 | Key | Type | Means |
 | --- | --- | --- |
 | `userId` | string | Whose it is. Unique. |
-| `appearance` | `system` `light` `dark` | Light or dark mode. |
+| `appearance` | `system` `light` `dark` | Light or dark mode. `system` (follow the device) when never set. |
+| `silencedPeople` | string[] | People whose memories never come back on their own (Remember this?, proof, Moments). Still kept, still searchable. Empty when never set. |
+| `silencedEvents` | string[] | Event (chapter) ids treated the same way. |
 | `updatedAt` | Date | Last change. |
 
-Settings that belong to one device (the passcode lock, the sidebar being hidden) stay on that device and are not stored here.
+Older records may lack the newer keys; reading fills the defaults. Settings that belong to one device (the passcode lock, the sidebar being hidden) stay on that device and are not stored here.
 
 ### `rateLimits`: counts of recent tries, shared by every server instance
 
@@ -143,7 +145,7 @@ Every path starts with `/api/v1`. Bodies are JSON unless noted.
 
 | Method and path | Does |
 | --- | --- |
-| `POST /auth/register` | `{email, password, name, username}` → `{user}` and a session cookie |
+| `POST /auth/register` | `{email, password, name?, username?}` → `{user}` and a session cookie |
 | `POST /auth/login` | `{email, password}` → `{user}` |
 | `POST /auth/logout` | Clears the session cookie |
 | `GET /auth/me` | `{user}` |
@@ -151,12 +153,12 @@ Every path starts with `/api/v1`. Bodies are JSON unless noted.
 | `POST /users/me/password` | `{currentPassword, newPassword}`. Signs out every other device |
 | `GET /memories?cursor=&limit=` | `{memories, nextCursor}`, newest first, up to 100 per page |
 | `PUT /memories/:id` | Create or replace one memory → `{memory}`. 409 `CONFLICT` if the stored copy is newer. Photos the new version leaves out are deleted |
-| `DELETE /memories/:id?keep=1` | Delete; `keep=1` moves it to the 30-day bin. Without it (or for example content) it and its photos are gone for good |
+| `DELETE /memories/:id?keep=1` | Delete; `keep=1` moves it to the 30-day bin. Without it, it and its photos are gone for good. Example content goes to the bin too, so it can be undone |
 | `GET /memories/deleted` | `{deleted: [{memory, deletedAt}]}`, the newest 200 |
 | `POST /memories/:id/restore` | → `{memory}`, or `{memory: null}` if it is no longer in the bin |
 | `GET /spaces`, `PUT /spaces/:id`, `DELETE /spaces/:id` | Her spaces |
 | `GET /events`, `PUT /events/:id`, `DELETE /events/:id` | Her events |
-| `GET /settings`, `PUT /settings` | `{settings}` / the whole settings record |
+| `GET /settings`, `PUT /settings` | `{settings}` / only the keys sent change, so saving one setting never resets another |
 | `POST /photos` | Multipart: `key` = `<photoId>:<original or thumb>`, `file`. JPEG, PNG, GIF, WebP, HEIC/HEIF or AVIF (judged by the bytes), else 415 `UNSUPPORTED_MEDIA`. Up to 4 MB, else 413 `PAYLOAD_TOO_LARGE`. At most 1000 per 15 minutes per account |
 | `GET /photos/:photoId/:variant` | The file |
 | `DELETE /account/data` | Erase every memory, space, event, setting and photo. The account stays |

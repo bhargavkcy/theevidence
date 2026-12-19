@@ -73,7 +73,7 @@ export interface Space {
   order: number;
 }
 
-/** An event is one day or a stretch of time, the same thing as a chapter in Your journey. */
+/** An event is one day or a stretch of time, the same thing as a chapter in Your story. */
 export interface MemoryEvent {
   id: string;
   name: string;
@@ -89,15 +89,23 @@ export type Appearance = (typeof APPEARANCES)[number];
 /** Per-account settings, the same on every device. */
 export interface Settings {
   appearance: Appearance;
+  /** People whose memories never come back on their own, by name. Still there to find. */
+  silencedPeople: string[];
+  /** The same for a chapter, by event id. */
+  silencedEvents: string[];
 }
-export const DEFAULT_SETTINGS: Settings = { appearance: 'light' };
+export const DEFAULT_SETTINGS: Settings = {
+  appearance: 'system',
+  silencedPeople: [],
+  silencedEvents: [],
+};
 
 /** The spaces a new account starts with. They are written down the first time she changes one. */
 export const DEFAULT_SPACES: readonly Space[] = [
-  { id: 'kind', name: 'Kind Words', color: 'kw', order: 0 },
+  { id: 'kind', name: 'Kind words', color: 'kw', order: 0 },
   { id: 'humans', name: 'People', color: 'people', order: 1 },
-  { id: 'joys', name: 'Little Moments', color: 'little', order: 2 },
-  { id: 'wins', name: 'My Wins', color: 'wins', order: 3 },
+  { id: 'joys', name: 'Little moments', color: 'little', order: 2 },
+  { id: 'wins', name: 'My wins', color: 'wins', order: 3 },
 ];
 
 /** Sensitive: openable on purpose, never shown unasked or mid-slideshow. */

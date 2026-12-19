@@ -2,7 +2,7 @@
   "name": "the-evidence",
   "private": true,
   "version": "0.3.0",
-  "description": "Mira — a private place to keep meaningful moments and find them again. TypeScript monorepo: Next.js web + Expo mobile + shared pure-TS core.",
+  "description": "Myraa — a private place to keep meaningful moments and find them again. TypeScript monorepo: Next.js web + Expo mobile + shared pure-TS core.",
   "packageManager": "pnpm@9.12.0",
   "engines": {
     "node": ">=20"

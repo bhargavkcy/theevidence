@@ -1,10 +1,10 @@
 import { isInNativeApp, sendToNative } from '@/features/native-bridge/bridge';
 
-/** Getting a share card out: the Mira app, the system share sheet, or a download. */
+/** Getting a share card out: the Myraa app, the system share sheet, or a download. */
 
 const fileOf = (blob: Blob, name: string) => new File([blob], name, { type: 'image/jpeg' });
 
-/** True when Share can hand the picture to other apps (phones, Safari, the Mira app). */
+/** True when Share can hand the picture to other apps (phones, Safari, the Myraa app). */
 export function canShareFiles(): boolean {
   if (isInNativeApp()) return true;
   try {
@@ -39,7 +39,7 @@ export async function shareImage(blob: Blob, name: string): Promise<'shared' | '
   }
 }
 
-/** Download on a laptop; in the Mira app, Save to Photos. */
+/** Download on a laptop; in the Myraa app, Save to Photos. */
 export async function downloadImage(blob: Blob, name: string): Promise<void> {
   if (isInNativeApp()) {
     sendToNative({

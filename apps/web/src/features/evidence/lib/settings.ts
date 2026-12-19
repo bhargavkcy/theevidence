@@ -3,10 +3,19 @@ import { useMedia } from './useMedia';
 
 export interface Settings {
   appearance: 'system' | 'light' | 'dark';
-  /** 'Remember this?' and 'Hard day? Ask for proof' on Home, once she has chosen. Use `useRemember`. */
+  /** A copy of the account's list: these people and chapters never come back on their own. */
+  silencedPeople: string[];
+  silencedEvents: string[];
+  /** The 'Remember this?' slideshow on Home, once she has chosen. Use `useRemember`. */
   remember: boolean | null;
-  /** Pip on Home. Some people would rather not have a panda. */
+  /** A friend on Home. Some people would rather not have one. */
   pip: boolean;
+  /** Which friend: Pip the duck or Pebble the penguin. */
+  mascot: 'duck' | 'penguin';
+  /** Spaces she pinned: they stay at the top, in this order, and can't be dragged. */
+  pinnedSpaces: string[];
+  /** Her last three searches, newest first. On this device only, and forgotten at sign-out. */
+  recentSearches: string[];
   /** The Spaces list in the sidebar is folded away. */
   spacesFolded: boolean;
   /** The whole sidebar is hidden (⌘\ or Ctrl+\). */
@@ -28,9 +37,14 @@ export interface Settings {
 const KEY = 'evidence.settings.v2';
 const OLD_KEY = 'evidence.settings.v1';
 const DEFAULTS: Settings = {
-  appearance: 'light',
+  appearance: 'system',
+  silencedPeople: [],
+  silencedEvents: [],
   remember: null,
   pip: true,
+  mascot: 'duck',
+  pinnedSpaces: [],
+  recentSearches: [],
   spacesFolded: false,
   sideHidden: false,
   onboarded: false,
@@ -118,3 +132,28 @@ export async function hashPin(pin: string): Promise<string> {
   const buf = await crypto.subtle.digest('SHA-256', data);
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
+
+const SETTINGS_SUBS = [
+  'profile',
+  'appearance',
+  'privacy',
+  'comeback',
+  'spaces',
+  'data',
+  'bin',
+  'phone',
+  'policy',
+  'terms',
+] as const;
+export type SettingsSub = (typeof SETTINGS_SUBS)[number];
+
+/** A settings page lives in the address (#settings/profile), so Back returns to the list. */
+export const settingsSubOf = (hash: string): SettingsSub | null => {
+  const s = decodeURIComponent(hash.slice(1)).split('/')[1];
+  return SETTINGS_SUBS.find((k) => k === s) ?? null;
+};
+
+export const openSettings = (sub: SettingsSub | '' = '') => {
+  history.pushState({ in: true, sub: !!sub }, '', `/#settings${sub ? `/${sub}` : ''}`);
+  dispatchEvent(new PopStateEvent('popstate'));
+};

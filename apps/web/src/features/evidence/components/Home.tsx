@@ -1,19 +1,20 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
-import { now, useEvidence } from '../lib/context';
+import { useEvidence } from '../lib/context';
 import {
   bucket,
   gist,
   heldWeeks,
-  inEvent,
+  daily,
   dateOf,
   newestFirst,
+  readMs,
   sizeOf,
   stamp,
   weekKey,
   type Mem,
 } from '../lib/memory';
 import { useRemember, useSettings } from '../lib/settings';
-import { useMedia, useStill } from '../lib/useMedia';
+import { useMedia } from '../lib/useMedia';
 import { Card, Photo, usePaged } from './Cards';
 import { Composer } from './Composer';
 import { Icon, tint } from './Icons';
@@ -22,10 +23,8 @@ import { Empty, FilterBar, FilterButton, MonthHead } from './Page';
 import { Pip } from './Pip';
 
 const DAY = 864e5;
-/** Each Remember this? slide stays this long (3 seconds), then the next slides in. */
-const SLIDE_MS = 3000;
 
-/* ---------- Remember this? Up to ten older memories, sliding on by themselves ---------- */
+/* ---------- Remember this? Up to ten older memories. Still until she presses Play ---------- */
 let kept: string[] | null = null; // the same ten for the whole visit
 let at = 0;
 
@@ -37,25 +36,24 @@ const nearToday = (m: Mem) => {
   return Math.min(gap, 365 - gap) <= 3;
 };
 
-/** Days from this week in past years come first; the rest are random. One memory a day. */
-function tenOlder(mems: Mem[], again = false): Mem[] {
+/** Days from this week in past years come first; the rest are shuffled once a day. One memory a day. */
+function tenOlder(mems: Mem[]): Mem[] {
   const held = heldWeeks(mems);
   const pool = mems.filter(
     (m) => m.back && Date.now() - m.when.getTime() > 30 * DAY && !held.has(weekKey(m.when)),
   );
   // The ones already picked stay, unless they can no longer come back; new ones fill the gaps.
-  const still = again ? [] : (kept ?? []).flatMap((id) => pool.find((m) => m.id === id) ?? []);
+  const still = (kept ?? []).flatMap((id) => pool.find((m) => m.id === id) ?? []);
   if (still.length === 10) return still;
   const days = new Set(still.map((m) => m.day));
   const more = pool
-    .map((m) => ({ m, k: Math.random() + (nearToday(m) ? 1 : 0) }))
+    .map((m) => ({ m, k: daily(m.id) + (nearToday(m) ? 1 : 0) }))
     .sort((a, b) => b.k - a.k)
     .map((x) => x.m)
     .filter((m) => !days.has(m.day) && days.add(m.day))
     .slice(0, 10 - still.length);
   const picks = [...still, ...more];
   kept = picks.map((m) => m.id);
-  if (again) at = 0;
   return picks;
 }
 
@@ -67,12 +65,11 @@ function whyNow(m: Mem): string {
 }
 const wordsOf = (m: Mem) => (m.type === 'quote' ? `“${m.text}”` : m.title || m.text);
 
-function Remember({ list, again }: { list: Mem[]; again: () => void }) {
-  const { space, open, pop, play, quieten, quietenAll, event } = useEvidence();
-  const still = useStill();
+function Remember({ list }: { list: Mem[] }) {
+  const { space, open, pop, quieten, silence, event } = useEvidence();
   const ref = useRef<HTMLElement>(null);
   const [i, setI] = useState(at);
-  const [paused, setPaused] = useState(false);
+  const [paused, setPaused] = useState(true);
   const [out, setOut] = useState<number | null>(null); // the one sliding away
   const n = i % list.length;
   const m = list[n];
@@ -84,14 +81,14 @@ function Remember({ list, again }: { list: Mem[]; again: () => void }) {
 
   // By id: the list is rebuilt on every redraw, and that mustn't restart the count.
   const shown = m?.id;
-  // Each stays 3 seconds. It holds while hovered, focused, paused or its menu is open.
+  const long = m ? readMs(m) : 0;
+  // Each stays long enough to read. It holds while hovered, focused, paused or its menu is open.
   useEffect(() => {
-    if (still || !shown || list.length < 2) return;
-    let left = SLIDE_MS;
+    if (paused || !shown || list.length < 2) return;
+    let left = long;
     const t = setInterval(() => {
       const el = ref.current;
       if (
-        paused ||
         !el ||
         document.hidden ||
         el.matches(':hover') ||
@@ -107,7 +104,7 @@ function Remember({ list, again }: { list: Mem[]; again: () => void }) {
       }
     }, 1000);
     return () => clearInterval(t);
-  }, [list.length, shown, n, paused, still]);
+  }, [list.length, shown, n, paused, long]);
 
   if (!m) return null;
   const menu = (anchor: HTMLElement) =>
@@ -115,39 +112,24 @@ function Remember({ list, again }: { list: Mem[]; again: () => void }) {
       anchor,
       id: 'remember',
       label: 'Remember this',
-      header: 'This slideshow',
+      header: list.length > 1 ? 'This slideshow' : 'This memory',
       rows: () => [
         actionRow('not', 'eyeoff', 'Not this one', () => quieten(m.id)),
-        ...m.people.slice(0, 1).map((p) =>
-          actionRow('notwho', 'person', `Not memories with ${p}`, () =>
-            quietenAll(
-              now()
-                .mems.filter((x) => x.people.includes(p))
-                .map((x) => x.id),
-              `with ${p}`,
+        ...m.people
+          .slice(0, 1)
+          .map((p) =>
+            actionRow('notwho', 'person', `Don’t bring back ${p}`, () =>
+              silence('people', p, true),
             ),
           ),
-        ),
         ...[event(m.ev)].flatMap((e) =>
           e
             ? [
-                actionRow('notev', 'chapter', `Not from ${e.name}`, () =>
-                  quietenAll(
-                    now()
-                      .mems.filter((x) => inEvent(x, e))
-                      .map((x) => x.id),
-                    `from ${e.name}`,
-                  ),
+                actionRow('notev', 'chapter', `Don’t bring back ${e.name}`, () =>
+                  silence('events', e.id, true),
                 ),
               ]
             : [],
-        ),
-        actionRow('others', 'shuffle', 'Pick ten others', again),
-        actionRow('full', 'play', 'Play them all', () =>
-          play({
-            list: [...list.slice(n), ...list.slice(0, n)],
-            end: 'That’s all of them for now.',
-          }),
         ),
       ],
     });
@@ -160,9 +142,11 @@ function Remember({ list, again }: { list: Mem[]; again: () => void }) {
     >
       <div className="rtop">
         Remember this?
-        <span className="rcount">
-          {n + 1} / {list.length}
-        </span>
+        {list.length > 1 && (
+          <span className="rcount">
+            {n + 1} / {list.length}
+          </span>
+        )}
         <button
           className="rbtn ic"
           type="button"
@@ -213,6 +197,7 @@ function Remember({ list, again }: { list: Mem[]; again: () => void }) {
         <button className="rbtn" type="button" onClick={() => open({ kind: 'read', id: m.id })}>
           Open
         </button>
+        <small className="rnote">New ones each day</small>
         <span className="grow" />
         {list.length > 1 && (
           <>
@@ -242,24 +227,24 @@ function Remember({ list, again }: { list: Mem[]; again: () => void }) {
   );
 }
 
-/** The way in for a hard day, when Pip isn't there to offer it. */
-function ProofDoor() {
+/** The way in for a hard day. No switch hides it: it belongs to nothing else on the page. */
+export function ProofDoor() {
   const { ask } = useEvidence();
   return (
     <button className="door quietdoor" type="button" onClick={ask}>
-      <Icon name="quote" />
-      <span>Hard day? Ask for proof</span>
+      <Icon name="proof" />
+      <span>Hard day? See what you have kept</span>
       <Icon name="next" />
     </button>
   );
 }
 
-/** Phone: the slideshow becomes one real memory to open, with the way in for hard days under it.
+/** Phone: the slideshow becomes one real memory to open.
  *  The arrow shows the next memory; the rest of the card opens the slideshow from this one. */
 function Doors({ list }: { list: Mem[] }) {
   const { space, play } = useEvidence();
   const [n, setN] = useState(0);
-  if (!list.length) return null; // "Remember this?" is off: the hard-day door goes with it
+  if (!list.length) return null;
   const at = n % list.length;
   const m = list[at] as Mem;
   const photo = m.images[0];
@@ -295,20 +280,40 @@ function Doors({ list }: { list: Mem[] }) {
           </button>
         )}
       </div>
-      <ProofDoor />
     </div>
   );
 }
 
 export function Home() {
-  const { mems, filtered } = useEvidence();
+  const { mems, filtered, pop } = useEvidence();
   const { pip } = useSettings();
   const moments = useRemember();
   const phone = useMedia('(max-width:900px)');
-  const [, redraw] = useState(0);
   const older = moments ? tenOlder(mems) : [];
-  const { page, end } = usePaged('home', filtered(mems).sort(newestFirst));
-  const heads = page.map((m) => bucket(m.when));
+  const all = filtered(mems).sort(newestFirst);
+  const { page, end, reach } = usePaged('home', all);
+  const heads = all.map((m) => bucket(m.when));
+  const months = [...new Set(heads)];
+  const jump = (anchor: HTMLElement) =>
+    pop({
+      anchor,
+      id: 'months',
+      label: 'Go to a month',
+      rows: () =>
+        months.map((h) => ({
+          key: h,
+          node: h,
+          run: () => {
+            reach(heads.indexOf(h) + 1);
+            // After the cards down to it are on the page.
+            setTimeout(() => {
+              const el = document.getElementById(`head ${h}`);
+              el?.scrollIntoView({ block: 'start', behavior: 'instant' });
+              el?.focus({ preventScroll: true });
+            }, 60);
+          },
+        })),
+    });
   return (
     <div className="page">
       <div className="grid-home">
@@ -317,8 +322,20 @@ export function Home() {
           <div className="postbar">
             <Composer />
           </div>
+          {phone && mems.length > 0 && <ProofDoor />}
           {phone && <Doors list={older} />}
           <div className="tbar">
+            {months.length > 2 && (
+              <button
+                className="fbtn"
+                type="button"
+                aria-haspopup="listbox"
+                onClick={(e) => jump(e.currentTarget)}
+              >
+                <Icon name="goto" />
+                Go to
+              </button>
+            )}
             <FilterButton />
           </div>
           <FilterBar />
@@ -326,30 +343,21 @@ export function Home() {
             {page.map((m, i) => (
               <Fragment key={m.id}>
                 {heads[i] !== heads[i - 1] && (
-                  <h2 className="day">
+                  <h2 className="day" id={`head ${heads[i]}`} tabIndex={-1}>
                     <MonthHead>{heads[i] ?? ''}</MonthHead>
                   </h2>
                 )}
                 <Card m={m} />
               </Fragment>
             ))}
-            {!page.length && <Empty>Post something above. One line is enough.</Empty>}
+            {!page.length && <Empty>Write one line above. It’s enough.</Empty>}
             {end}
           </div>
         </div>
         {!phone && (
           <aside className="rail" aria-label="Look back">
-            {older.length > 0 && (
-              <Remember
-                key={older[0]?.id}
-                list={older}
-                again={() => {
-                  tenOlder(now().mems, true);
-                  redraw((x) => x + 1);
-                }}
-              />
-            )}
-            {pip ? <Pip /> : moments && <ProofDoor />}
+            {older.length > 0 && <Remember key={older[0]?.id} list={older} />}
+            {pip ? <Pip /> : mems.length > 0 && <ProofDoor />}
           </aside>
         )}
       </div>

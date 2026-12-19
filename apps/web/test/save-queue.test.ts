@@ -29,8 +29,7 @@ const memory = (over: Partial<Memory> = {}): Memory => ({
 /** A fake server: each save waits until the test answers it. */
 function server() {
   const calls: { m: Memory; answer: (r: ApiResult<Memory>) => void }[] = [];
-  const put = (m: Memory) =>
-    new Promise<ApiResult<Memory>>((answer) => calls.push({ m, answer }));
+  const put = (m: Memory) => new Promise<ApiResult<Memory>>((answer) => calls.push({ m, answer }));
   return { calls, put };
 }
 const ok = (m: Memory): ApiResult<Memory> => ({ ok: true, data: m });
@@ -108,5 +107,18 @@ describe('saving one memory', () => {
     void saver.save(memory({ id: 'b' }), () => undefined, reload);
     await tick();
     expect(calls.map((c) => c.m.id)).toEqual(['a', 'b']);
+  });
+
+  it('lets a delete wait until saves already on their way have landed', async () => {
+    const { calls, put } = server();
+    const saver = makeSaver(put);
+    void saver.save(memory({ isFavorite: true }), () => {}, async () => undefined);
+    let idle = false;
+    void saver.idle('a').then(() => (idle = true));
+    await tick();
+    expect(idle).toBe(false);
+    calls[0]?.answer(ok(memory({ isFavorite: true })));
+    await tick();
+    expect(idle).toBe(true);
   });
 });

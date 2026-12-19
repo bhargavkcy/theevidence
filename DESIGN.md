@@ -1,9 +1,9 @@
 ---
 # gstack: design-md-format=spec
-name: Mira
+name: Myraa
 description: A private place to keep meaningful memories and return to them by choice.
 colors:
-  # The Mira palette, approved 18 Dec 2026
+  # The Myraa palette, approved 18 Dec 2026
   iguana-green: "#73b682"
   blue-gray: "#62a8cb"
   deep-saffron: "#ff9933"
@@ -132,7 +132,7 @@ components:
     rounded: "{rounded.control}"
 ---
 
-# Mira
+# Myraa
 
 The approved, clickable reference is [docs/design/preview.html](docs/design/preview.html). Open it in a browser. The web app (`apps/web`) is built from it, and its stylesheet (`apps/web/src/styles/index.css`) is the preview's stylesheet, so change the two together. When this file and the preview disagree, the preview wins and this file gets fixed. The sample person behind the demo data is in [docs/design/persona.md](docs/design/persona.md). Earlier research and design history is in [docs/DESIGN-RESEARCH.md](docs/DESIGN-RESEARCH.md).
 
@@ -186,7 +186,7 @@ The palette is Iguana Green `#73b682`, Blue-Gray `#62a8cb`, Deep Saffron `#ff993
 - **Sidebar, middle:** after a thin line, the Spaces heading (the space tile icon, "Spaces", and + to add a space), then the spaces.
   - Each space has a ⋯ menu to rename it, pick its colour, or delete it. Right-clicking the row opens the same menu. Deleting a space that holds memories asks first ("Its memories stay. They just won't be in a space."), and the toast offers Undo. The last space can't be deleted.
   - Never show counts next to spaces.
-- **Sidebar, bottom:** after a divider, the account row. Your journey, Chapters and Settings live in its menu, not in the sidebar.
+- **Sidebar, bottom:** after a divider, the account row. Your story, Chapters and Settings live in its menu, not in the sidebar.
 - **Scrollbars are thin and quiet:** `--line-strong` on a clear track, in light and night alike. Never the system's thick grey bar with arrows.
 - **Nothing in the sidebar scrolls.** The page changes beside it with a short cross-fade while the sidebar stays still. (Only a window under 640px tall lets it scroll.)
 - **Thin sidebar:** ☰ (or Ctrl/⌘ + \) folds it to a 68px rail of icons: ☰, Post, Home, Favourites, Search, Moments, the Spaces icon, and the avatar at the bottom. Each icon names itself as a tooltip. The Spaces icon opens the full sidebar with every space showing. Remembered on this device.
@@ -199,25 +199,25 @@ The palette is Iguana Green `#73b682`, Blue-Gray `#62a8cb`, Deep Saffron `#ff993
 - **Space page:** one header row (the space's tile at title size (34px, the same tile as the sidebar), the name at full title size, List/Wall switch, Filter), then 24px, then the post box as wide as the wall (680px in List), then the wall 24px below. The top of the page carries a little of the space's colour. No description line and no tag row.
 - **Walls** (spaces, Favourites, Search, Journey): up to three columns, newest first reading left to right. One column on a phone, so a date is never cut off. Long memories show their first 8 lines.
 - **Moments:** an album of weeks grouped under month headings. Pins in a row share one height (264px, or 340px in a month with three weeks or fewer) and stretch to fill the width, so no month leaves a hole. Two to a row on phone. A photo week shows its photo, a favourite first; a words-only week shows the words large on its space's tint, with who said it. The caption is the date only, never a count. Nothing plays until a week is tapped. Each month heading has "Play this month" on its right, which plays that month's weeks oldest first and ends on "That was November." (or "That's your month so far.").
-- **Your journey:**
+- **Your story:**
   - **Totals:** one sentence in Gambetta, "Since 8 March 2025 you've kept 99 memories: 85 in words, 14 with photos." No stat boxes and no "Year N" line.
   - **Year grid:** a year dropdown and that year's weeks as small black-and-white dots, one row per quarter (the last row takes a 53rd week). A bigger dot means more was kept. Weeks with nothing kept are hollow rings, with no zero and no guilt message. A year from before she joined is listed if she has added a memory from it. No images or colours. Hover or focus shows "Week of 2 Nov 2026 · 4 kept", or "a quiet week".
   - **Below the grid:** this week's memories, so the page is never half empty. Choosing a week shows that week. Choosing a chapter shows what she loved most from it, with Edit and "Play this chapter" ("Play this day" for a one-day event).
   - **Chapters:** her named events (see *Events* below), a list down the right side, with "Name a chapter" last.
-- **Chapters:** its own page, opened from the account menu under Your journey. Title "Chapters", "The days and stretches of time you’ve named." beneath it, Filter at the top right. On the left, the chosen chapter (the latest one until she picks another) with Edit, "Play this chapter" ("Play this day" for a one-day event) and every memory from it as a wall, newest first. The same chapter list as Journey sits on the right.
+- **Chapters:** its own page, opened from the account menu under Your story. Title "Chapters", "The days and stretches of time you’ve named." beneath it, Filter at the top right. On the left, the chosen chapter (the latest one until she picks another) with Edit, "Play this chapter" ("Play this day" for a one-day event) and every memory from it as a wall, newest first. The same chapter list as Journey sits on the right.
 - **Search:** no Filter button; the search box is the filter. With nothing typed it shows recent searches, then "Your most used tags" (top 5, plain `#tag` chips, not coloured) and "People in your memories" (top 5) side by side, then "From your favourites". Max width 820px.
 - **Favourites:** Filter at the top right, then the wall.
 - **Settings:** privacy, what can come back (including every memory kept out of Moments, each with "Let it back"), spaces and tags, appearance (Day, Night, Auto, and Pip on Home), your data, Recently deleted, Your account, On your phone, and Help ("Need to talk to someone?").
-  - **Recently deleted:** one row, "Deleted in the last 30 days", with "After 30 days they’re gone for good." beneath it and the same list as Kept out of Moments: each memory's gist, "Deleted 16 Dec 2026" under it, and a Restore link. Restoring says "It’s back where it was." With nothing there: "Nothing deleted in the last 30 days."
+  - **Recently deleted:** one closed row at the very end, a bin icon and "Bin", with "Deleted memories wait here for 30 days, then they’re gone for good." beneath it and an Open button. Only when opened does it show the same list as Kept out of Moments: each memory's gist, "Deleted 16 Dec 2026" under it, and a Restore link. Restoring says "It’s back where it was." With nothing there: "Nothing deleted in the last 30 days."
   - **Your account:** Your name ("What Pip calls you."), Username ("Letters, numbers, dots or underscores."), Email (shown, not edited), Password ("Changing it signs you out on your other devices." and a "Change…" link that opens the current and new password fields in the row), and Sign out. Name and username are 180px inputs on the right of their row and save when she leaves the field. A problem shows in danger red under the row's text, in plain words: "That username is taken. Try another one." With no backend the group is called "You" and holds only the name.
-  - **On your phone:** one row, "Get the Android app", with "Android may ask you to allow installs from this browser." beneath it and a ghost Download button that fetches `mira.apk` from the latest GitHub release. On iPhone or iPad the row is "Get Mira on your iPhone" with "In Safari, tap Share, then Add to Home Screen." and no button (iPhones can't install from a link). Hidden inside the phone app and once Mira is opened from the home screen.
+  - **On your phone:** one row, "Get the Android app", with "Android may ask you to allow installs from this browser." beneath it and a ghost Download button that fetches `myraa.apk` from the latest GitHub release. On iPhone or iPad the row is "Get Myraa on your iPhone" with "In Safari, tap Share, then Add to Home Screen." and no button (iPhones can't install from a link). Hidden inside the phone app and once Myraa is opened from the home screen.
 
 **Addresses:** every page has its own address, so Back, Forward and refresh work, and Back returns to the same scroll position.
 
 **Filter (every page with memories):** one Filter button at the top right of Home, Moments, Favourites, every space, Journey and Chapters. The panel is 272px wide and lines its right edge up with the button, so it never leaves the page. It opens a searchable Notion-style panel headed with the page's name ("In Kind Words"), offering **only what that page's own memories hold**, worked out fresh each time it opens, most used first, in labelled groups: Show (Only favourites, With photos, Words only), Spaces, Chapters, People, Tags. A space page has no Spaces group, and Favourites has no Only favourites. A switch that would change nothing isn't offered (no With photos when every memory has photos). A choice already picked always stays so it can be taken off. Active filters show as removable chips under the header, and the button shows a brand-coloured count. Each page keeps its own filter, like a Notion view. Clicking a tag, a person or an event on a memory filters the page you are on.
 
 **Phone (900px and below):**
-- **Navigation:** a bottom tab bar with Home, Spaces, a centre + Post button, Moments and Journey. The header has Mira on the left, then Search and the avatar on the right. Tapping Mira while on Home reloads it. The avatar opens Settings; tapping it again closes Settings and returns to the page she was on.
+- **Navigation:** a bottom tab bar with Home, Spaces, a centre + Post button, Moments and Journey. The header has Myraa on the left, then Search and the avatar on the right. Tapping Myraa while on Home reloads it. The avatar opens Settings; tapping it again closes Settings and returns to the page she was on.
 - **Feels like an app:** no scrollbar and no whole-page bounce. The header grows by the status bar's height (`env(safe-area-inset-top)`), so nothing shows above it.
 - **Writing is full screen:** tapping the post box opens the Post page with × and Post at the top and the tools just above the keyboard. × goes back and keeps the draft; the box on Home then shows her words and a Continue button.
 - **Home:** the post box comes first, and stays pinned under the top bar while the feed scrolls under it. "Remember this?" becomes a slim strip under it showing one real memory: tapping the strip opens the ten full screen from that one, and its arrow (its own 44px button) shows the next memory instead. "Hard day? Ask for proof" sits under that. Both follow the "Remember this?" switch in Settings: off hides both. The switch is off by default on a phone and on by default on a computer, until she flips it; her choice then holds on that device.
@@ -269,7 +269,7 @@ Photos are cropped with `object-fit: cover` inside the card's corners.
 - **Showing:** the first mention of a person is a quiet underlined link in her words. Someone who isn't named in the words gets a plain label with a small figure, before the tags.
 - **Order:** the people she keeps most often come first.
 
-**Events (called chapters everywhere she can see).** A day or a stretch of time she has named: "Our wedding", "Between jobs". The interface always says *chapter*: "Name a chapter", Chapter in the `/` menu and the reader, "People and chapters" in the `@` list. A chapter is not a tag and not a space. The same ones are the chapters in Your journey, so she names a thing once. (The code and this file still call them events.)
+**Events (called chapters everywhere she can see).** A day or a stretch of time she has named: "Our wedding", "Between jobs". The interface always says *chapter*: "Name a chapter", Chapter in the `/` menu and the reader, "People and chapters" in the `@` list. A chapter is not a tag and not a space. The same ones are the chapters in Your story, so she names a thing once. (The code and this file still call them events.)
 - **Adding one to a memory:** type `@` and part of its name; people and events share that list. Or use `/` then Event, or Event in the reader. The name stays in the sentence without the @. A memory has one event at most.
 - **A one-day event** knows its day, so it fills the day in, with no time. Taking the event off takes that day off too. A day she picked herself always stays.
 - **A stretch of time** opens the calendar on those weeks and asks "Which day?". If today is inside the stretch, the memory stays at now. Never guess the day.
@@ -339,7 +339,7 @@ Photos are cropped with `object-fit: cover` inside the card's corners.
 
 **Sidebar.** Taken from the sidebar review (docs/SIDEBAR-REVIEW.md, approved 18 Dec 2026).
 - **Rows:** 36px with a mouse, 44px on a touch screen. Text 15px/500 in `ink-2`; its icon one step quieter in `ink-3`, level with the text on hover and on the current page. Pressing a row darkens it to `line`.
-- **Icons:** Moments is two stacked photos (an album); a chapter is a calendar with a range marked on it (a day or a stretch of time), never a flag; Your journey is a winding path ending in a dot; Spaces is a rounded square with a circle in it, the same shape as each space's tile. 18px, stroke 1.7, round caps. Icons come from React Icons (the Lucide set, `react-icons/lu`); the preview inlines the same paths. Every icon, space tile and the avatar share one centre line.
+- **Icons:** Moments is two stacked photos (an album); a chapter is a calendar with a range marked on it (a day or a stretch of time), never a flag; Your story is a winding path ending in a dot; Spaces is a rounded square with a circle in it, the same shape as each space's tile. 18px, stroke 1.7, round caps. Icons come from React Icons (the Lucide set, `react-icons/lu`); the preview inlines the same paths. Every icon, space tile and the avatar share one centre line.
 - **Current page:** brand wash, brand text, weight 600. A space's own row instead takes its colour at 14% (12% in Night) with `ink` text at 600.
 - **Space ⋯:** always visible in `ink-3` (about 5.7:1, never faded with opacity), `ink` when the row is hovered or focused, and a 28px round `sunk` background on its own hover.
 - **Spaces heading:** a 36px row like the others, with the tile icon, in `ink-3` at 13.5px/600, and + at its right. A small chevron appears on hover or focus (and stays while folded) and folds the list away. Folded, only the space she is on still shows. Remembered on this device.
@@ -348,15 +348,15 @@ Photos are cropped with `object-fit: cover` inside the card's corners.
 - **Search key:** `⌘K` or `Ctrl K` on a `sunk` chip, no border, 11.5px.
 - **Post:** keeps 10px corners in the sidebar because it is the first row, not a free-standing pill. 10px under it. The tooltip says "Post · N".
 - **Brand:** goes Home; on hover it gets the row background.
-- **Account row:** 56px, avatar, name (or "You"), "Only you can see this", and a single up chevron. It wears a brand ring on the avatar while Your journey, Chapters or Settings is open. Its menu opens 8px above it, exactly as wide as the row: Appearance with Day · Night · Auto beneath it (Day is the default), Your journey, Chapters, Settings, and Sign out when there is an account. "Need to talk to someone?" lives in Settings → Help.
+- **Account row:** 56px, avatar, name (or "You"), "Only you can see this", and a single up chevron. It wears a brand ring on the avatar while Your story, Chapters or Settings is open. Its menu opens 8px above it, exactly as wide as the row: Appearance with Day · Night · Auto beneath it (Day is the default), Your story, Chapters, Settings, and Sign out when there is an account. "Need to talk to someone?" lives in Settings → Help.
 - **Shortcuts:** N opens the Post page (when no field has focus). Ctrl/⌘ + \ makes the sidebar thin or opens it again.
 
 **Share.** One memory becomes a picture she can post or send: a keepsake postcard. It is drawn on her device; nothing is uploaded.
 - **Where:** the share icon after the heart in the memory window, "Share" after the favourite row in each card's ⋯ menu, and a share button in the slideshow's top bar (it pauses the slideshow; Play carries on).
-- **The picture:** a `paper` background with a dashed gold postage stamp holding a saffron heart in the top right. On it, a `card` tilted −1.5° with 28px corners and a soft shadow holds, in order: the photo, if there is one (rounded 16px, cropped to fill); the words in Gambetta 500, stepping down in size before ever cutting with "…" (quotes get curly quotes); "— who said it" in Figtree; a dashed rule; then the date and time (`16 Dec 2026 · 6:12 PM`, no time if she gave none) on the left and the Mira mark (slate square + "Mira") on the right. No space, tags or people.
-- **Shapes:** Story 1080 × 1920 (the default, for Instagram and WhatsApp stories) and Square 1080 × 1080. JPEG. The file is named `Mira 16 Dec 2026.jpg`.
-- **The sheet:** title "Share this memory" and ×, the live picture, a Story · Square segmented control, the "Show who said it" switch (on; only when the memory has a who), then Download and Share. On a phone it is a bottom sheet with 28px top corners and Share as the filled button. On a laptop it is a dialog with the picture on the left and Download filled; Share shows only where the browser can share files. In the Mira phone app, Download reads "Save to Photos".
-- **Errors:** "Couldn't make the picture. Try again." · "Couldn't share just now. You can download it instead." · in the app, "Mira can't save to Photos. You can allow it in Settings." Closing the share menu without choosing says nothing.
+- **The picture:** a `paper` background with a dashed gold postage stamp holding a saffron heart in the top right. On it, a `card` tilted −1.5° with 28px corners and a soft shadow holds, in order: the photo, if there is one (rounded 16px, cropped to fill); the words in Gambetta 500, stepping down in size before ever cutting with "…" (quotes get curly quotes); "— who said it" in Figtree; a dashed rule; then the date and time (`16 Dec 2026 · 6:12 PM`, no time if she gave none) on the left and the Myraa mark (slate square + "Myraa") on the right. No space, tags or people.
+- **Shapes:** Story 1080 × 1920 (the default, for Instagram and WhatsApp stories) and Square 1080 × 1080. JPEG. The file is named `Myraa 16 Dec 2026.jpg`.
+- **The sheet:** title "Share this memory" and ×, the live picture, a Story · Square segmented control, the "Show who said it" switch (on; only when the memory has a who), then Download and Share. On a phone it is a bottom sheet with 28px top corners and Share as the filled button. On a laptop it is a dialog with the picture on the left and Download filled; Share shows only where the browser can share files. In the Myraa phone app, Download reads "Save to Photos".
+- **Errors:** "Couldn't make the picture. Try again." · "Couldn't share just now. You can download it instead." · in the app, "Myraa can't save to Photos. You can allow it in Settings." Closing the share menu without choosing says nothing.
 
 **Voice.** A mic icon sits just left of Post, in every post box (Home and the Post page, web and phone). It never posts by itself, and Text, then Post still works without it.
 - **Recording:** the toolbar becomes one strip: a pulsing saffron dot, the time (`0:42`, tabular figures), five slate level bars that move with her voice, a Text · Voice segmented control (Text is chosen; she can switch any time while speaking), × to cancel, and a filled Done. On a phone Text · Voice drops to its own centred row. It stops by itself at 5 minutes.
@@ -368,13 +368,13 @@ Photos are cropped with `object-fit: cover` inside the card's corners.
 
 **Lock:** with a passcode set, opening the app shows only the passcode screen and the tab says Notes.
 
-**Brand:** "Mira" with the heart-in-a-square mark (slate square, saffron heart) at the top left (and on the phone header) is a button that goes to Home.
+**Brand:** "Myraa" with the heart-in-a-square mark (slate square, saffron heart) at the top left (and on the phone header) is a button that goes to Home.
 
 ## In the app
 
 - **Where things are saved:** everything is in her account, so it follows her to another device: one record per memory (its words, photos, voice note, day, time, kind, people, tags, space and event), one per space and event, and her settings (Day, Night or Auto). See docs/SCHEMA.md. Only the unfinished draft and this device's own settings (passcode, discreet tab, sidebar, Pip, Remember this?) stay on the device. Unsent words are cleared when her session ends.
 - **Sign-up** asks for a name and a username as well as email and password. A taken username is said under its field.
-- **Sign-in and sign-up** end with a quiet underlined "Get the Android app" under "New here?" (or "Already have an account?"), and the same "Android may ask…" line under it, in the same small `ink-2` type. On iPhone or iPad it reads "Get Mira on your iPhone" with the Add to Home Screen steps, not a link. Hidden inside the phone app and once opened from the home screen.
+- **Sign-in and sign-up** end with a quiet underlined "Get the Android app" under "New here?" (or "Already have an account?"), and the same "Android may ask…" line under it, in the same small `ink-2` type. On iPhone or iPad it reads "Get Myraa on your iPhone" with the Add to Home Screen steps, not a link. Hidden inside the phone app and once opened from the home screen.
 - **Photos over the upload limit** (`APP_CONFIG.maxUploadBytes`) are made into a smaller JPEG when they are added, so the preview is what gets kept. One that can't be made smaller says "This photo is too big to add here. Try a JPG or a smaller photo." and is left out.
 - **With no backend:** a Vercel build without `BACKEND_URL` opens straight into the app. There is no sign-in or Sign out, everything is saved in that browser only, and the welcome page and Settings say so. "Your account" becomes "this browser". The first visit fills itself with the example memories: one month (19 Nov – 18 Dec 2026) of Nisha, 33, a software engineer near Austin with two small children (Isha, 4, and Kabir, 2), told in 50 memories across five spaces (Isha & Kabir, From my kitchen, Kind Words, Giving back, I Got Through It) and three chapters. Example photos are a soft gradient with one icon and no words on them, so a cover crop never cuts text. Once removed in Settings they stay removed; a browser holding an older set gets the new one once.
 - **In the preview but not in the app yet:** "Hidden memories" behind the passcode, and "Delete account". The app has "Erase everything" instead.
@@ -382,6 +382,60 @@ Photos are cropped with `object-fit: cover` inside the card's corners.
 - **Older spaces** (I Got Through It, My People, My Ideas) become ordinary spaces of hers when her older data is brought into schema 4, if a memory still sits in one.
 - **While a memory is posting** every post box shows "Posting…", its words can't be changed, and Post waits, so one memory is never kept twice.
 - **The phone app** shows the web app's phone layout as designed, with its own tab bar (Home, Spaces, Post, Moments, Journey) and Settings behind the avatar; there is no native tab bar or native post screen. Sign out and light or dark are in Settings, and the status bar follows the choice. Only sign-in is a native screen, and it still uses the earlier look.
+
+## Design review, 19 Dec 2026 (approved by the owner)
+
+These override anything above that disagrees.
+
+- **Type scale:** 12 · 14 · 16 · 18 · 22 · 28 · 34 · 40, in rem, so it grows with her text size. Nothing under 12.
+- **Targets:** 44px everywhere, 48px for Post, the hard-day row and helplines. 8px gaps.
+- **Weeks start on Monday** everywhere, Home headings included. A week is filed under the month holding its Thursday.
+- **Examples** carry an "Example" label next to the date, are never used as her proof, and can be deleted with Undo like her own.
+- **Hard day? Ask for proof** shows on Home whenever she has a memory. One button, "Show me something good"; with nothing of her own: "Nothing kept here yet, and that's all right." Every card has "That's enough for now" and "Talk to someone". The end: "That's all for now. They're here when you want them." No progress bar, no share.
+- **Talk to someone:** the country is guessed from the time zone; an emergency number first in red ("In danger now? Call 112"); each line is one whole-row link, with its hours. Checked on 19 Dec 2026.
+- **Keep from coming back:** a person or a chapter can be kept from returning on its own (saved in settings, with Undo). Their memories stay, searchable.
+- **Toasts** have an icon (done, warning, waiting). With a button they stay at least 10 seconds and never leave while hovered or focused. "Moved to the bin, in Settings." + Undo; "Posted." + Add to a space.
+- **Memory window:** Favourite, Edit, Share, More, each with its word. Edit form: Cancel quiet, Save filled (full width on a phone).
+- **Phone post box:** one 56px line at rest; writing opens over the page so nothing moves; tools in one row, icon over word: Photo, Speak, Person, Tag, Space, More.
+- **Filter** appears only when there is something to filter: All / Photos / Words, then the top five People, Spaces, Tags and Chapters with "All …". On a phone it is a bottom sheet with Done.
+- **Journey:** This week first, then one line per month from her first memory, then chapters (Chapters also sits under Your story in the sidebar).
+- **Moments:** photo covers fit whole, never cropped, with her words beneath.
+- **Sign-up:** email and password only ("At least 8 characters", Show/Hide). Name and username are optional, later in Settings. "Forgot password?" says plainly that reset emails can't be sent yet. The brand side shows one labelled example and three true facts, on phones too.
+- **Appearance** defaults to Auto (follow the device) and is saved to the account.
+- **Photos never leave empty bands:** a Moments cover fills its frame with a blur of the same photo behind the whole photo. A playing photo slide fits the screen: the photo takes what the words leave, and nothing scrolls.
+- **Post box (web):** its top lines up with the Myraa logo (26px), and so does the right column. Tools: Photo, Person, Tag, Space, Chapter, then Speak just before Post. Post is always filled slate; with nothing written it takes her to the box. When it happened: Now, or Pick a day. Person and Tag show her three most recent until she types.
+- **No "Example" label** on cards or in the memory window (owner, 19 Dec 2026). Examples are still never her proof, and Settings removes them.
+- **An open memory** starts with one short quiet line: `16 Dec 2026 · 3:20 PM`, then the space. The weekday stays in the tooltip.
+- **Photos:** at most 280px (36% of the window) in a card and 36% of the window in the memory window, so a whole memory fits on one screen. The sides are filled by a blur of the same photo.
+- **Remember this?** shows no count and no shuffle or play-all when there is one memory; its menu says "This memory".
+- **Filter** has From and To dates on every page. Picking From alone gives that one day.
+- **Journey** shows a square per week: empty (quiet), half (one or two kept) or full (three or more).
+- **Words (copy review, 19 Dec 2026):** the post box asks "What happened today?"; starters are "Not sure where to start?", Kind words, Something I did, A person you love; the hard-day door says "Hard day? See what you have kept"; Journey is now **Your story** ("Since 19 November 2026.", no counts); Moments: "Your weeks, like a little film."; Pip says only "Good morning."; "Not this one" replaces "Don't bring this back"; Settings says "Not shown again" and "Only when I look"; space names are sentence case (Kind words, Little moments, My wins). "Remember this?" stays.
+- **Filter groups** show three, then "All people", "All spaces"… for the rest.
+- **Post box (web)** grows where it is and pushes the page down; what appears slides in (0.24 s, none with reduced motion).
+- **Go to** uses a history icon, not the chapter calendar.
+- **Your story** in the sidebar has no Chapters item under it; Chapters opens from the page. On the page the year of squares comes first, This week under it.
+- **Off switches** use `--off` (3:1 against paper); the whole settings row toggles.
+
+Second round, the same day:
+
+- **Search** shows three of each before you type: Recent searches, Recent tags, Recent people (newest memories first).
+- **Moments covers** have a thin `--line-strong` frame, drawn over the photo.
+- **Filter** keeps its original quiet look. **See all chapters** wears the light slate of the sidebar's current page (`--brand-wash`, `--brand` text, 22% border).
+- **Post box** stays at the top of the window on Home and on every space page (desktop) while the memories scroll under it.
+- **As soon as she scrolls** (past 40 px), Filter and a Back to the top arrow fade in at the bottom right, as round white buttons; on the phone they sit above the tab bar and move up over a message. Filter opens upward from there.
+- **Account menu**: just the name on the button. The menu holds Appearance, Profile, Settings and Sign out.
+- **Settings** is a list of pages: Profile, Appearance, Privacy & lock, What comes back, Spaces & tags (desktop), Your data, Bin, On your phone, then Privacy policy and Terms of use. Help stays first. A page lives in the address (`#settings/profile`) with a "‹ Settings" link back.
+- **Profile** holds name, username, email, password, sign out, and who sits on Home: Pip the duck, Pebble the penguin (same drawing, slate coat, white face and belly), or no one.
+- **Bin** is its own page, always open. Deleting says "Moved to the bin. It stays there for 30 days." with Undo; it leaves after 5 s, never while hovered or focused.
+- **Post box** folds back when she scrolls more than 120 px with nothing written.
+- **Spaces** can be pinned (⋯ › Pin to top): pinned ones sit first, show a small pin, and can't be dragged or moved. A new space goes to the top, under the pinned ones. Pins are kept on the device for now.
+- **The Myraa logo** has no hover; it goes Home (and reloads on the phone when already there).
+- **Remember this?** picks a new set once a day; a light "New ones each day" sits beside Open.
+- **Pip card**: the Hard day bar has no arrow, so it stays on one line.
+- **Delete my account** sits under Erase everything in Your data, red like it, and asks for the password before anything goes. Not offered without an account.
+- **Lock screen** has a quiet "Forgot it? Sign out, then sign in with your password" link under the field; without an account it explains that clearing the site's data removes the passcode.
+- **Recent searches** stay after a reload, on this device only, and are forgotten at sign-out.
 
 ## Do's and Don'ts
 
@@ -402,7 +456,7 @@ Photos are cropped with `object-fit: cover` inside the card's corners.
 - Don't show a running character count.
 - Don't bring up an older memory after posting unless she asks.
 - Don't use cold grey, pure black or the old warm brown for Night.
-- Don't auto-play anything except the Remember this? slideshow, and that one must pause on hover, focus and its pause button, and stop with reduced motion. Players start only when tapped. On desktop the player opens as a window (at most 1180×820, 24px corners) over a dimmed page; clicking outside closes it. On a phone it is full screen.
+- Don't auto-play anything. The Remember this? slideshow stays still until Play; once playing it pauses on hover, focus and its pause button, gives each slide at least 8 seconds (3 s + 0.4 s a word), and stops with reduced motion. Players start only when tapped. On desktop the player opens as a window (at most 1180×820, 24px corners) over a dimmed page; clicking outside closes it. On a phone it is full screen.
 - Don't put pictures or doodles in the page background.
 - Don't use Fraunces, Inter or other default-looking display faces.
 - Don't send analytics on memory content.

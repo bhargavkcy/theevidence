@@ -21,7 +21,7 @@ export const viewport: Viewport = {
 };
 
 /** Night before the first paint, so opening the app in the dark never flashes white. */
-const THEME = `try{var a=JSON.parse(localStorage.getItem('evidence.settings.v2')||'{}').appearance;
+const THEME = `try{var a=JSON.parse(localStorage.getItem('evidence.settings.v2')||'{}').appearance||'system';
 if(a==='dark'||(a==='system'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.dataset.theme='night'}catch(e){}`;
 
 export default function RootLayout({ children }: { children: ReactNode }) {

@@ -5,10 +5,9 @@ import { isInNativeApp } from '@/features/native-bridge/bridge';
 import { useEvidence, type View } from '../lib/context';
 import { MOD } from '../lib/format';
 import { COLOURS, type Space } from '../lib/memory';
-import { setSettings, useSettings } from '../lib/settings';
+import { saveSetting } from '../lib/account';
+import { getSettings, openSettings, setSettings, useSettings } from '../lib/settings';
 import { Dot, Icon, Mark, tint, type IconName } from './Icons';
-
-const initial = (name: string) => [...name.trim()][0]?.toUpperCase() ?? '♥';
 
 function NavItem({
   v,
@@ -75,6 +74,7 @@ function SpaceMenu({ s, at, close }: { s: Space; at: DOMRect; close: () => void 
   const [asking, setAsking] = useState(false);
   const holds = mems.some((m) => m.space === s.id);
   const last = spaces.length === 1;
+  const pinned = useSettings().pinnedSpaces.includes(s.id);
   const remove = () => {
     close();
     removeSpace(s.id);
@@ -144,6 +144,21 @@ function SpaceMenu({ s, at, close }: { s: Space; at: DOMRect; close: () => void 
         ))}
       </div>
       <hr className="mrule" />
+      <button
+        className="mdelete mpin"
+        type="button"
+        onClick={() => {
+          // shortcut: pins are kept on this device only; move them onto the space if they should sync.
+          const pins = getSettings().pinnedSpaces;
+          setSettings({
+            pinnedSpaces: pins.includes(s.id) ? pins.filter((x) => x !== s.id) : [...pins, s.id],
+          });
+          close();
+        }}
+      >
+        <Icon name="pin" />
+        {pinned ? 'Unpin' : 'Pin to top'}
+      </button>
       {asking ? (
         <div className="mconfirm" role="alert">
           <p>Delete “{s.name}”? Its memories stay. They just won’t be in a space.</p>
@@ -175,6 +190,8 @@ function SpaceMenu({ s, at, close }: { s: Space; at: DOMRect; close: () => void 
 /** Shared by the sidebar and the phone's spaces sheet. Folded, only the space she is on shows. */
 function Spaces({ folded = false, add = true }: { folded?: boolean; add?: boolean }) {
   const { spaces, view, go, newSpace, moveSpace } = useEvidence();
+  // Pinned spaces stay where they are: they can't be dragged, and nothing drops among them.
+  const { pinnedSpaces: pins } = useSettings();
   const [drag, setDrag] = useState<string | null>(null);
   const [mark, setMark] = useState<{ id: string; after: boolean } | null>(null);
   const shown = folded ? spaces.filter((s) => view === `space:${s.id}`) : spaces;
@@ -187,11 +204,11 @@ function Spaces({ folded = false, add = true }: { folded?: boolean; add?: boolea
     <>
       {shown.map((s, i) => (
         <div
-          className={`sitem${drag === s.id ? ' lifted' : ''}${mark?.id === s.id ? (mark.after ? ' dropafter' : ' dropbefore') : ''}`}
+          className={`sitem${pins.includes(s.id) ? ' pinned' : ''}${drag === s.id ? ' lifted' : ''}${mark?.id === s.id ? (mark.after ? ' dropafter' : ' dropbefore') : ''}`}
           key={s.id}
           style={tint(s.color)}
           onDragOver={(e) => {
-            if (!isSpace(e)) return;
+            if (!isSpace(e) || pins.includes(s.id)) return;
             e.preventDefault();
             const r = e.currentTarget.getBoundingClientRect();
             setMark({ id: s.id, after: e.clientY > r.top + r.height / 2 });
@@ -209,7 +226,7 @@ function Spaces({ folded = false, add = true }: { folded?: boolean; add?: boolea
         >
           <button
             type="button"
-            draggable={!folded}
+            draggable={!folded && !pins.includes(s.id)}
             data-space-drop={s.id}
             aria-current={view === `space:${s.id}` ? 'page' : undefined}
             aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
@@ -240,6 +257,7 @@ function Spaces({ folded = false, add = true }: { folded?: boolean; add?: boolea
               e.preventDefault();
               const up = e.key === 'ArrowUp';
               const before = up ? spaces[i - 1]?.id : (spaces[i + 2]?.id ?? null);
+              if (pins.includes(s.id) || (up && pins.includes(before ?? ''))) return;
               if (before === undefined || (!up && i === spaces.length - 1)) return;
               moveSpace(s.id, before);
               refocus(s.id);
@@ -247,6 +265,7 @@ function Spaces({ folded = false, add = true }: { folded?: boolean; add?: boolea
           >
             <Dot c={s.color} />
             <span className="sname">{s.name}</span>
+            {pins.includes(s.id) && <Icon name="pin" />}
           </button>
           <SpaceMenuButton s={s} className="sdots">
             <Icon name="more" />
@@ -263,18 +282,18 @@ function Spaces({ folded = false, add = true }: { folded?: boolean; add?: boolea
   );
 }
 
-/** On the phone, tapping Mira while already on Home reloads it, like a native app's refresh. */
+/** On the phone, tapping Myraa while already on Home reloads it, like a native app's refresh. */
 const Brand = ({ reload = false }: { reload?: boolean }) => {
   const { go, view } = useEvidence();
   return (
     <button
       className="brand"
       type="button"
-      aria-label="Mira, go to Home"
+      aria-label="Myraa, go to Home"
       onClick={() => (reload && view === 'home' ? location.reload() : go('home'))}
     >
       <Mark />
-      Mira
+      Myraa
     </button>
   );
 };
@@ -287,7 +306,7 @@ export const THEMES = [
 
 export function Sidebar({ signOut }: { signOut: () => Promise<void> }) {
   const { name, spacesFolded, appearance, sideHidden: thin } = useSettings();
-  const { go, view, newSpace } = useEvidence();
+  const { view, newSpace, say } = useEvidence();
   const [menu, setMenu] = useState(false);
   const me = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -335,6 +354,12 @@ export function Sidebar({ signOut }: { signOut: () => Promise<void> }) {
             label="Moments"
             title={thin ? 'Moments' : undefined}
           />
+          <NavItem
+            v="journey"
+            icon="journey"
+            label="Your story"
+            title={thin ? 'Your story' : undefined}
+          />
         </nav>
       </div>
       <nav className="nav spaces" aria-label="Spaces">
@@ -350,7 +375,7 @@ export function Sidebar({ signOut }: { signOut: () => Promise<void> }) {
               )
             }
           >
-            <Icon name="spaces" />
+            <Icon name="folder" />
             <span>Spaces</span>
             <Icon name="chev" />
           </button>
@@ -376,19 +401,18 @@ export function Sidebar({ signOut }: { signOut: () => Promise<void> }) {
           }}
         >
           <button
-            className={`me${view === 'journey' || view === 'chapters' || view === 'settings' ? ' here' : ''}`}
+            className={`me${view === 'settings' ? ' here' : ''}`}
             type="button"
             aria-haspopup="menu"
             aria-expanded={menu}
-            aria-label={
-              thin ? `${name || 'You'}: appearance, your journey, chapters, settings` : undefined
-            }
+            aria-label={thin ? `${name || 'You'}: appearance and settings` : undefined}
             onClick={() => setMenu(!menu)}
           >
-            <span className="avatar">{initial(name)}</span>
+            <span className="avatar">
+              <Icon name="person" />
+            </span>
             <span className="sname" style={{ flex: 1 }}>
               {name || 'You'}
-              <small>Only you can see this</small>
             </span>
             <Icon name="up" />
           </button>
@@ -403,36 +427,31 @@ export function Sidebar({ signOut }: { signOut: () => Promise<void> }) {
                       role="menuitemradio"
                       type="button"
                       aria-checked={appearance === k}
-                      onClick={() => setSettings({ appearance: k })}
+                      onClick={() =>
+                        void saveSetting({ appearance: k }).then((ok) => {
+                          if (!ok)
+                            say(
+                              'Changed here, but couldn’t save it to your account.',
+                              null,
+                              'warn',
+                            );
+                        })
+                      }
                     >
                       {label}
                     </button>
                   ))}
                 </div>
               </div>
-              <button
-                role="menuitem"
-                type="button"
-                aria-current={view === 'journey' ? 'page' : undefined}
-                onClick={pick(() => go('journey'))}
-              >
-                <Icon name="journey" />
-                Your journey
-              </button>
-              <button
-                role="menuitem"
-                type="button"
-                aria-current={view === 'chapters' ? 'page' : undefined}
-                onClick={pick(() => go('chapters'))}
-              >
-                <Icon name="chapter" />
-                Chapters
+              <button role="menuitem" type="button" onClick={pick(() => openSettings('profile'))}>
+                <Icon name="person" />
+                Profile
               </button>
               <button
                 role="menuitem"
                 type="button"
                 aria-current={view === 'settings' ? 'page' : undefined}
-                onClick={pick(() => go('settings'))}
+                onClick={pick(() => openSettings())}
               >
                 <Icon name="settings" />
                 Settings
@@ -456,7 +475,6 @@ export function Sidebar({ signOut }: { signOut: () => Promise<void> }) {
 
 /* ---------- Phone: a header, a sheet with every space, and the tab bar ---------- */
 export function PhoneHeader() {
-  const { name } = useSettings();
   const { go, view } = useEvidence();
   // Where a second tap on the Settings button goes back to.
   const before = useRef<View>('home');
@@ -477,13 +495,14 @@ export function PhoneHeader() {
           Search
         </button>
         <button
-          className="avatar"
+          className="tool"
           type="button"
-          aria-label={view === 'settings' ? 'Close settings' : 'Settings'}
+          aria-label={view === 'settings' ? 'Close settings' : 'You and settings'}
           aria-pressed={view === 'settings'}
           onClick={() => go(view === 'settings' ? before.current : 'settings')}
         >
-          {initial(name)}
+          <Icon name="person" />
+          You
         </button>
       </div>
     </div>
@@ -561,10 +580,11 @@ export function PlacesSheet({ close }: { close: () => void }) {
           {isInNativeApp() && (
             <>
               <NavItem v="moments" icon="moments" label="Moments" />
-              <NavItem v="journey" icon="journey" label="Your journey" />
+              <NavItem v="journey" icon="journey" label="Your story" />
             </>
           )}
           <NavItem v="fav" icon="heart" label="Favourites" />
+          <NavItem v="chapters" icon="chapter" label="Chapters" />
           <Spaces />
         </nav>
       </div>

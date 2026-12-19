@@ -17,9 +17,9 @@ import {
   stamp,
   type Mem,
 } from '../lib/memory';
-import { Body, QuietMark, SpaceName, useLabels } from './Cards';
+import { Body, Photo, QuietMark, SpaceName, useLabels } from './Cards';
 import { Icon, tint } from './Icons';
-import { openEvents, openMove, openPeople, openTags } from './lists';
+import { openAdd, openMemoryMenu } from './lists';
 import { playWeek } from './Pages';
 
 type Field = HTMLInputElement | HTMLTextAreaElement;
@@ -61,9 +61,9 @@ export function Modal({
     dirty.current = false;
   }, [dialog]);
 
-  const m = dialog.kind === 'event' ? undefined : mem(dialog.id);
+  const m = 'id' in dialog ? mem(dialog.id) : undefined;
   // Deleted from its own menu: nothing left to show.
-  const gone = dialog.kind !== 'event' && !m;
+  const gone = 'id' in dialog && !m;
   useEffect(() => {
     if (gone) set(null);
   }, [gone, set]);
@@ -71,10 +71,12 @@ export function Modal({
   return (
     <dialog
       ref={ref}
-      aria-label={dialog.kind === 'event' ? 'Chapter' : 'Memory'}
+      aria-label={
+        { event: 'Chapter', space: 'New space', read: 'Memory', edit: 'Memory' }[dialog.kind]
+      }
       onCancel={(e) => {
         e.preventDefault();
-        if (!dirty.current) close();
+        if (!dirty.current || dialog.kind === 'space') close();
       }}
       onClick={(e) => {
         if (e.target === ref.current && !dirty.current) close();
@@ -83,7 +85,9 @@ export function Modal({
         dirty.current = dialog.kind !== 'read';
       }}
     >
-      {dialog.kind === 'event' ? (
+      {dialog.kind === 'space' ? (
+        <SpaceForm leave={close} />
+      ) : dialog.kind === 'event' ? (
         <EventForm
           key={dialog.ev?.id ?? 'new'}
           dialog={dialog}
@@ -103,36 +107,23 @@ export function Modal({
 }
 
 function Reader({ m, edit, close }: { m: Mem; edit: () => void; close: () => void }) {
-  const { space, change, mem, mems, open, play, quieten, remove, say, share } = useEvidence();
+  const { space, change, mems, open, play, share } = useEvidence();
   const [around, setAround] = useState(false);
   // Only at the end of the memory, so it's there when she looks for it and never pushed at her.
   const near = m.back ? sameWeek(m, mems) : [];
   const labels = useLabels(m);
-  // On a phone the words hide and the icons stay; the name is still read out and shown on hover.
-  const add = (
-    icon: 'tag' | 'person' | 'chapter',
-    label: string,
-    show: (a: HTMLElement) => void,
-  ) => (
-    <button
-      className="addtag"
-      type="button"
-      aria-haspopup="listbox"
-      aria-label={label}
-      title={label}
-      onClick={(e) => show(e.currentTarget)}
-    >
-      <Icon name={icon} />
-      <span className="lbl">{label}</span>
-    </button>
-  );
-  const favLabel = m.fav ? 'Favourite' : 'Add to favourites';
-  const quietLabel = m.quiet ? 'Let it back in Moments' : 'Keep out of Moments';
+  const tail = useRef<HTMLElement>(null);
+  // It opens below the edge of the window, so bring what it found into view.
+  useEffect(() => {
+    if (around) tail.current?.scrollIntoView({ block: 'end', behavior: 'instant' });
+  }, [around]);
   return (
     <div className={`reader k-${m.type}`} style={tint(space(m.space)?.color)}>
       <div className="top">
         <div className="meta">
-          <time dateTime={m.day}>{dayStamp(m)}</time>
+          <time dateTime={m.day} title={dayStamp(m)}>
+            {stamp(m)}
+          </time>
           <SpaceName m={m} />
           {m.quiet && <QuietMark />}
         </div>
@@ -145,87 +136,47 @@ function Reader({ m, edit, close }: { m: Mem; edit: () => void; close: () => voi
       </div>
       <div className="taglist">
         {labels}
-        {add('tag', 'Tag', (a) => openTags(a, m))}
-        {add('person', 'Person', (a) => openPeople(a, m))}
-        {add('chapter', 'Chapter', (a) =>
-          openEvents(
-            a,
-            `event:${m.id}`,
-            () => mem(m.id)?.ev ?? null,
-            (ev) => void change(m.id, { ev }),
-            m.id,
-          ),
-        )}
+        <button
+          className="addtag"
+          type="button"
+          aria-haspopup="listbox"
+          onClick={(e) => openAdd(e.currentTarget, m)}
+        >
+          <Icon name="plus" />
+          Add tag, person or chapter
+        </button>
       </div>
       <div className="bar">
         <button
-          className="btn ghost"
           type="button"
           aria-pressed={m.fav}
-          aria-label={favLabel}
-          title={favLabel}
           onClick={() => void change(m.id, { fav: !m.fav })}
         >
           <Icon
             name="heart"
             style={m.fav ? { fill: 'var(--accent)', stroke: 'var(--accent)' } : {}}
           />
-          <span className="lbl">{favLabel}</span>
+          Favourite
         </button>
-        <button
-          className="btn ghost"
-          type="button"
-          aria-haspopup="dialog"
-          aria-label="Share"
-          title="Share"
-          onClick={() => share(m.id)}
-        >
-          <Icon name="share" />
-          <span className="lbl">Share</span>
-        </button>
-        <button className="btn ghost" type="button" aria-label="Edit" title="Edit" onClick={edit}>
+        <button type="button" onClick={edit}>
           <Icon name="edit" />
-          <span className="lbl">Edit</span>
+          Edit
+        </button>
+        <button type="button" aria-haspopup="dialog" onClick={() => share(m.id)}>
+          <Icon name="share" />
+          Share
         </button>
         <button
-          className="btn ghost"
           type="button"
           aria-haspopup="listbox"
-          aria-label="Move to a space"
-          title="Move to a space"
-          onClick={(e) => openMove(e.currentTarget, m)}
+          onClick={(e) => openMemoryMenu(e.currentTarget, m.id, true)}
         >
-          <Icon name="move" />
-          <span className="lbl">Move to a space</span>
-        </button>
-        <button
-          className="btn ghost"
-          type="button"
-          aria-label={quietLabel}
-          title={quietLabel}
-          onClick={() => {
-            if (!m.quiet) return quieten(m.id);
-            void change(m.id, { quiet: false });
-            say('It can come back again.');
-          }}
-        >
-          <Icon name={m.quiet ? 'eye' : 'eyeoff'} />
-          <span className="lbl">{quietLabel}</span>
-        </button>
-        <span style={{ flex: 1 }} />
-        <button
-          className="btn ghost danger"
-          type="button"
-          aria-label="Delete"
-          title="Delete"
-          onClick={() => remove(m.id)}
-        >
-          <Icon name="trash" />
-          <span className="lbl">Delete</span>
+          <Icon name="more" />
+          More
         </button>
       </div>
       {near.length > 0 && (
-        <section className="around" aria-label="Around this time">
+        <section ref={tail} className="around" aria-label="Around this time">
           <div className="aroundhead">
             <button
               className="aroundtoggle"
@@ -314,6 +265,15 @@ function EditForm({ m, leave }: { m: Mem; leave: () => void }) {
   return (
     <form className="reader editform" onSubmit={(e) => void save(e)}>
       <h2 className="ptitle">Edit this memory</h2>
+      {m.images.length > 0 && (
+        <div className="thumbs" aria-label="Its photos stay as they are">
+          {m.images.map((im) => (
+            <span className="thumb" key={im.id}>
+              <Photo im={im} alt="" />
+            </span>
+          ))}
+        </div>
+      )}
       {m.type === 'person'
         ? line('Name', title, m.title)
         : (m.type === 'win' || m.title) && line('Headline', title, m.title)}
@@ -341,12 +301,12 @@ function EditForm({ m, leave }: { m: Mem; leave: () => void }) {
           <input ref={time} className="minput" type="time" defaultValue={m.time} />
         </label>
       </div>
-      <div className="bar" style={{ marginTop: 4 }}>
+      <div className="formbar">
+        <button className="btn plain" type="button" onClick={leave}>
+          Cancel
+        </button>
         <button className="btn primary" type="submit" disabled={busy}>
           {busy ? 'Saving…' : 'Save'}
-        </button>
-        <button className="btn ghost" type="button" onClick={leave}>
-          Cancel
         </button>
       </div>
     </form>
@@ -446,28 +406,80 @@ function EventForm({
           </label>
         )}
       </div>
-      <div className="bar" style={{ marginTop: 4 }}>
+      <div className="formbar">
+        {ev && (
+          <button
+            className="link danger"
+            type="button"
+            onClick={() => {
+              removeEvent(ev.id);
+              leave();
+            }}
+          >
+            Remove this name
+          </button>
+        )}
+        <button className="btn plain" type="button" onClick={leave}>
+          Cancel
+        </button>
         <button className="btn primary" type="submit">
           Save
         </button>
-        <button className="btn ghost" type="button" onClick={leave}>
+      </div>
+    </form>
+  );
+}
+
+/* ---------- A new space: its name first, then Create. Nothing is made until then. ---------- */
+function SpaceForm({ leave }: { leave: () => void }) {
+  const { spaces, addSpace } = useEvidence();
+  const [color, setColor] = useState<string>(
+    () => COLOURS.find(([c]) => !spaces.some((s) => s.color === c))?.[0] ?? 'sky',
+  );
+  const name = useRef<HTMLInputElement>(null);
+  useEffect(() => name.current?.focus(), []);
+  const save = (e: FormEvent) => {
+    e.preventDefault();
+    const called = name.current?.value.replace(/\s+/g, ' ').trim();
+    if (!called) return refuse(name.current, 'Give it a name.');
+    if (spaces.some((s) => s.name.toLowerCase() === called.toLowerCase()))
+      return refuse(name.current, 'You already have a space with this name.');
+    leave();
+    addSpace(called, color);
+  };
+  return (
+    <form className="reader editform" onSubmit={save} noValidate>
+      <h2 className="ptitle">New space</h2>
+      <label>
+        Name
+        <input
+          ref={name}
+          className="minput"
+          maxLength={24}
+          autoComplete="off"
+          placeholder="From my kitchen, Amma…"
+        />
+      </label>
+      <div className="swatches" role="group" aria-label="Colour">
+        {COLOURS.map(([c, label]) => (
+          <button
+            key={c}
+            className="sw"
+            type="button"
+            style={tint(c)}
+            aria-label={label}
+            aria-pressed={color === c}
+            onClick={() => setColor(c)}
+          />
+        ))}
+      </div>
+      <div className="formbar">
+        <button className="btn plain" type="button" onClick={leave}>
           Cancel
         </button>
-        {ev && (
-          <>
-            <span style={{ flex: 1 }} />
-            <button
-              className="link danger"
-              type="button"
-              onClick={() => {
-                removeEvent(ev.id);
-                leave();
-              }}
-            >
-              Remove this name
-            </button>
-          </>
-        )}
+        <button className="btn primary" type="submit">
+          Create
+        </button>
       </div>
     </form>
   );

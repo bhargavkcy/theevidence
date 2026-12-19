@@ -1,11 +1,6 @@
 import type { LoginInput, RegisterInput, User } from '@evidence/validation';
 import type { AppDeps } from '../../types/deps';
-import {
-  burnPasswordCheck,
-  hashPassword,
-  needsRehash,
-  verifyPassword,
-} from '../../utils/password';
+import { burnPasswordCheck, hashPassword, needsRehash, verifyPassword } from '../../utils/password';
 import { createUsersRepository } from '../users/users.repository';
 import { clashError, isClash, toUser, wrongPassword } from '../users/users.service';
 
@@ -17,8 +12,8 @@ export function createAuthService({ db }: AppDeps) {
       const now = new Date();
       const created = await users.insert({
         email: input.email,
-        username: input.username,
-        name: input.name,
+        username: input.username ?? null,
+        name: input.name ?? '',
         passwordHash: await hashPassword(input.password),
         passwordChangedAt: null,
         createdAt: now,

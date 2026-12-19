@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Memory } from '@evidence/core';
+import { DEFAULT_SETTINGS, type Memory } from '@evidence/core';
 import { planUpgrade, unusedPhotos } from '@/lib/device-api';
 
 const post = (id: string, over: Record<string, unknown> = {}) => ({
@@ -76,7 +76,7 @@ describe('the device store upgrade to schema 4', () => {
 describe('the rest of the upgrade', () => {
   it('carries a valid appearance into settings and drops a bad one', () => {
     const dark = planUpgrade(new Map([['meta:appearance', 'dark']]));
-    expect(dark.put).toContainEqual(['settings', { appearance: 'dark' }]);
+    expect(dark.put).toContainEqual(['settings', { ...DEFAULT_SETTINGS, appearance: 'dark' }]);
     expect(dark.del).toContain('meta:appearance');
     expect(planUpgrade(new Map([['meta:appearance', 'neon']])).put.map(([k]) => k)).not.toContain(
       'settings',
@@ -88,8 +88,6 @@ describe('emptying the bin', () => {
   it('keeps photos a live memory still uses', () => {
     const withPhotos = (...ids: string[]) =>
       ({ photos: ids.map((id) => ({ id })) }) as unknown as Memory;
-    expect(unusedPhotos([withPhotos('a', 'b')], [withPhotos('b')]).map((p) => p.id)).toEqual([
-      'a',
-    ]);
+    expect(unusedPhotos([withPhotos('a', 'b')], [withPhotos('b')]).map((p) => p.id)).toEqual(['a']);
   });
 });

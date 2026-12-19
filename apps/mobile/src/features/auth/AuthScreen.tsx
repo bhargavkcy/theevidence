@@ -19,8 +19,7 @@ export function AuthScreen({ mode }: { mode: 'login' | 'register' }) {
   const { signedIn } = useSession();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [name, setName] = useState('');
-  const [username, setUsername] = useState('');
+  const [shown, setShown] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -35,7 +34,7 @@ export function AuthScreen({ mode }: { mode: 'login' | 'register' }) {
             return parsed.success ? () => api.auth.login(parsed.data) : parsed.error;
           })()
         : (() => {
-            const parsed = RegisterSchema.safeParse({ email, password, name, username });
+            const parsed = RegisterSchema.safeParse({ email, password });
             return parsed.success ? () => api.auth.register(parsed.data) : parsed.error;
           })();
     if (typeof request !== 'function') {
@@ -56,29 +55,6 @@ export function AuthScreen({ mode }: { mode: 'login' | 'register' }) {
         <Body muted>{APP_CONFIG.tagline}</Body>
       </View>
 
-      {mode === 'register' && (
-        <>
-          <Field
-            label="What should we call you?"
-            value={name}
-            onChangeText={setName}
-            autoComplete="name"
-            textContentType="name"
-            maxLength={80}
-          />
-          <Field
-            label="Username"
-            placeholder="letters, numbers, dots or underscores"
-            value={username}
-            onChangeText={setUsername}
-            autoCapitalize="none"
-            autoCorrect={false}
-            autoComplete="username-new"
-            textContentType="username"
-            maxLength={30}
-          />
-        </>
-      )}
       <Field
         label="Email"
         value={email}
@@ -89,13 +65,19 @@ export function AuthScreen({ mode }: { mode: 'login' | 'register' }) {
         textContentType="emailAddress"
       />
       <Field
-        label="Password"
+        label={mode === 'login' ? 'Password' : 'Password, at least 8 characters'}
         value={password}
         onChangeText={setPassword}
-        secureTextEntry
+        secureTextEntry={!shown}
         autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
         textContentType={mode === 'login' ? 'password' : 'newPassword'}
         onSubmitEditing={submit}
+      />
+
+      <Button
+        label={shown ? 'Hide password' : 'Show password'}
+        tone="quiet"
+        onPress={() => setShown(!shown)}
       />
 
       {problem && <Notice tone="error" text={problem} />}

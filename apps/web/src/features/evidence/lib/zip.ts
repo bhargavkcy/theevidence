@@ -53,7 +53,8 @@ export async function makeZip(entries: ZipEntry[]): Promise<Blob> {
     lh.setUint32(22, bytes.length, true);
     lh.setUint16(26, name.length, true);
     lh.setUint16(28, 0, true);
-    parts.push(lh.buffer, name, bytes);
+    // The Blob, not the bytes: the bytes can be freed after the CRC, so photos are not all held at once.
+    parts.push(lh.buffer, name, typeof e.data === 'string' ? bytes : e.data);
 
     const ch = new DataView(new ArrayBuffer(46));
     ch.setUint32(0, 0x02014b50, true);

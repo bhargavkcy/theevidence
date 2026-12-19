@@ -14,7 +14,7 @@ import {
   MemorySchema,
   PhotoKeySchema,
   ProfilePatchSchema,
-  SettingsSchema,
+  SettingsPatchSchema,
   SpaceSchema,
   type DeletedMemory,
   type User,
@@ -75,7 +75,7 @@ export function planUpgrade(old: Map<string, unknown>): {
   // Left behind is invisible to her, so the app says so once (see takeUpgradeNote).
   if (left) put.push([UNREADABLE, left]);
   const appearance = APPEARANCES.find((a) => a === old.get('meta:appearance'));
-  if (appearance) put.push(['settings', { appearance } satisfies Settings]);
+  if (appearance) put.push(['settings', { ...DEFAULT_SETTINGS, appearance } satisfies Settings]);
   if (old.has('meta:appearance')) del.push('meta:appearance');
   return { put, del };
 }
@@ -112,7 +112,7 @@ function open(): Promise<IDBDatabase> {
       if (e.oldVersion < 1) r.result.createObjectStore(STORE);
       else if (e.oldVersion < 2 && r.transaction) upgradeFromV1(r.transaction.objectStore(STORE));
     };
-    // An older Mira tab still holds the store open, so the upgrade has to wait for it.
+    // An older Myraa tab still holds the store open, so the upgrade has to wait for it.
     r.onblocked = () => reject(new Error('blocked'));
     r.onsuccess = () => {
       r.result.onversionchange = () => r.result.close();
@@ -153,7 +153,7 @@ export async function takeUpgradeNote(): Promise<number> {
   return n ?? 0;
 }
 
-const dropPhotos =(s: IDBObjectStore, m: Memory) => {
+const dropPhotos = (s: IDBObjectStore, m: Memory) => {
   for (const p of m.photos) for (const v of ['thumb', 'original']) s.delete(`photo:${p.id}:${v}`);
 };
 
@@ -180,7 +180,9 @@ async function purge(): Promise<void> {
 
 /** The server's order: newest day first, then newest written, then id. */
 const newestFirst = (a: Memory, b: Memory) =>
-  b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id);
+  b.date.localeCompare(a.date) ||
+  b.createdAt.localeCompare(a.createdAt) ||
+  b.id.localeCompare(a.id);
 
 /** No accounts here: one person, kept in a local record. */
 async function me(): Promise<User> {
@@ -311,9 +313,10 @@ async function answer(url: URL, init: RequestInit): Promise<Response> {
   }
 
   if (area === 'settings' && method === 'PUT') {
-    const settings = body(SettingsSchema);
+    const settings = body(SettingsPatchSchema);
     if (!settings) return invalid();
-    await tx('readwrite', (s) => s.put(settings, 'settings'));
+    const was = await get<Settings>('settings');
+    await tx('readwrite', (s) => s.put({ ...DEFAULT_SETTINGS, ...was, ...settings }, 'settings'));
     return ok();
   }
   if (area === 'settings')
@@ -339,7 +342,8 @@ async function answer(url: URL, init: RequestInit): Promise<Response> {
   }
 
   if (area === 'account' && method === 'DELETE') {
-    // The data goes; the account (here, the local name) stays.
+    // The data goes; the account (here, the local name) stays. Deleting the account is never
+    // offered in this mode, so DELETE /account lands here too and only erases.
     const user = await me();
     await tx('readwrite', (s) => {
       s.clear();
@@ -362,7 +366,7 @@ export const deviceFetch: typeof fetch = async (input, init = {}) => {
       full
         ? 'This browser is out of space. Remove some photos, then try again.'
         : blocked
-          ? 'Mira is open in another tab. Close it, then try again.'
+          ? 'Myraa is open in another tab. Close it, then try again.'
           : 'This browser couldn’t save or open your memories. Private windows often block it.',
     );
   }

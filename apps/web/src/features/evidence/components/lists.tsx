@@ -8,6 +8,8 @@ import {
   cleanTag,
   eventDates,
   flip,
+  isoDay,
+  recentNames,
   NO_FILTER,
   tagHue,
   filterChoices,
@@ -31,6 +33,15 @@ const iconed = (icon: IconName, label: string) => (
 export const isNew = (r: PopRow) => r.key.startsWith('+new');
 
 /** A space's own tags first; typing looks through every tag she has. */
+/** Before she types: only the three she used most recently, plus any already picked. */
+const RECENT = 3;
+function recentThree(names: string[], chosen: string[], of: (m: Mem) => string[]): string[] {
+  const top = recentNames(now().mems, of)
+    .filter((n) => names.includes(n))
+    .slice(0, RECENT);
+  return [...new Set([...top, ...chosen.filter((n) => names.includes(n))])];
+}
+
 export function tagRows(
   typed: string,
   space: string | null,
@@ -40,7 +51,8 @@ export function tagRows(
   const v = cleanTag(typed);
   const own = now().spaceTags(space);
   const all = [...new Set([...own, ...(v ? now().spaceTags() : chosen)])];
-  const rows: PopRow[] = all
+  const shown = v ? all : recentThree(all, chosen, (m) => m.tags);
+  const rows: PopRow[] = shown
     .filter((t) => t.toLowerCase().includes(v.toLowerCase()))
     .map((t) => ({ key: t, node: <Tag t={t} />, sel: chosen.includes(t), run: () => toggle(t) }));
   if (v && !includes(all, v))
@@ -64,7 +76,8 @@ export function personRows(
 ): PopRow[] {
   const v = cleanName(typed);
   const known = [...new Set([...now().people, ...getDraft().people])];
-  const rows: PopRow[] = known
+  const shown = v ? known : recentThree(known, chosen, (m) => m.people);
+  const rows: PopRow[] = shown
     .filter((n) => n.toLowerCase().includes(v.toLowerCase()))
     .map((n) => ({
       key: n,
@@ -222,7 +235,7 @@ export function openMove(anchor: HTMLElement, m: Mem) {
   });
 }
 
-/** ⋯ on a memory: every action, one click away. */
+/** ⋯ on a card, and More in an open memory: what is used most first, Delete last and apart. */
 export function openMemoryMenu(anchor: HTMLElement, id: string, inReader = false) {
   const m = now().mem(id);
   if (!m) return;
@@ -230,25 +243,44 @@ export function openMemoryMenu(anchor: HTMLElement, id: string, inReader = false
     anchor,
     id: `menu:${id}`,
     label: 'Memory actions',
-    header: 'This memory',
     rows: () => [
       ...(inReader
         ? []
-        : [actionRow('open', 'eye', 'Open', () => now().open({ kind: 'read', id }))]),
-      actionRow('fav', 'heart', m.fav ? 'Remove from favourites' : 'Add to favourites', () => {
-        void now().change(id, { fav: !m.fav });
-        now().say(m.fav ? 'Removed from favourites.' : 'Added to favourites.');
-      }),
-      actionRow('share', 'share', 'Share', () => now().share(id)),
-      actionRow('tag', 'tag', 'Add a tag', () => openTags(anchor, m)),
-      actionRow('move', 'wall', 'Move to a space', () => openMove(anchor, m)),
+        : [
+            actionRow('edit', 'edit', 'Edit', () => now().open({ kind: 'edit', id })),
+            actionRow('share', 'share', 'Share', () => now().share(id)),
+          ]),
+      actionRow('move', 'folder', 'Move to a space', () => openMove(anchor, m)),
+      ...(inReader ? [] : [actionRow('tag', 'tag', 'Add a tag', () => openTags(anchor, m))]),
       m.quiet
         ? actionRow('quiet', 'eye', 'Let it come back in Moments', () => {
             void now().change(id, { quiet: false });
             now().say('It can come back again.');
           })
         : actionRow('quiet', 'eyeoff', 'Keep out of Moments', () => now().quieten(id)),
-      actionRow('delete', 'trash', 'Delete', () => now().remove(id), true),
+      { ...actionRow('delete', 'trash', 'Delete', () => now().remove(id), true), rule: true },
+    ],
+  });
+}
+
+/** One button for the three things a kept memory can be given. */
+export function openAdd(anchor: HTMLElement, m: Mem) {
+  now().pop({
+    anchor,
+    id: `add:${m.id}`,
+    label: 'Add to this memory',
+    rows: () => [
+      actionRow('tag', 'tag', 'Tag', () => openTags(anchor, m)),
+      actionRow('person', 'person', 'Person', () => openPeople(anchor, m)),
+      actionRow('chapter', 'chapter', 'Chapter', () =>
+        openEvents(
+          anchor,
+          `event:${m.id}`,
+          () => now().mem(m.id)?.ev ?? null,
+          (ev) => void now().change(m.id, { ev }),
+          m.id,
+        ),
+      ),
     ],
   });
 }
@@ -264,30 +296,99 @@ export const activeCount = (f: Filter, fixed: Fixed) =>
   (fixed.space ? 0 : f.spaces.length) +
   f.events.length +
   f.people.length +
-  f.tags.length;
+  f.tags.length +
+  (f.from || f.to ? 1 : 0);
 
-const PAGE_NAMES: Record<string, string> = {
-  home: 'Home',
-  fav: 'Favourites',
-  moments: 'Moments',
-  search: 'Search',
-  journey: 'Your journey',
-  chapters: 'Chapters',
-};
+/** People and tags show their top few; the rest are one tap, or a few letters, away. */
+const TOP = 3; // the rest wait behind “All …”
+
+/** Is there anything on this page to filter by? */
+export function canFilter(
+  list: Mem[],
+  filter: Filter,
+  events: MemoryEvent[],
+  fixed: Fixed,
+): boolean {
+  if (activeCount(filter, fixed)) return true;
+  if (list.length < 2) return false;
+  const has = filterChoices(list, filter, events);
+  return (
+    new Set(list.map((m) => m.day)).size > 1 ||
+    (!fixed.fav && has.fav) ||
+    [has.kinds, has.people, has.tags, has.events, fixed.space ? [] : has.spaces].some(
+      (x) => x.length > 0,
+    )
+  );
+}
 
 export function openFilter(anchor: HTMLElement, fixed: Fixed) {
-  const { view, spaces } = now();
-  const name = view.startsWith('space:')
-    ? spaces.find((s) => `space:${s.id}` === view)?.name
-    : PAGE_NAMES[view];
+  const all = new Set<string>(); // the groups she has opened up
   now().pop({
     anchor,
     id: 'filter',
     label: 'Filter',
-    header: name ? `In ${name}` : 'Show memories that match',
+    big: true,
     search: 'Find a person, tag or chapter',
-    empty: 'Nothing to filter here yet',
+    empty: 'Nothing called that yet',
     multi: true,
+    head: () => {
+      const e = now();
+      const f = e.filter;
+      const { kinds } = filterChoices(pageMems(e.view, e.mems), f, e.events);
+      const today = isoDay(new Date());
+      // Picking From alone gives that one day; To then widens it.
+      const dates = (
+        <div className="fdates" role="group" aria-label="When">
+          <label>
+            <span>From</span>
+            <input
+              type="date"
+              value={f.from ?? ''}
+              max={today}
+              onChange={(ev) => {
+                const v = ev.target.value || null;
+                const to = now().filter.to;
+                now().setFilter({ ...now().filter, from: v, to: v && (!to || to < v) ? v : to });
+              }}
+            />
+          </label>
+          <label>
+            <span>To</span>
+            <input
+              type="date"
+              value={f.to ?? ''}
+              min={f.from ?? undefined}
+              max={today}
+              onChange={(ev) => now().setFilter({ ...now().filter, to: ev.target.value || null })}
+            />
+          </label>
+        </div>
+      );
+      if (!kinds.length) return dates;
+      return (
+        <>
+          <div className="seg" role="group" aria-label="What to show">
+            {(
+              [
+                [null, 'All'],
+                ['photos', 'Photos'],
+                ['words', 'Words'],
+              ] satisfies [Filter['kind'], string][]
+            ).map(([k, label]) => (
+              <button
+                key={label}
+                type="button"
+                aria-pressed={f.kind === k}
+                onClick={() => now().setFilter({ ...now().filter, kind: k })}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {dates}
+        </>
+      );
+    },
     rows: (v) => {
       const e = now();
       const f = e.filter;
@@ -295,6 +396,17 @@ export function openFilter(anchor: HTMLElement, fixed: Fixed) {
       const has = filterChoices(pageMems(e.view, e.mems), f, e.events);
       const ok = (s: string) => s.toLowerCase().includes(v.toLowerCase());
       const rows: PopRow[] = [];
+      /** The first few, then "All people". Typing, or having picked one further down, shows more. */
+      const group = (name: string, list: PopRow[]) => {
+        const some = v || all.has(name) || list.length <= TOP;
+        const show = some ? list : list.filter((r, i) => i < TOP || r.sel);
+        rows.push(...show.map((r) => ({ ...r, group: name })));
+        if (show.length < list.length)
+          rows.push({
+            ...actionRow(`all:${name}`, 'down', `All ${name.toLowerCase()}`, () => all.add(name)),
+            group: name,
+          });
+      };
       if (!v && activeCount(f, fixed))
         rows.push(
           actionRow('clear', 'close', 'Clear all filters', () => now().setFilter(NO_FILTER)),
@@ -303,23 +415,22 @@ export function openFilter(anchor: HTMLElement, fixed: Fixed) {
         rows.push({
           ...actionRow('fav', 'heart', 'Only favourites', () => e.setFilter({ ...f, fav: !f.fav })),
           sel: f.fav,
-          group: 'Show',
         });
-      for (const k of has.kinds) {
-        const [label, icon] = k === 'photos' ? ['With photos', 'image'] : ['Words only', 'list'];
-        if (ok(label))
-          rows.push({
-            ...actionRow(`kind:${k}`, icon as IconName, label, () =>
-              e.setFilter({ ...f, kind: f.kind === k ? null : k }),
-            ),
-            sel: f.kind === k,
-            group: 'Show',
-          });
-      }
+      group(
+        'People',
+        has.people.filter(ok).map((n) => ({
+          key: `who:${n}`,
+          node: iconed('person', n),
+          sel: f.people.includes(n),
+          run: () => e.setFilter({ ...f, people: flip(f.people, n) }),
+        })),
+      );
       if (!fixed.space)
-        for (const s of has.spaces.flatMap((id) => e.spaces.filter((x) => x.id === id)))
-          if (ok(s.name))
-            rows.push({
+        group(
+          'Spaces',
+          has.spaces
+            .flatMap((id) => e.spaces.filter((x) => x.id === id && ok(x.name)))
+            .map((s) => ({
               key: `space:${s.id}`,
               node: (
                 <>
@@ -329,34 +440,27 @@ export function openFilter(anchor: HTMLElement, fixed: Fixed) {
               ),
               sel: f.spaces.includes(s.id),
               run: () => e.setFilter({ ...f, spaces: flip(f.spaces, s.id) }),
-              group: 'Spaces',
-            });
-      for (const ev of has.events.flatMap((id) => e.events.filter((x) => x.id === id)))
-        if (ok(ev.name))
-          rows.push({
-            ...eventRow(ev, f.events.includes(ev.id), () =>
+            })),
+        );
+      group(
+        'Tags',
+        has.tags.filter(ok).map((t) => ({
+          key: `tag:${t}`,
+          node: <Tag t={t} />,
+          sel: f.tags.includes(t),
+          run: () => e.setFilter({ ...f, tags: flip(f.tags, t) }),
+        })),
+      );
+      group(
+        'Chapters',
+        has.events
+          .flatMap((id) => e.events.filter((x) => x.id === id && ok(x.name)))
+          .map((ev) =>
+            eventRow(ev, f.events.includes(ev.id), () =>
               e.setFilter({ ...f, events: flip(f.events, ev.id) }),
             ),
-            group: 'Chapters',
-          });
-      for (const n of has.people)
-        if (ok(n))
-          rows.push({
-            key: `who:${n}`,
-            node: iconed('person', n),
-            sel: f.people.includes(n),
-            run: () => e.setFilter({ ...f, people: flip(f.people, n) }),
-            group: 'People',
-          });
-      for (const t of has.tags)
-        if (ok(t))
-          rows.push({
-            key: `tag:${t}`,
-            node: <Tag t={t} />,
-            sel: f.tags.includes(t),
-            run: () => e.setFilter({ ...f, tags: flip(f.tags, t) }),
-            group: 'Tags',
-          });
+          ),
+      );
       return rows;
     },
   });
